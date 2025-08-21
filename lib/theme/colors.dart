@@ -1,0 +1,41 @@
+import 'package:flutter/material.dart';
+
+const lightColorScheme = ColorScheme(
+  brightness: Brightness.light,
+  primary: Color(0xFF1C2E4A),
+  onPrimary: Color(0xFFFFFFFF),
+  primaryContainer: Color(0xFFD7E2F2),
+  onPrimaryContainer: Color(0xFF0E1A2A),
+  secondary: Color(0xFFD4AF37),
+  onSecondary: Color(0xFF1C1C1C),
+  secondaryContainer: Color(0xFFFFF1C8),
+  onSecondaryContainer: Color(0xFF1E1600),
+  surface: Color(0xFFFFFFFF),
+  onSurface: Color(0xFF141414),
+  surfaceContainerHighest: Color(0xFFE7E9EF),
+  onSurfaceVariant: Color(0xFF404A5C),
+  outline: Color(0xFF6A768A),
+  error: Color(0xFFBA1A1A),
+  onError: Color(0xFFFFFFFF),
+  shadow: Colors.black,
+);
+
+const darkColorScheme = ColorScheme(
+  brightness: Brightness.dark,
+  primary: Color(0xFFAFC7F0),
+  onPrimary: Color(0xFF0E1A2A),
+  primaryContainer: Color(0xFF153456),
+  onPrimaryContainer: Color(0xFFCFE0FA),
+  secondary: Color(0xFFC9A34E),
+  onSecondary: Color(0xFF121212),
+  secondaryContainer: Color(0xFF3D2F08),
+  onSecondaryContainer: Color(0xFFF3E1A8),
+  surface: Color(0xFF121212),
+  onSurface: Color(0xFFEDEDED),
+  surfaceContainerHighest: Color(0xFF2A2F39),
+  onSurfaceVariant: Color(0xFFBFC7D6),
+  outline: Color(0xFF8F9BB0),
+  error: Color(0xFFFFB4AB),
+  onError: Color(0xFF690005),
+  shadow: Colors.black,
+);
