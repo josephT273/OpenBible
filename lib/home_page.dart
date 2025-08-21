@@ -17,22 +17,22 @@ class _HomePageState extends State<HomePage> {
 
   @override
   Widget build(BuildContext context) {
-    Widget _pages = HomeScreen();
+    Widget pages = HomeScreen();
     switch (_currentIndex) {
       case 0:
-        _pages = HomeScreen();
+        pages = HomeScreen();
         break;
       case 1:
-        _pages = BibleScreen();
+        pages = BibleScreen();
         break;
       case 2:
-        _pages = SearchScreen();
+        pages = SearchScreen();
         break;
       case 3:
-        _pages = NotesScreen();
+        pages = NotesScreen();
         break;
       case 4:
-        _pages = SettingsScreen();
+        pages = SettingsScreen();
         break;
       default:
         UnimplementedError("Unimplemented page ditected");
@@ -75,12 +75,7 @@ class _HomePageState extends State<HomePage> {
                     });
                   },
                 ),
-              Expanded(
-                child: Container(
-                  color: Theme.of(context).colorScheme.primaryContainer,
-                  child: _pages,
-                ),
-              ),
+              Expanded(child: Container(child: pages)),
             ],
           ),
 
