@@ -14,78 +14,77 @@ class HomePage extends StatefulWidget {
 
 class _HomePageState extends State<HomePage> {
   int _currentIndex = 0;
-  final List<Widget> _pages = [
-    HomeScreen(),
-    BibleScreen(),
-    SearchScreen(),
-    NotesScreen(),
-    SettingsScreen(),
-  ];
 
   @override
   Widget build(BuildContext context) {
+    Widget _pages = HomeScreen();
+    switch (_currentIndex) {
+      case 0:
+        _pages = HomeScreen();
+        break;
+      case 1:
+        _pages = BibleScreen();
+        break;
+      case 2:
+        _pages = SearchScreen();
+        break;
+      case 3:
+        _pages = NotesScreen();
+        break;
+      case 4:
+        _pages = SettingsScreen();
+        break;
+      default:
+        UnimplementedError("Unimplemented page ditected");
+    }
     return LayoutBuilder(
       builder: (context, constraints) {
-        bool useDrawer = constraints.maxWidth >= 600;
+        bool isLargeDevice = constraints.maxWidth >= 600;
         return Scaffold(
-          appBar: AppBar(title: const Text("Open Bible")),
+          body: Row(
+            children: [
+              if (isLargeDevice)
+                NavigationRail(
+                  extended: true,
+                  destinations: [
+                    NavigationRailDestination(
+                      icon: Icon(Icons.home),
+                      label: Text("Home"),
+                    ),
+                    NavigationRailDestination(
+                      icon: Icon(Icons.book),
+                      label: Text("Bible"),
+                    ),
+                    NavigationRailDestination(
+                      icon: Icon(Icons.search),
+                      label: Text("Search"),
+                    ),
+                    NavigationRailDestination(
+                      icon: Icon(Icons.notes),
+                      label: Text("Notes"),
+                    ),
+                    NavigationRailDestination(
+                      icon: Icon(Icons.settings),
+                      label: Text("Setting"),
+                    ),
+                  ],
+                  selectedIndex: _currentIndex,
+                  onDestinationSelected: (value) {
+                    setState(() {
+                      _currentIndex = value;
+                    });
+                  },
+                ),
+              Expanded(
+                child: Container(
+                  color: Theme.of(context).colorScheme.primaryContainer,
+                  child: _pages,
+                ),
+              ),
+            ],
+          ),
 
-          body: _pages[_currentIndex],
-          drawer: useDrawer
-              ? Drawer(
-                  child: ListView(
-                    children: [
-                      const DrawerHeader(child: Text("Open Bible")),
-                      ListTile(
-                        leading: const Icon(Icons.home),
-                        title: const Text("Home"),
-                        selected: _currentIndex == 0,
-                        onTap: () => {
-                          setState(() => _currentIndex = 0),
-                          Navigator.of(context).pop(),
-                        },
-                      ),
-                      ListTile(
-                        leading: const Icon(Icons.book),
-                        title: const Text("Bible"),
-                        selected: _currentIndex == 1,
-                        onTap: () => {
-                          setState(() => _currentIndex = 1),
-                          Navigator.of(context).pop(),
-                        },
-                      ),
-                      ListTile(
-                        leading: const Icon(Icons.search),
-                        title: const Text("Search"),
-                        selected: _currentIndex == 2,
-                        onTap: () => {
-                          setState(() => _currentIndex = 2),
-                          Navigator.of(context).pop(),
-                        },
-                      ),
-                      ListTile(
-                        leading: const Icon(Icons.notes),
-                        title: const Text("Notes"),
-                        selected: _currentIndex == 3,
-                        onTap: () => {
-                          setState(() => _currentIndex = 3),
-                          Navigator.of(context).pop(),
-                        },
-                      ),
-                      ListTile(
-                        leading: const Icon(Icons.settings),
-                        title: const Text("Settings"),
-                        selected: _currentIndex == 4,
-                        onTap: () => {
-                          setState(() => _currentIndex = 4),
-                          Navigator.of(context).pop(),
-                        },
-                      ),
-                    ],
-                  ),
-                )
-              : null,
-          bottomNavigationBar: !useDrawer
+          bottomNavigationBar: !isLargeDevice
               ? BottomNavigationBar(
                   type: BottomNavigationBarType.fixed,
                   items: const [
@@ -102,7 +101,7 @@ class _HomePageState extends State<HomePage> {
                       label: 'Search',
                     ),
                     BottomNavigationBarItem(
-                      icon: Icon(Icons.note),
+                      icon: Icon(Icons.notes),
                       label: 'Notes',
                     ),
                     BottomNavigationBarItem(
