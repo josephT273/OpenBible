@@ -15,7 +15,7 @@ class _BibleScreenState extends State<BibleScreen> {
   @override
   void initState() {
     super.initState();
-    bibleFuture = loadBibleBook("01_ኦሪት ዘፍጥረት");
+    bibleFuture = loadBibleBook("01_ኦሪት ዘፍጥረት.json");
   }
 
   @override
@@ -29,11 +29,16 @@ class _BibleScreenState extends State<BibleScreen> {
           return Center(child: Text("Error: ${snapshot.error}"));
         } else {
           final book = snapshot.data!;
-          final chapter1 = book.chapters.first;
+          final chapter1 = book.chapters[5];
 
           return Scaffold(
             appBar: AppBar(
-              title: Text(book.title),
+              title: GestureDetector(
+                onTap: () {
+                  Navigator.pushNamed(context, "/books");
+                },
+                child: Text("${book.title} - ${chapter1.chapter}"),
+              ),
               centerTitle: true,
               actions: [
                 ElevatedButton.icon(

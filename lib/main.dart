@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:openbible/home_page.dart';
+import 'package:openbible/pages/choose_book_screen.dart';
 import 'package:openbible/theme/colors.dart';
 
 void main() {
@@ -40,6 +41,7 @@ class _MainPageState extends State<MainPage> {
       ),
       debugShowCheckedModeBanner: false,
       home: HomePage(),
+      routes: {"/books": (context) => ChooseBookScreen()},
     );
   }
 }
