@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:openbible/components/choose_chapter.dart';
+import 'package:openbible/utils/services.dart';
 
 class ChooseBookScreen extends StatefulWidget {
   const ChooseBookScreen({super.key});
@@ -103,11 +105,33 @@ class _ChooseBookScreenState extends State<ChooseBookScreen> {
       body: ListView.builder(
         itemCount: isOT ? otBooksAM.length : ntBooksAM.length,
         itemBuilder: (context, index) {
+          final bookName = isOT ? otBooksAM[index][0] : ntBooksAM[index][0];
+          final bookFile = isOT ? otBooksAM[index][1] : ntBooksAM[index][1];
           return ListTile(
             leading: Icon(Icons.book_outlined),
-            title: Text(isOT ? otBooksAM[index][0] : ntBooksAM[index][0]),
+            title: Text(bookName),
             style: ListTileStyle.drawer,
-            onTap: () => {},
+            onTap: () async {
+              final book = await loadBibleBook(bookFile);
+
+              final selectedChapter = await Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (_) => ChooseChapterScreen(
+                    bookName: book.title,
+                    bookFile: bookFile,
+                    chapterCount: book.chapters.length,
+                  ),
+                ),
+              );
+
+              if (selectedChapter != null) {
+                Navigator.pop(context, {
+                  "bookFile": bookFile,
+                  "chapter": selectedChapter,
+                });
+              }
+            },
           );
         },
       ),

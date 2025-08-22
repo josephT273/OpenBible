@@ -11,11 +11,13 @@ class BibleScreen extends StatefulWidget {
 
 class _BibleScreenState extends State<BibleScreen> {
   late Future<BibleBook> bibleFuture;
+  String currentFile = "01_ኦሪት ዘፍጥረት.json";
+  int selectedChapter = 0;
 
   @override
   void initState() {
     super.initState();
-    bibleFuture = loadBibleBook("01_ኦሪት ዘፍጥረት.json");
+    bibleFuture = loadBibleBook(currentFile);
   }
 
   @override
@@ -29,15 +31,24 @@ class _BibleScreenState extends State<BibleScreen> {
           return Center(child: Text("Error: ${snapshot.error}"));
         } else {
           final book = snapshot.data!;
-          final chapter1 = book.chapters[5];
-
+          final chapter = book.chapters[selectedChapter];
           return Scaffold(
             appBar: AppBar(
               title: GestureDetector(
-                onTap: () {
-                  Navigator.pushNamed(context, "/books");
+                onTap: () async {
+                  final result = await Navigator.pushNamed(context, "/books");
+
+                  if (result != null && result is Map) {
+                    final fileName = result["bookFile"] as String;
+                    final chapter = result["chapter"] as int;
+                    setState(() {
+                      currentFile = fileName;
+                      selectedChapter = chapter - 1;
+                      bibleFuture = loadBibleBook(fileName);
+                    });
+                  }
                 },
-                child: Text("${book.title} - ${chapter1.chapter}"),
+                child: Text("${book.title} - ${selectedChapter + 1}"),
               ),
               centerTitle: true,
               actions: [
@@ -49,9 +60,9 @@ class _BibleScreenState extends State<BibleScreen> {
               ],
             ),
             body: ListView.builder(
-              itemCount: chapter1.verses.length,
+              itemCount: chapter.verses.length,
               itemBuilder: (context, index) {
-                final verseText = chapter1.verses[index];
+                final verseText = chapter.verses[index];
                 return ListTile(
                   leading: Text("${index + 1}"),
                   title: Text(verseText),
