@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:hive_flutter/hive_flutter.dart';
 import 'package:openbible/utils/bible_class.dart';
 import 'package:openbible/utils/services.dart';
 
@@ -14,10 +15,33 @@ class _BibleScreenState extends State<BibleScreen> {
   String currentFile = "01_ኦሪት ዘፍጥረት.json";
   int selectedChapter = 0;
 
+  void loadBibleState() async {
+    final book = await Hive.openBox("book");
+    final savedFile = await book.get("lastBook") as String?;
+    final savedChapter = await book.get("lastChapter") as int?;
+
+    if (savedFile != null && savedChapter != null) {
+      setState(() {
+        currentFile = savedFile;
+        selectedChapter = savedChapter - 1;
+        bibleFuture = loadBibleBook(currentFile);
+      });
+    } else {
+      bibleFuture = loadBibleBook(currentFile);
+    }
+  }
+
+  void saveBibleState(String fileName, int chapter) async {
+    Box book = await Hive.openBox("book");
+    await book.put("lastBook", fileName);
+    await book.put("lastChapter", chapter);
+  }
+
   @override
   void initState() {
     super.initState();
     bibleFuture = loadBibleBook(currentFile);
+    loadBibleState();
   }
 
   @override
@@ -46,6 +70,7 @@ class _BibleScreenState extends State<BibleScreen> {
                       selectedChapter = chapter - 1;
                       bibleFuture = loadBibleBook(fileName);
                     });
+                    saveBibleState(fileName, chapter);
                   }
                 },
                 child: Text("${book.title} - ${selectedChapter + 1}"),
