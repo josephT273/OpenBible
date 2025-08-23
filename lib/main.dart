@@ -1,10 +1,15 @@
 import 'package:flutter/material.dart';
+import 'package:hive_flutter/hive_flutter.dart';
 import 'package:openbible/home_page.dart';
 import 'package:openbible/pages/choose_book_screen.dart';
-import 'package:openbible/theme/colors.dart';
+import 'package:openbible/theme/open_bibile_theme.dart';
+import 'package:provider/provider.dart';
 
-void main() {
-  runApp(MainPage());
+void main() async {
+  await Hive.initFlutter();
+  runApp(
+    ChangeNotifierProvider(create: (_) => ThemeProvider(), child: MainPage()),
+  );
 }
 
 class MainPage extends StatefulWidget {
@@ -17,31 +22,17 @@ class MainPage extends StatefulWidget {
 class _MainPageState extends State<MainPage> {
   @override
   Widget build(BuildContext context) {
+    final themeProvider = Provider.of<ThemeProvider>(context);
     return MaterialApp(
-      themeMode: ThemeMode.system,
-      theme: ThemeData(
-        useMaterial3: true,
-        colorScheme: lightColorScheme,
-        scaffoldBackgroundColor: lightColorScheme.surface,
-        bottomNavigationBarTheme: BottomNavigationBarThemeData(
-          backgroundColor: lightColorScheme.surface,
-          selectedItemColor: lightColorScheme.primary,
-          unselectedItemColor: lightColorScheme.onSurfaceVariant,
-        ),
-      ),
-      darkTheme: ThemeData(
-        useMaterial3: true,
-        colorScheme: darkColorScheme,
-        scaffoldBackgroundColor: darkColorScheme.surface,
-        bottomNavigationBarTheme: BottomNavigationBarThemeData(
-          backgroundColor: darkColorScheme.surface,
-          selectedItemColor: darkColorScheme.primary,
-          unselectedItemColor: darkColorScheme.onSurfaceVariant,
-        ),
-      ),
+      themeMode: themeProvider.themeMode,
+      theme: OpenBibileTheme.lightTheme,
+      darkTheme: OpenBibileTheme.darkTheme,
       debugShowCheckedModeBanner: false,
-      home: HomePage(),
-      routes: {"/books": (context) => ChooseBookScreen()},
+      initialRoute: "/",
+      routes: {
+        "/": (context) => HomePage(),
+        "/books": (context) => ChooseBookScreen(),
+      },
     );
   }
 }
