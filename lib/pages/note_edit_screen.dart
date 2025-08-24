@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
+import 'package:openbible/models/notes.dart';
 
 class NoteEditScreen extends StatefulWidget {
-  const NoteEditScreen({super.key});
+  const NoteEditScreen({super.key, this.note});
 
   @override
   State<NoteEditScreen> createState() => _NoteEditScreenState();
+  final Note? note;
 }
 
 class _NoteEditScreenState extends State<NoteEditScreen> {
@@ -12,9 +14,25 @@ class _NoteEditScreenState extends State<NoteEditScreen> {
   final TextEditingController _contentController = TextEditingController();
 
   @override
+  void initState() {
+    if (widget.note != null) {
+      _titleController.text = widget.note!.title;
+      _contentController.text = widget.note!.content;
+    }
+    super.initState();
+  }
+
+  @override
+  void dispose() {
+    _titleController.dispose();
+    _contentController.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: Text(""), elevation: 0,),
+      appBar: AppBar(title: Text(""), elevation: 0),
       body: PopScope(
         canPop: false,
         onPopInvokedWithResult: (didPop, result) async {

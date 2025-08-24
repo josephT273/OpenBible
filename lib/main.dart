@@ -2,12 +2,14 @@ import 'package:flutter/material.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 import 'package:openbible/home_page.dart';
 import 'package:openbible/pages/choose_book_screen.dart';
-import 'package:openbible/pages/note_edit_screen.dart';
 import 'package:openbible/theme/open_bibile_theme.dart';
 import 'package:provider/provider.dart';
 
 void main() async {
+  WidgetsFlutterBinding.ensureInitialized();
   await Hive.initFlutter();
+  await Hive.openBox("NoteBox");
+  await Hive.openBox('settings');
   runApp(
     ChangeNotifierProvider(create: (_) => ThemeProvider(), child: MainPage()),
   );
@@ -33,7 +35,6 @@ class _MainPageState extends State<MainPage> {
       routes: {
         "/": (context) => HomePage(),
         "/books": (context) => ChooseBookScreen(),
-        "/notes": (context) => NoteEditScreen(),
       },
     );
   }
