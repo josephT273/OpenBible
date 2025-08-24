@@ -10,10 +10,10 @@ class SearchScreen extends StatefulWidget {
 
 class _SearchScreenState extends State<SearchScreen> {
   List<Map<String, String>> _filtered = [];
-  TextEditingController _controller = TextEditingController();
+  final TextEditingController _controller = TextEditingController();
   bool _loading = false;
 
-  Widget _highlightText(String text, String query) {
+  Widget _highlightText(String text, String query, BuildContext context) {
     if (query.isEmpty) return Text(text);
 
     final matches = RegExp(
@@ -47,7 +47,13 @@ class _SearchScreenState extends State<SearchScreen> {
     }
 
     return RichText(
-      text: TextSpan(style: const TextStyle(fontSize: 16), children: spans),
+      text: TextSpan(
+        style: TextStyle(
+          fontSize: 16,
+          color: Theme.of(context).textTheme.bodyMedium?.color,
+        ),
+        children: spans,
+      ),
     );
   }
 
@@ -95,7 +101,11 @@ class _SearchScreenState extends State<SearchScreen> {
               itemBuilder: (context, index) {
                 final verse = _filtered[index];
                 return ListTile(
-                  title: _highlightText(verse["text"] ?? "", _controller.text),
+                  title: _highlightText(
+                    verse["text"] ?? "",
+                    _controller.text,
+                    context,
+                  ),
                   subtitle: Text(verse["reference"] ?? ""),
                 );
               },
