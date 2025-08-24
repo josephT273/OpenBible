@@ -1,6 +1,4 @@
-import 'dart:convert';
-import 'package:flutter/services.dart' show rootBundle;
-import 'package:openbible/utils/bible_class.dart';
+import 'package:openbible/utils/services.dart';
 
 List<String> allBibleFiles = [
   // Old Testament
@@ -73,27 +71,24 @@ List<String> allBibleFiles = [
   "65_የይሁዳ መልእክት.json",
   "66_የዮሐንስ ራእይ.json",
 ];
-List<String> bibleFiles = allBibleFiles
-    .map((f) => "assets/bible/AM/$f")
-    .toList();
 
-Future<List<Map<String, String>>> loadWholeBible() async {
-  List<Map<String, String>> allVerses = [];
+Future<List<Map<String, String>>> searchBible(String query) async {
+  List<Map<String, String>> results = [];
 
-  for (var file in bibleFiles) {
-    final jsonStr = await rootBundle.loadString(file);
-    final jsonData = jsonDecode(jsonStr);
-    final book = BibleBook.fromJson(jsonData);
-
-    for (var chapter in book.chapters) {
+  for (final bookFile in allBibleFiles) {
+    final book = await loadBibleBook(bookFile);
+    for (final chapter in book.chapters) {
       for (int i = 0; i < chapter.verses.length; i++) {
-        allVerses.add({
-          "reference": "${book.title} ${chapter.chapter}:${i + 1}",
-          "text": chapter.verses[i],
-        });
+        final verseText = chapter.verses[i];
+        if (verseText.toLowerCase().contains(query.toLowerCase())) {
+          results.add({
+            "text": verseText,
+            "reference": "${book.title} ${chapter.chapter}:${i + 1}",
+          });
+        }
       }
     }
   }
 
-  return allVerses;
+  return results;
 }

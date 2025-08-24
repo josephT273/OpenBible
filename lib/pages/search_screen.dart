@@ -9,34 +9,66 @@ class SearchScreen extends StatefulWidget {
 }
 
 class _SearchScreenState extends State<SearchScreen> {
-  List<Map<String, String>> _allVerses = [];
   List<Map<String, String>> _filtered = [];
   TextEditingController _controller = TextEditingController();
-  bool _loading = true;
+  bool _loading = false;
 
-  @override
-  void initState() {
-    super.initState();
-    _loadBible();
+  Widget _highlightText(String text, String query) {
+    if (query.isEmpty) return Text(text);
+
+    final matches = RegExp(
+      RegExp.escape(query),
+      caseSensitive: false,
+    ).allMatches(text);
+
+    if (matches.isEmpty) return Text(text);
+
+    List<TextSpan> spans = [];
+    int lastMatchEnd = 0;
+
+    for (final match in matches) {
+      if (match.start > lastMatchEnd) {
+        spans.add(TextSpan(text: text.substring(lastMatchEnd, match.start)));
+      }
+      spans.add(
+        TextSpan(
+          text: text.substring(match.start, match.end),
+          style: const TextStyle(
+            backgroundColor: Colors.yellow,
+            fontWeight: FontWeight.bold,
+          ),
+        ),
+      );
+      lastMatchEnd = match.end;
+    }
+
+    if (lastMatchEnd < text.length) {
+      spans.add(TextSpan(text: text.substring(lastMatchEnd)));
+    }
+
+    return RichText(
+      text: TextSpan(style: const TextStyle(fontSize: 16), children: spans),
+    );
   }
 
-  void _loadBible() async {
-    final verses = await loadWholeBible();
+  void _search(String query) async {
+    if (query.isEmpty) {
+      // clear results when input is deleted
+      setState(() {
+        _filtered = [];
+        _loading = false;
+      });
+      return;
+    }
+
+    setState(() => _loading = true);
+
+    final results = await searchBible(query);
+
+    if (!mounted) return; // prevent setState after dispose
     setState(() {
-      _allVerses = verses;
-      _filtered = _allVerses;
+      _filtered = results;
       _loading = false;
-    });
-  }
-
-  void _search(String query) {
-    setState(() {
-      _filtered = _allVerses
-          .where(
-            (verse) =>
-                verse["text"]!.toLowerCase().contains(query.toLowerCase()),
-          )
-          .toList();
     });
   }
 
@@ -44,10 +76,10 @@ class _SearchScreenState extends State<SearchScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        leading: Icon(Icons.search),
+        leading: const Icon(Icons.search),
         title: TextField(
           controller: _controller,
-          decoration: InputDecoration(
+          decoration: const InputDecoration(
             hintText: "Search...",
             border: InputBorder.none,
           ),
@@ -55,13 +87,15 @@ class _SearchScreenState extends State<SearchScreen> {
         ),
       ),
       body: _loading
-          ? Center(child: CircularProgressIndicator())
+          ? const Center(child: CircularProgressIndicator())
+          : _filtered.isEmpty
+          ? const Center(child: Text("Type to search verses..."))
           : ListView.builder(
               itemCount: _filtered.length,
               itemBuilder: (context, index) {
                 final verse = _filtered[index];
                 return ListTile(
-                  title: Text(verse["text"] ?? ""),
+                  title: _highlightText(verse["text"] ?? "", _controller.text),
                   subtitle: Text(verse["reference"] ?? ""),
                 );
               },
