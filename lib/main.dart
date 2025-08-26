@@ -12,10 +12,21 @@ void main() async {
   await Hive.initFlutter();
   await Hive.openBox("NoteBox");
   await Hive.openBox('settings');
+  await dotenv.load(fileName: ".env");
 
   final supabaseUrl = dotenv.env['SUPABASE_URL']!;
   final supabaseAnonKey = dotenv.env['SUPABASE_ANON_KEY']!;
-  await Supabase.initialize(url: supabaseUrl, anonKey: supabaseAnonKey);
+  await Supabase.initialize(
+    url: supabaseUrl,
+    anonKey: supabaseAnonKey,
+    authOptions: const FlutterAuthClientOptions(
+      authFlowType: AuthFlowType.pkce,
+    ),
+    realtimeClientOptions: const RealtimeClientOptions(
+      logLevel: RealtimeLogLevel.info,
+    ),
+    storageOptions: const StorageClientOptions(retryAttempts: 10),
+  );
 
   runApp(
     ChangeNotifierProvider(create: (_) => ThemeProvider(), child: MainPage()),

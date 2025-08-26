@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:openbible/theme/open_bibile_theme.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:provider/provider.dart';
+import 'package:supabase_auth_ui/supabase_auth_ui.dart';
 
 class SettingsScreen extends StatefulWidget {
   const SettingsScreen({super.key});
@@ -66,6 +67,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
             style: Theme.of(context).textTheme.bodyMedium,
           ),
           const SizedBox(height: 16),
+          SupaEmailAuth(
+            onSignInComplete: (response) {},
+            onSignUpComplete: (response) {},
+          ),
           ElevatedButton.icon(
             onPressed: () {},
             icon: const Icon(Icons.edit),
