@@ -1,17 +1,34 @@
 import 'package:flutter/material.dart';
 import 'package:openbible/theme/open_bibile_theme.dart';
 import 'package:provider/provider.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
-class HomeScreen extends StatelessWidget {
+class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
+
+  @override
+  State<HomeScreen> createState() => _HomeScreenState();
+}
+
+class _HomeScreenState extends State<HomeScreen> {
+  User? user;
+  final supabase = Supabase.instance.client;
+  String title = "Home";
+
+  @override
+  void initState() {
+    super.initState();
+    user = supabase.auth.currentUser;
+
+    title = user?.userMetadata?["username"] ?? "Home";
+  }
 
   @override
   Widget build(BuildContext context) {
     final themeProvider = Provider.of<ThemeProvider>(context);
     return Scaffold(
       appBar: AppBar(
-        title: Text("Home"),
-        centerTitle: true,
+        title: Text("Welcome, $title"),
         actions: [
           IconButton(
             onPressed: () {

@@ -16,11 +16,23 @@ class _SettingsScreenState extends State<SettingsScreen> {
   String packageName = '';
   String version = '';
   String buildNumber = '';
+  bool isLoggedIn = false;
+  User? user;
+
+  final supabase = Supabase.instance.client;
 
   @override
   void initState() {
     super.initState();
     _loadPackageInfo();
+    _checkAuthUser();
+  }
+
+  Future<void> _checkAuthUser() async {
+    user = supabase.auth.currentUser;
+    setState(() {
+      isLoggedIn = user != null;
+    });
   }
 
   Future<void> _loadPackageInfo() async {
@@ -33,100 +45,88 @@ class _SettingsScreenState extends State<SettingsScreen> {
     });
   }
 
-  Widget _buildAboutSection() {
-    return Padding(
-      padding: const EdgeInsets.all(16.0),
-      child: Expanded(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text('App Name: $appName'),
-            Text('Package Name: $packageName'),
-            Text('Version: $version'),
-            Text('Build Number: $buildNumber'),
-          ],
-        ),
+  Widget _aboutDialog() => AlertDialog(
+    title: const Text("About"),
+    content: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text('App Name: $appName'),
+        Text('Package: $packageName'),
+        Text('Version: $version'),
+        Text('Build: $buildNumber'),
+      ],
+    ),
+    actions: [
+      TextButton(
+        onPressed: () => Navigator.pop(context),
+        child: const Text("Close"),
       ),
-    );
-  }
+    ],
+  );
 
-  Widget _buildProfileHeader(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.all(16.0),
-      child: Column(
+  Widget _profileHeader() => Column(
+    children: [
+      const CircleAvatar(
+        radius: 50,
+        backgroundImage: AssetImage("assets/images/profile.png"),
+      ),
+      const SizedBox(height: 12),
+      Text(
+        user!.userMetadata?["username"] ?? "No Name",
+        style: Theme.of(context).textTheme.headlineSmall,
+      ),
+      Text(
+        "Favorite Verse: John 3:16",
+        style: Theme.of(context).textTheme.bodyMedium,
+      ),
+      const SizedBox(height: 16),
+      Row(
+        mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          const CircleAvatar(
-            radius: 50,
-            backgroundImage: AssetImage("assets/images/profile.png"),
-          ),
-          const SizedBox(height: 12),
-          Text("John Doe", style: Theme.of(context).textTheme.headlineSmall),
-          Text(
-            "Favorite Verse: John 3:16",
-            style: Theme.of(context).textTheme.bodyMedium,
-          ),
-          const SizedBox(height: 16),
-          SupaEmailAuth(
-            onSignInComplete: (response) {},
-            onSignUpComplete: (response) {},
-          ),
           ElevatedButton.icon(
             onPressed: () {},
             icon: const Icon(Icons.edit),
-            label: const Text("Edit Profile"),
+            label: const Text("Edit"),
+          ),
+          const SizedBox(width: 8),
+          ElevatedButton.icon(
+            onPressed: () async {
+              await supabase.auth.signOut();
+              setState(() => isLoggedIn = false);
+            },
+            icon: const Icon(Icons.logout),
+            label: const Text("Logout"),
           ),
         ],
       ),
-    );
-  }
+    ],
+  );
 
-  Widget _buildSettingsList(BuildContext context) {
+  Widget _settingsList() {
     final themeProvider = Provider.of<ThemeProvider>(context);
     return ListView(
       shrinkWrap: true,
       physics: const NeverScrollableScrollPhysics(),
       children: [
-        ListTile(
-          leading: const Icon(Icons.palette),
+        SwitchListTile(
+          secondary: const Icon(Icons.palette),
           title: const Text('Theme'),
-          subtitle: const Text('Select app theme'),
-          trailing: Switch(
-            value: themeProvider.isDarkMode,
-            onChanged: (value) {
-              themeProvider.toggleTheme(value);
-            },
-          ),
+          subtitle: const Text('Toggle dark/light mode'),
+          value: themeProvider.isDarkMode,
+          onChanged: themeProvider.toggleTheme,
         ),
         ListTile(
           leading: const Icon(Icons.language),
           title: const Text('Language'),
           subtitle: const Text('Select app language'),
-          onTap: () {
-            // Handle language selection
-          },
+          onTap: () {},
         ),
         ListTile(
           leading: const Icon(Icons.info),
           title: const Text('About'),
-          subtitle: const Text('App version and info'),
-          onTap: () {
-            showDialog(
-              context: context,
-              builder: (builder) {
-                return AlertDialog(
-                  title: const Text("About"),
-                  content: _buildAboutSection(),
-                  actions: [
-                    TextButton(
-                      onPressed: () => Navigator.of(context).pop(),
-                      child: const Text("Close"),
-                    ),
-                  ],
-                );
-              },
-            );
-          },
+          onTap: () =>
+              showDialog(context: context, builder: (_) => _aboutDialog()),
         ),
       ],
     );
@@ -134,38 +134,43 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final isWideScreen = MediaQuery.of(context).size.width > 600;
+    final wide = MediaQuery.of(context).size.width > 600;
+
+    final profileOrLogin = isLoggedIn
+        ? _profileHeader()
+        : ElevatedButton(
+            onPressed: () async {
+              await Navigator.pushNamed(context, "/auth");
+              _checkAuthUser();
+            },
+            child: const Text("Login"),
+          );
 
     return Scaffold(
-      appBar: AppBar(title: Text("Profile & Settings"), centerTitle: true),
+      appBar: AppBar(
+        title: const Text("Profile & Settings"),
+        centerTitle: true,
+      ),
       body: LayoutBuilder(
-        builder: (context, constraints) {
-          if (isWideScreen) {
+        builder: (_, constraints) {
+          if (wide) {
             return Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Expanded(
                   flex: 1,
-                  child: SingleChildScrollView(
-                    child: _buildProfileHeader(context),
-                  ),
+                  child: SingleChildScrollView(child: profileOrLogin),
                 ),
                 Expanded(
                   flex: 2,
-                  child: SingleChildScrollView(
-                    child: _buildSettingsList(context),
-                  ),
+                  child: SingleChildScrollView(child: _settingsList()),
                 ),
               ],
             );
           } else {
             return SingleChildScrollView(
               child: Column(
-                children: [
-                  _buildProfileHeader(context),
-                  const Divider(),
-                  _buildSettingsList(context),
-                ],
+                children: [profileOrLogin, const Divider(), _settingsList()],
               ),
             );
           }

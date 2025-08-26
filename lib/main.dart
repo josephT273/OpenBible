@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 import 'package:openbible/home_page.dart';
+import 'package:openbible/pages/auth_screen.dart';
 import 'package:openbible/pages/choose_book_screen.dart';
 import 'package:openbible/theme/open_bibile_theme.dart';
 import 'package:provider/provider.dart';
@@ -12,6 +13,8 @@ void main() async {
   await Hive.initFlutter();
   await Hive.openBox("NoteBox");
   await Hive.openBox('settings');
+  await Hive.openBox('userBox');
+
   await dotenv.load(fileName: ".env");
 
   final supabaseUrl = dotenv.env['SUPABASE_URL']!;
@@ -53,6 +56,7 @@ class _MainPageState extends State<MainPage> {
       routes: {
         "/": (context) => HomePage(),
         "/books": (context) => ChooseBookScreen(),
+        "/auth": (context) => AuthScreen(),
       },
     );
   }
