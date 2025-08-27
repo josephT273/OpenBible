@@ -1,44 +1,35 @@
 class Note {
+  int? id; // Supabase ID
   String title;
   String content;
   String? verse;
+  String? userId; // UUID from Supabase
   DateTime date;
 
   Note({
+    this.id,
     required this.title,
     required this.content,
-    required this.date,
     this.verse,
+    this.userId,
+    required this.date,
   });
 
-  factory Note.fromJson(Map<String, dynamic> json) => Note(
-    title: json['title'] ?? '',
-    content: json['content'] ?? '',
-    verse: json['verse'] ?? '',
-    date: DateTime.parse(json['date']),
-  );
-
   Map<String, dynamic> toJson() => {
+    'id': id,
     'title': title,
     'content': content,
     'verse': verse,
+    'user_id': userId,
     'date': date.toIso8601String(),
   };
-}
 
-class BookNotes {
-  String bookName;
-  List<Note> notes;
-
-  BookNotes({required this.bookName, required this.notes});
-
-  factory BookNotes.fromJson(String bookName, List<dynamic> jsonList) =>
-      BookNotes(
-        bookName: bookName,
-        notes: jsonList.map((e) => Note.fromJson(e)).toList(),
-      );
-
-  Map<String, dynamic> toJson() => {
-    bookName: notes.map((e) => e.toJson()).toList(),
-  };
+  factory Note.fromJson(Map<String, dynamic> json) => Note(
+    id: json['id'],
+    title: json['title'],
+    content: json['content'],
+    verse: json['verse'],
+    userId: json['user_id'],
+    date: DateTime.parse(json['date']),
+  );
 }

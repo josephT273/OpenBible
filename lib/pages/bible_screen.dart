@@ -64,7 +64,7 @@ class _BibleScreenState extends State<BibleScreen> {
 
         return Scaffold(
           bottomNavigationBar: Card(
-            elevation: 5,
+            elevation: 0,
             margin: EdgeInsets.zero,
             child: Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,

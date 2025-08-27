@@ -3,7 +3,11 @@ import 'package:openbible/models/notes.dart';
 
 class NoteDatabase {
   List<Note> notes = [];
-  final _myBox = Hive.box("NoteBox");
+  late final Box _myBox;
+
+  Future<void> init() async {
+    _myBox = await Hive.openBox("notes");
+  }
 
   void createInitialData() {
     notes = [
@@ -13,25 +17,22 @@ class NoteDatabase {
         date: DateTime.now(),
       ),
     ];
-    final notesToDB = notes.map((e) => e.toJson()).toList();
-    _myBox.put("notes", notesToDB);
+    updateNotes(notes);
   }
 
   void loadNotes() {
-    final notesFromDB = _myBox.get("notes");
-    if (notesFromDB != null) {
-      notes = List<Note>.from(
-        (notesFromDB as List).map(
-          (e) => Note.fromJson(Map<String, dynamic>.from(e)),
-        ),
-      );
-    }
+    final notesFromDB = _myBox.values.toList();
+    notes = notesFromDB
+        .map((e) => Note.fromJson(Map<String, dynamic>.from(e)))
+        .toList();
   }
 
-  void updateNotes(List<Note> notes) {
-    notes = notes;
-    final notesToDB = notes.map((e) => e.toJson()).toList();
-    _myBox.put("notes", notesToDB);
+  Future<void> updateNotes(List<Note> newNotes) async {
+    notes = newNotes;
+    await _myBox.clear();
+    for (var note in notes) {
+      await _myBox.add(note.toJson());
+    }
   }
 
   void addNote(Note note) {
@@ -45,4 +46,11 @@ class NoteDatabase {
       updateNotes(notes);
     }
   }
+
+  void deleteNoteById(int? id) {
+    notes.removeWhere((n) => n.id == id);
+    updateNotes(notes);
+  }
+
+  bool get hasData => _myBox.isNotEmpty;
 }
