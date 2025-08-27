@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:openbible/components/choose_chapter.dart';
+import 'package:openbible/utils/bible_class.dart';
 import 'package:openbible/utils/services.dart';
 
 class ChooseBookScreen extends StatefulWidget {
@@ -11,6 +11,7 @@ class ChooseBookScreen extends StatefulWidget {
 
 class _ChooseBookScreenState extends State<ChooseBookScreen> {
   bool isOT = true;
+  Map<String, BibleBook?> loadedBooks = {};
 
   List otBooksAM = [
     ["ኦሪት ዘፍጥረት", "01_ኦሪት ዘፍጥረት.json"],
@@ -84,21 +85,30 @@ class _ChooseBookScreenState extends State<ChooseBookScreen> {
     ["የዮሐንስ ራእይ", "66_የዮሐንስ ራእይ.json"],
   ];
 
+  Future<void> _loadBook(String file) async {
+    if (!loadedBooks.containsKey(file)) {
+      final book = await loadBibleBook(file);
+      setState(() {
+        loadedBooks[file] = book;
+      });
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: Text("Select Book"),
-        actionsPadding: EdgeInsets.only(right: 20),
+        title: const Text("Select Book"),
+        actionsPadding: const EdgeInsets.only(right: 20),
         actions: [
           MaterialButton(
-            padding: EdgeInsets.all(8),
+            padding: const EdgeInsets.all(8),
             onPressed: () {
               setState(() {
                 isOT = !isOT;
               });
             },
-            child: isOT ? Text("New") : Text("Old"),
+            child: Text(isOT ? "New" : "Old"),
           ),
         ],
       ),
@@ -107,31 +117,61 @@ class _ChooseBookScreenState extends State<ChooseBookScreen> {
         itemBuilder: (context, index) {
           final bookName = isOT ? otBooksAM[index][0] : ntBooksAM[index][0];
           final bookFile = isOT ? otBooksAM[index][1] : ntBooksAM[index][1];
-          return ListTile(
-            leading: Icon(Icons.book_outlined),
+          final bibleBook = loadedBooks[bookFile];
+
+          return ExpansionTile(
+            leading: const Icon(Icons.menu_book),
             title: Text(bookName),
-            style: ListTileStyle.drawer,
-            onTap: () async {
-              final book = await loadBibleBook(bookFile);
-
-              final selectedChapter = await Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (_) => ChooseChapterScreen(
-                    bookName: book.title,
-                    bookFile: bookFile,
-                    chapterCount: book.chapters.length,
-                  ),
-                ),
-              );
-
-              if (selectedChapter != null) {
-                Navigator.pop(context, {
-                  "bookFile": bookFile,
-                  "chapter": selectedChapter,
-                });
-              }
+            onExpansionChanged: (expanded) {
+              if (expanded) _loadBook(bookFile); // load only when expanded
             },
+            children: bibleBook == null
+                ? [
+                    const Padding(
+                      padding: EdgeInsets.all(12),
+                      child: CircularProgressIndicator(),
+                    ),
+                  ]
+                : [
+                    Padding(
+                      padding: const EdgeInsets.all(8.0),
+                      child: GridView.builder(
+                        shrinkWrap: true,
+                        physics: const NeverScrollableScrollPhysics(),
+                        gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                          crossAxisCount:
+                              (MediaQuery.of(context).size.width ~/ 80).clamp(
+                                3,
+                                10,
+                              ), // responsive grid
+                          crossAxisSpacing: 6,
+                          mainAxisSpacing: 6,
+                          childAspectRatio: 1,
+                        ),
+                        itemCount: bibleBook.chapters.length,
+                        itemBuilder: (context, chapterIndex) {
+                          final chapter = chapterIndex + 1;
+                          return GestureDetector(
+                            onTap: () {
+                              Navigator.pop(context, {
+                                "bookFile": bookFile,
+                                "chapter": chapter,
+                              });
+                            },
+                            child: Card(
+                              elevation: 2,
+                              child: Center(
+                                child: Text(
+                                  "$chapter",
+                                  style: TextStyle(fontWeight: FontWeight.bold),
+                                ),
+                              ),
+                            ),
+                          );
+                        },
+                      ),
+                    ),
+                  ],
           );
         },
       ),

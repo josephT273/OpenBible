@@ -30,13 +30,7 @@
         <meta-data
             android:name="flutterEmbedding"
             android:value="2" />
-        <intent-filter android:autoVerify="true">
-            <action android:name="android.intent.action.VIEW" />
-            <category android:name="android.intent.category.DEFAULT" />
-            <category android:name="android.intent.category.BROWSABLE" />
 
-            <data android:scheme="com.joseph.openbible" android:host="callback" />
-        </intent-filter>
 
     </application>
     <!-- Required to query activities that can process text, see:
