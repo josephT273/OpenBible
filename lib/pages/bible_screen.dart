@@ -16,9 +16,9 @@ class _BibleScreenState extends State<BibleScreen> {
   int selectedChapter = 0;
 
   void loadBibleState() async {
-    final book = await Hive.openBox("book");
-    final savedFile = await book.get("lastBook") as String?;
-    final savedChapter = await book.get("lastChapter") as int?;
+    final bookBox = await Hive.openBox("book");
+    final savedFile = bookBox.get("lastBook") as String?;
+    final savedChapter = bookBox.get("lastChapter") as int?;
 
     if (savedFile != null && savedChapter != null) {
       setState(() {
@@ -32,9 +32,9 @@ class _BibleScreenState extends State<BibleScreen> {
   }
 
   void saveBibleState(String fileName, int chapter) async {
-    Box book = await Hive.openBox("book");
-    await book.put("lastBook", fileName);
-    await book.put("lastChapter", chapter);
+    final bookBox = await Hive.openBox("book");
+    await bookBox.put("lastBook", fileName);
+    await bookBox.put("lastChapter", chapter);
   }
 
   @override
@@ -46,56 +46,105 @@ class _BibleScreenState extends State<BibleScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return FutureBuilder(
+    return FutureBuilder<BibleBook>(
       future: bibleFuture,
       builder: (context, snapshot) {
         if (snapshot.connectionState == ConnectionState.waiting) {
-          return Center(child: CircularProgressIndicator());
+          return const Scaffold(
+            body: Center(child: CircularProgressIndicator()),
+          );
         } else if (snapshot.hasError) {
-          return Center(child: Text("Error: ${snapshot.error}"));
-        } else {
-          final book = snapshot.data!;
-          final chapter = book.chapters[selectedChapter];
           return Scaffold(
-            appBar: AppBar(
-              title: GestureDetector(
-                onTap: () async {
-                  final result = await Navigator.pushNamed(context, "/books");
+            body: Center(child: Text("Error: ${snapshot.error}")),
+          );
+        }
 
-                  if (result != null && result is Map) {
-                    final fileName = result["bookFile"] as String;
-                    final chapter = result["chapter"] as int;
-                    setState(() {
-                      currentFile = fileName;
-                      selectedChapter = chapter - 1;
-                      bibleFuture = loadBibleBook(fileName);
-                    });
-                    saveBibleState(fileName, chapter);
-                  }
-                },
-                child: Text("${book.title} - ${selectedChapter + 1}"),
-              ),
-              centerTitle: true,
-              actions: [
-                ElevatedButton.icon(
-                  onPressed: () {},
-                  label: Text("AM"),
-                  icon: Icon(Icons.change_circle),
+        final book = snapshot.data!;
+        final chapter = book.chapters[selectedChapter];
+
+        return Scaffold(
+          bottomNavigationBar: Card(
+            elevation: 5,
+            margin: EdgeInsets.zero,
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                IconButton(
+                  icon: const Icon(Icons.navigate_before),
+                  onPressed: selectedChapter > 0
+                      ? () {
+                          setState(() {
+                            selectedChapter--;
+                          });
+                        }
+                      : null,
+                ),
+                GestureDetector(
+                  onTap: () async {
+                    final result = await Navigator.pushNamed(context, "/books");
+                    if (result != null && result is Map) {
+                      final fileName = result["bookFile"] as String;
+                      final chap = result["chapter"] as int;
+                      setState(() {
+                        currentFile = fileName;
+                        selectedChapter = chap - 1;
+                        bibleFuture = loadBibleBook(fileName);
+                      });
+                      saveBibleState(fileName, chap);
+                    }
+                  },
+                  child: Padding(
+                    padding: const EdgeInsets.all(12.0),
+                    child: Text(
+                      book.title,
+                      style: const TextStyle(
+                        fontWeight: FontWeight.bold,
+                        fontSize: 16,
+                      ),
+                    ),
+                  ),
+                ),
+                IconButton(
+                  icon: const Icon(Icons.navigate_next),
+                  onPressed: selectedChapter < book.chapters.length - 1
+                      ? () {
+                          setState(() {
+                            selectedChapter++;
+                          });
+                        }
+                      : null,
                 ),
               ],
             ),
-            body: ListView.builder(
-              itemCount: chapter.verses.length,
-              itemBuilder: (context, index) {
-                final verseText = chapter.verses[index];
-                return ListTile(
-                  leading: Text("${index + 1}"),
-                  title: Text(verseText),
-                );
-              },
-            ),
-          );
-        }
+          ),
+          body: CustomScrollView(
+            slivers: [
+              SliverAppBar(
+                title: Text(book.title),
+                floating: true,
+                pinned: false,
+                centerTitle: true,
+                snap: true,
+                expandedHeight: 100,
+                flexibleSpace: FlexibleSpaceBar(
+                  background: Container(
+                    alignment: Alignment.center,
+                    child: Text("Chapter ${selectedChapter + 1}"),
+                  ),
+                ),
+              ),
+              SliverList(
+                delegate: SliverChildBuilderDelegate((context, index) {
+                  final verseText = chapter.verses[index];
+                  return ListTile(
+                    leading: Text("${index + 1}"),
+                    title: Text(verseText),
+                  );
+                }, childCount: chapter.verses.length),
+              ),
+            ],
+          ),
+        );
       },
     );
   }
