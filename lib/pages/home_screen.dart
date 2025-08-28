@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:openbible/theme/open_bibile_theme.dart';
+import 'package:openbible/utils/daily_verse.dart';
 import 'package:provider/provider.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -14,13 +15,21 @@ class _HomeScreenState extends State<HomeScreen> {
   User? user;
   final supabase = Supabase.instance.client;
   String title = "Home";
+  Map<String, String> todayVerse = {"verse": "", "text": ""};
 
   @override
   void initState() {
     super.initState();
     user = supabase.auth.currentUser;
-
     title = user?.userMetadata?["username"] ?? "Home";
+    _loadVerse();
+  }
+
+  Future<void> _loadVerse() async {
+    await DailyVerse.loadDailyVerse();
+    setState(() {
+      todayVerse = DailyVerse.getTodayVerse();
+    });
   }
 
   @override
@@ -58,7 +67,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     Text("Verse of the Day"),
                     SizedBox(height: 20),
                     Text(
-                      "The Lord is my shepherd, I shall not want.",
+                      todayVerse["text"]!,
                       textAlign: TextAlign.center,
                       style: TextStyle(
                         fontSize: 30,
@@ -66,7 +75,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       ),
                     ),
                     SizedBox(height: 20),
-                    Text("Psalm 23:1"),
+                    Text(todayVerse["verse"]!),
                   ],
                 ),
               ),
