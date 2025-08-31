@@ -4,9 +4,18 @@ import 'package:openbible/models/notes.dart';
 class NoteDatabase {
   List<Note> notes = [];
   late final Box _myBox;
+  late final Box _deletedBox;
+  List<int> deletedNoteIds = [];
 
   Future<void> init() async {
     _myBox = await Hive.openBox("notes");
+    _deletedBox = await Hive.openBox("deletedNotes");
+    await _loadDeletedIds();
+  }
+
+  Future<void> _loadDeletedIds() async {
+    final stored = _deletedBox.get('deleted', defaultValue: []);
+    deletedNoteIds = List<int>.from(stored);
   }
 
   void createInitialData() {
@@ -42,14 +51,28 @@ class NoteDatabase {
 
   void deleteNoteAt(int index) {
     if (index >= 0 && index < notes.length) {
+      final note = notes[index];
+      if (note.id != null) {
+        deletedNoteIds.add(note.id!);
+        _deletedBox.put('deleted', deletedNoteIds);
+      }
       notes.removeAt(index);
       updateNotes(notes);
     }
   }
 
   void deleteNoteById(int? id) {
+    if (id != null) {
+      deletedNoteIds.add(id);
+      _deletedBox.put('deleted', deletedNoteIds);
+    }
     notes.removeWhere((n) => n.id == id);
     updateNotes(notes);
+  }
+
+  Future<void> clearDeletedIds() async {
+    deletedNoteIds.clear();
+    await _deletedBox.put('deleted', deletedNoteIds);
   }
 
   bool get hasData => _myBox.isNotEmpty;

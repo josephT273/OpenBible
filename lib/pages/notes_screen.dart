@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:openbible/database/note_database.dart';
 import 'package:openbible/models/notes.dart';
@@ -15,11 +16,18 @@ class _NotesScreenState extends State<NotesScreen> {
   final NoteDatabase db = NoteDatabase();
   final supabase = Supabase.instance.client;
   User? user;
+  StreamSubscription? _noteSubscription;
 
   @override
   void initState() {
     super.initState();
     _initialize();
+  }
+
+  @override
+  void dispose() {
+    _noteSubscription?.cancel();
+    super.dispose();
   }
 
   Future<void> _initialize() async {
@@ -29,30 +37,80 @@ class _NotesScreenState extends State<NotesScreen> {
     user = supabase.auth.currentUser;
     if (user != null) {
       await _loadNotesFromSupabase();
+      _subscribeRealtime();
     }
     setState(() {});
   }
 
+  void _subscribeRealtime() {
+    _noteSubscription = supabase
+        .from('notes')
+        .stream(primaryKey: ['id'])
+        .eq('user_id', user!.id)
+        .listen((data) async {
+          final remoteNotes = (data).map((e) {
+            return Note(
+              id: e['id'],
+              title: e['title'] ?? '',
+              content: e['content'] ?? '',
+              verse: e['verse'] ?? '',
+              userId: e['user_id'] ?? '',
+              date: DateTime.parse(e['created_at']),
+            );
+          }).toList();
+
+          remoteNotes.removeWhere((n) => db.deletedNoteIds.contains(n.id));
+
+          await db.updateNotes(remoteNotes);
+          setState(() {});
+        });
+  }
+
   Future<void> _syncLocalNotesToSupabase() async {
-    if (user == null || !db.hasData) return;
+    if (user == null) return;
 
-    for (var note in db.notes) {
-      if (note.id != null) continue;
+    if (db.deletedNoteIds.isNotEmpty) {
+      await supabase.from('notes').delete().eq('id', db.deletedNoteIds);
+      db.clearDeletedIds();
+    }
 
-      final response = await supabase.from('notes').insert({
-        'title': note.title,
-        'content': note.content,
-        'verse': note.verse,
-        'user_id': user!.id,
-        'created_at': note.date.toIso8601String(),
-      }).select();
+    final unsyncedNotes = db.notes.where((n) => n.id == null).toList();
 
-      if (response.isNotEmpty) {
-        note.id = response[0]['id'];
+    if (unsyncedNotes.isNotEmpty) {
+      for (var note in unsyncedNotes) {
+        final response = await supabase.from('notes').insert({
+          'title': note.title,
+          'content': note.content,
+          'verse': note.verse,
+          'user_id': user!.id,
+          'created_at': note.date.toIso8601String(),
+        }).select();
+
+        if (response.isNotEmpty) {
+          note.id = response[0]['id'];
+          note.userId = user!.id;
+        }
       }
     }
 
-    await db.updateNotes(db.notes);
+    final data = await supabase
+        .from('notes')
+        .select()
+        .eq('user_id', user!.id)
+        .order('created_at', ascending: false);
+
+    final remoteNotes = (data as List).map((e) {
+      return Note(
+        id: e['id'],
+        title: e['title'] ?? '',
+        content: e['content'] ?? '',
+        verse: e['verse'],
+        userId: e['user_id'],
+        date: DateTime.parse(e['created_at']),
+      );
+    }).toList();
+
+    await db.updateNotes(remoteNotes);
   }
 
   Future<void> _loadNotesFromSupabase() async {
@@ -126,7 +184,13 @@ class _NotesScreenState extends State<NotesScreen> {
                   trailing: IconButton(
                     icon: Icon(Icons.delete, color: Colors.red),
                     onPressed: () {
-                      setState(() => db.deleteNoteAt(index));
+                      setState(() {
+                        final note = db.notes[index];
+                        if (note.id != null) {
+                          db.deletedNoteIds.add(note.id!);
+                        }
+                        db.deleteNoteAt(index);
+                      });
                     },
                   ),
                   onTap: () async {
