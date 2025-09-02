@@ -82,76 +82,78 @@ class _BibleScreenState extends State<BibleScreen> {
         final book = snapshot.data!;
         final chapter = book.chapters[selectedChapter];
 
-        return Scaffold(
-          appBar: PreferredSize(
-            preferredSize: Size.fromHeight(_isVisible ? kToolbarHeight : 0.0),
-            child: AnimatedContainer(
-              duration: const Duration(milliseconds: 200),
-              height: _isVisible ? kToolbarHeight : 0,
-              child: AppBar(
-                title: Text("${book.title} - ${selectedChapter + 1}"),
-                centerTitle: true,
+        return SafeArea(
+          child: Scaffold(
+            appBar: PreferredSize(
+              preferredSize: Size.fromHeight(_isVisible ? kToolbarHeight : 0.0),
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 200),
+                height: _isVisible ? kToolbarHeight : 0,
+                child: AppBar(
+                  title: Text("${book.title} - ${selectedChapter + 1}"),
+                  centerTitle: true,
+                ),
               ),
             ),
-          ),
-          body: ListView.builder(
-            controller: _scrollController,
-            itemCount: chapter.verses.length,
-            itemBuilder: (context, index) {
-              final verseText = chapter.verses[index];
-              return ListTile(title: Text("${index + 1} $verseText"));
-            },
-          ),
-          bottomNavigationBar: AnimatedContainer(
-            duration: const Duration(milliseconds: 200),
-            height: _isVisible ? kBottomNavigationBarHeight : 0,
-            child: Card(
-              elevation: 0,
-              margin: EdgeInsets.zero,
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  IconButton(
-                    icon: const Icon(Icons.navigate_before),
-                    onPressed: selectedChapter > 0
-                        ? () => setState(() => selectedChapter--)
-                        : null,
-                  ),
-                  GestureDetector(
-                    onTap: () async {
-                      final result = await Navigator.pushNamed(
-                        context,
-                        "/books",
-                      );
-                      if (result != null && result is Map) {
-                        final fileName = result["bookFile"] as String;
-                        final chap = result["chapter"] as int;
-                        setState(() {
-                          currentFile = fileName;
-                          selectedChapter = chap - 1;
-                          bibleFuture = loadBibleBook(fileName);
-                        });
-                        saveBibleState(fileName, chap);
-                      }
-                    },
-                    child: Padding(
-                      padding: const EdgeInsets.all(12.0),
-                      child: Text(
-                        book.title,
-                        style: const TextStyle(
-                          fontWeight: FontWeight.bold,
-                          fontSize: 16,
+            body: ListView.builder(
+              controller: _scrollController,
+              itemCount: chapter.verses.length,
+              itemBuilder: (context, index) {
+                final verseText = chapter.verses[index];
+                return ListTile(title: Text("${index + 1} $verseText"));
+              },
+            ),
+            bottomNavigationBar: AnimatedContainer(
+              duration: const Duration(milliseconds: 200),
+              height: _isVisible ? kBottomNavigationBarHeight : 0,
+              child: Card(
+                elevation: 0,
+                margin: EdgeInsets.zero,
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    IconButton(
+                      icon: const Icon(Icons.navigate_before),
+                      onPressed: selectedChapter > 0
+                          ? () => setState(() => selectedChapter--)
+                          : null,
+                    ),
+                    GestureDetector(
+                      onTap: () async {
+                        final result = await Navigator.pushNamed(
+                          context,
+                          "/books",
+                        );
+                        if (result != null && result is Map) {
+                          final fileName = result["bookFile"] as String;
+                          final chap = result["chapter"] as int;
+                          setState(() {
+                            currentFile = fileName;
+                            selectedChapter = chap - 1;
+                            bibleFuture = loadBibleBook(fileName);
+                          });
+                          saveBibleState(fileName, chap);
+                        }
+                      },
+                      child: Padding(
+                        padding: const EdgeInsets.all(12.0),
+                        child: Text(
+                          book.title,
+                          style: const TextStyle(
+                            fontWeight: FontWeight.bold,
+                            fontSize: 16,
+                          ),
                         ),
                       ),
                     ),
-                  ),
-                  IconButton(
-                    icon: const Icon(Icons.navigate_next),
-                    onPressed: selectedChapter < book.chapters.length - 1
-                        ? () => setState(() => selectedChapter++)
-                        : null,
-                  ),
-                ],
+                    IconButton(
+                      icon: const Icon(Icons.navigate_next),
+                      onPressed: selectedChapter < book.chapters.length - 1
+                          ? () => setState(() => selectedChapter++)
+                          : null,
+                    ),
+                  ],
+                ),
               ),
             ),
           ),

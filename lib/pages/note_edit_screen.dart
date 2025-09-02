@@ -12,12 +12,16 @@ class NoteEditScreen extends StatefulWidget {
 class _NoteEditScreenState extends State<NoteEditScreen> {
   final TextEditingController _titleController = TextEditingController();
   final TextEditingController _contentController = TextEditingController();
+  int? noteId;
+  String? verse;
 
   @override
   void initState() {
     if (widget.note != null) {
       _titleController.text = widget.note!.title;
       _contentController.text = widget.note!.content;
+      noteId = widget.note!.id;
+      verse = widget.note!.verse;
     }
     super.initState();
   }
@@ -42,6 +46,8 @@ class _NoteEditScreenState extends State<NoteEditScreen> {
             Navigator.pop(context, {
               "content": _contentController.text,
               "title": _titleController.text,
+              "id": noteId,
+              "verse": verse,
             });
           }
         },
