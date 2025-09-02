@@ -136,6 +136,8 @@ class _NotesScreenState extends State<NotesScreen> {
                               note: Note(
                                 title: note['title'],
                                 content: note['content'],
+                                id: note["id"],
+                                verse: note["verse"],
                                 date: DateTime.parse(note['created_at']),
                               ),
                             ),
