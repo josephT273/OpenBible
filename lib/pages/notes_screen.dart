@@ -104,7 +104,19 @@ class _NotesScreenState extends State<NotesScreen> {
                 if (snapshot.connectionState == ConnectionState.waiting) {
                   return Center(child: CircularProgressIndicator());
                 } else if (snapshot.hasError) {
-                  return Center(child: Text("Error: ${snapshot.error}"));
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.center,
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Icon(
+                        Icons.signal_wifi_connected_no_internet_4_rounded,
+                        size: 100,
+                      ),
+                      Text(
+                        "I think you forgot to enable your internet connection",
+                      ),
+                    ],
+                  );
                 }
                 notesCache = snapshot.data ?? [];
                 if (notesCache.isEmpty) {
