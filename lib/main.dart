@@ -4,6 +4,7 @@ import 'package:hive_flutter/hive_flutter.dart';
 import 'package:openbible/home_page.dart';
 import 'package:openbible/pages/auth_screen.dart';
 import 'package:openbible/pages/choose_book_screen.dart';
+import 'package:openbible/services/sync_service.dart';
 import 'package:openbible/theme/open_bibile_theme.dart';
 import 'package:provider/provider.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -32,7 +33,13 @@ void main() async {
   );
 
   runApp(
-    ChangeNotifierProvider(create: (_) => ThemeProvider(), child: MainPage()),
+    MultiProvider(
+      providers: [
+        ChangeNotifierProvider(create: (_) => ThemeProvider()),
+        ChangeNotifierProvider(create: (_) => SyncService()),
+      ],
+      child: MainPage(),
+    ),
   );
 }
 

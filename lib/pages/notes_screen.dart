@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:openbible/models/notes.dart';
 import 'package:openbible/pages/note_edit_screen.dart';
+import 'package:openbible/services/sync_service.dart';
+import 'package:provider/provider.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 class NotesScreen extends StatefulWidget {
@@ -12,34 +14,40 @@ class NotesScreen extends StatefulWidget {
 
 class _NotesScreenState extends State<NotesScreen> {
   final supabase = Supabase.instance.client;
-  List<Map<String, dynamic>> notesCache = [];
+  late SyncService _syncService;
+  List<Note> _notes = [];
+  bool _isLoading = true;
 
   User? user;
-  var stream;
 
   @override
   void initState() {
     super.initState();
-
+    _syncService = SyncService();
     _initialize();
   }
 
   Future<void> _initialize() async {
     user = supabase.auth.currentUser;
     if (user != null) {
-      stream = supabase
-          .from("notes")
-          .stream(primaryKey: ['id'])
-          .eq('user_id', user!.id)
-          .order('created_at', ascending: false);
+      await _syncService.initialize();
+      _loadNotes();
     }
-    setState(() {});
+    setState(() {
+      _isLoading = false;
+    });
   }
 
-  Future<void> deleteNote(int id) async {
+  void _loadNotes() {
+    setState(() {
+      _notes = _syncService.getNotes();
+    });
+  }
+
+  Future<void> deleteNote(int? id) async {
     if (user == null) return;
-    await supabase.from('notes').delete().eq('id', id).eq('user_id', user!.id);
-    setState(() {});
+    await _syncService.deleteNote(id);
+    _loadNotes();
   }
 
   Future<void> updateNote(Map<String, dynamic> result) async {
@@ -48,17 +56,26 @@ class _NotesScreenState extends State<NotesScreen> {
     final title = result["title"] ?? "";
     final content = result["content"] ?? "";
     final verse = result["verse"] ?? "";
-    final id = result["id"]! as int;
+    final id = result["id"] as int?;
 
-    if (title.isEmpty && content.isEmpty) deleteNote(id);
+    if (title.isEmpty && content.isEmpty) {
+      await deleteNote(id);
+      return;
+    }
 
-    await supabase
-        .from('notes')
-        .update({'title': title, 'content': content, 'verse': verse})
-        .eq('id', id)
-        .select();
+    final note = Note(
+      id: id,
+      title: title,
+      content: content,
+      verse: verse,
+      userId: user!.id,
+      date: DateTime.now(),
+      lastModified: DateTime.now(),
+      isLocalOnly: id == null,
+    );
 
-    setState(() {});
+    await _syncService.updateNote(note);
+    _loadNotes();
   }
 
   Future<void> addNote(Map<String, dynamic> result) async {
@@ -70,100 +87,196 @@ class _NotesScreenState extends State<NotesScreen> {
 
     if (title.isEmpty && content.isEmpty) return;
 
-    await supabase.from('notes').insert({
-      'title': title,
-      'content': content,
-      'verse': verse,
-      'user_id': user!.id,
-    }).select();
+    final note = Note(
+      title: title,
+      content: content,
+      verse: verse,
+      userId: user!.id,
+      date: DateTime.now(),
+      lastModified: DateTime.now(),
+      isLocalOnly: true,
+    );
 
-    setState(() {});
+    await _syncService.addNote(note);
+    _loadNotes();
   }
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: Text('My Notes')),
-      floatingActionButton: FloatingActionButton(
-        onPressed: () async {
-          final result = await Navigator.push(
-            context,
-            MaterialPageRoute(builder: (_) => NoteEditScreen()),
-          );
-          if (result != null && result is Map<String, dynamic>) {
-            addNote(result);
-          }
-        },
-        child: Icon(Icons.add),
-      ),
-      body: stream == null
-          ? Center(child: Text("No notes found"))
-          : StreamBuilder<List<Map<String, dynamic>>>(
-              stream: stream,
-              builder: (context, snapshot) {
-                if (snapshot.connectionState == ConnectionState.waiting) {
-                  return Center(child: CircularProgressIndicator());
-                } else if (snapshot.hasError) {
-                  return Column(
-                    crossAxisAlignment: CrossAxisAlignment.center,
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Icon(
-                        Icons.signal_wifi_connected_no_internet_4_rounded,
-                        size: 100,
-                      ),
-                      Text(
-                        "I think you forgot to enable your internet connection",
-                      ),
-                    ],
-                  );
-                }
-                notesCache = snapshot.data ?? [];
-                if (notesCache.isEmpty) {
-                  return Center(child: Text("No notes yet"));
-                }
-                return ListView.builder(
-                  itemCount: notesCache.length,
-                  itemBuilder: (context, index) {
-                    final note = notesCache[index];
-                    return ListTile(
-                      title: Text(note['title'] ?? ''),
-                      subtitle: Text(note['content'] ?? '', maxLines: 1),
-                      leading: Icon(Icons.note),
-                      trailing: IconButton(
-                        icon: Icon(Icons.delete),
-                        color: Colors.red,
-                        onPressed: () async {
-                          await deleteNote(note['id']);
-                          setState(() {
-                            notesCache.removeAt(index); // update UI immediately
-                          });
-                        },
-                      ),
-                      onTap: () async {
-                        final result = await Navigator.push(
-                          context,
-                          MaterialPageRoute(
-                            builder: (_) => NoteEditScreen(
-                              note: Note(
-                                title: note['title'],
-                                content: note['content'],
-                                id: note["id"],
-                                verse: note["verse"],
-                                date: DateTime.parse(note['created_at']),
-                              ),
-                            ),
-                          ),
-                        );
-                        if (result != null && result is Map<String, dynamic>) {
-                          updateNote(result);
-                        }
-                      },
-                    );
-                  },
+    return ChangeNotifierProvider.value(
+      value: _syncService,
+      child: Scaffold(
+        appBar: AppBar(
+          title: Text('My Notes'),
+          actions: [
+            Consumer<SyncService>(
+              builder: (context, syncService, child) {
+                return Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    // Sync status indicator
+                    Icon(
+                      _getSyncStatusIcon(syncService.status),
+                      color: _getSyncStatusColor(syncService.status),
+                      size: 20,
+                    ),
+                    SizedBox(width: 8),
+                    // Manual sync button
+                    IconButton(
+                      icon: Icon(Icons.sync),
+                      onPressed: syncService.isSyncing 
+                          ? null 
+                          : () async {
+                              await syncService.forceSync();
+                              _loadNotes();
+                            },
+                    ),
+                  ],
                 );
               },
             ),
+          ],
+        ),
+        floatingActionButton: FloatingActionButton(
+          onPressed: () async {
+            final result = await Navigator.push(
+              context,
+              MaterialPageRoute(builder: (_) => NoteEditScreen()),
+            );
+            if (result != null && result is Map<String, dynamic>) {
+              addNote(result);
+            }
+          },
+          child: Icon(Icons.add),
+        ),
+        body: _isLoading
+            ? Center(child: CircularProgressIndicator())
+            : _notes.isEmpty
+                ? Center(child: Text("No notes yet"))
+                : Consumer<SyncService>(
+                    builder: (context, syncService, child) {
+                      return Column(
+                        children: [
+                          // Sync status banner
+                          if (syncService.status == SyncStatus.error)
+                            Container(
+                              width: double.infinity,
+                              padding: EdgeInsets.all(8),
+                              color: Colors.red.shade100,
+                              child: Row(
+                                children: [
+                                  Icon(Icons.error, color: Colors.red),
+                                  SizedBox(width: 8),
+                                  Expanded(
+                                    child: Text(
+                                      'Sync error: ${syncService.lastError}',
+                                      style: TextStyle(color: Colors.red),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          if (!syncService.isOnline)
+                            Container(
+                              width: double.infinity,
+                              padding: EdgeInsets.all(8),
+                              color: Colors.orange.shade100,
+                              child: Row(
+                                children: [
+                                  Icon(Icons.wifi_off, color: Colors.orange),
+                                  SizedBox(width: 8),
+                                  Expanded(
+                                    child: Text(
+                                      'Offline mode - changes will sync when online',
+                                      style: TextStyle(color: Colors.orange.shade800),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          // Notes list
+                          Expanded(
+                            child: ListView.builder(
+                              itemCount: _notes.length,
+                              itemBuilder: (context, index) {
+                                final note = _notes[index];
+                                return ListTile(
+                                  title: Text(note.title),
+                                  subtitle: Column(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    children: [
+                                      Text(note.content, maxLines: 1),
+                                      if (note.isLocalOnly)
+                                        Text(
+                                          'Local only - will sync when online',
+                                          style: TextStyle(
+                                            fontSize: 12,
+                                            color: Colors.orange.shade700,
+                                          ),
+                                        ),
+                                    ],
+                                  ),
+                                  leading: Icon(
+                                    note.isLocalOnly ? Icons.cloud_off : Icons.note,
+                                    color: note.isLocalOnly ? Colors.orange : null,
+                                  ),
+                                  trailing: IconButton(
+                                    icon: Icon(Icons.delete),
+                                    color: Colors.red,
+                                    onPressed: () async {
+                                      await deleteNote(note.id);
+                                    },
+                                  ),
+                                  onTap: () async {
+                                    final result = await Navigator.push(
+                                      context,
+                                      MaterialPageRoute(
+                                        builder: (_) => NoteEditScreen(note: note),
+                                      ),
+                                    );
+                                    if (result != null && result is Map<String, dynamic>) {
+                                      updateNote(result);
+                                    }
+                                  },
+                                );
+                              },
+                            ),
+                          ),
+                        ],
+                      );
+                    },
+                  ),
+      ),
     );
+  }
+
+  IconData _getSyncStatusIcon(SyncStatus status) {
+    switch (status) {
+      case SyncStatus.syncing:
+        return Icons.sync;
+      case SyncStatus.success:
+        return Icons.check_circle;
+      case SyncStatus.error:
+        return Icons.error;
+      case SyncStatus.offline:
+        return Icons.wifi_off;
+      case SyncStatus.idle:
+        return Icons.cloud_done;
+    }
+  }
+
+  Color _getSyncStatusColor(SyncStatus status) {
+    switch (status) {
+      case SyncStatus.syncing:
+        return Colors.blue;
+      case SyncStatus.success:
+        return Colors.green;
+      case SyncStatus.error:
+        return Colors.red;
+      case SyncStatus.offline:
+        return Colors.orange;
+      case SyncStatus.idle:
+        return Colors.grey;
+    }
   }
 }
