@@ -47,19 +47,51 @@ class Note {
 
   factory Note.fromJson(Map<String, dynamic> json) => Note(
     id: json['id'],
-    title: json['title'],
-    content: json['content'],
-    verse: json['verse'],
-    verseReference: json['verse_reference'],
-    book: json['book'],
-    chapter: json['chapter'],
-    verseNumber: json['verse_number'],
-    userId: json['user_id'],
-    date: DateTime.parse(json['date']),
+    title: json['title']?.toString() ?? '',
+    content: json['content']?.toString() ?? '',
+    verse: json['verse']?.toString(),
+    verseReference: json['verse_reference']?.toString(),
+    book: json['book']?.toString(),
+    chapter: json['chapter'] != null ? int.tryParse(json['chapter'].toString()) : null,
+    verseNumber: json['verse_number'] != null ? int.tryParse(json['verse_number'].toString()) : null,
+    userId: json['user_id']?.toString(),
+    date: DateTime.tryParse(json['date']?.toString() ?? '') ?? DateTime.now(),
     lastModified: json['last_modified'] != null 
-        ? DateTime.parse(json['last_modified'])
-        : DateTime.parse(json['date']),
-    isLocalOnly: json['is_local_only'] ?? false,
-    isBookmark: json['is_bookmark'] ?? false,
+        ? DateTime.tryParse(json['last_modified'].toString()) ?? DateTime.now()
+        : DateTime.now(),
+    isLocalOnly: json['is_local_only'] == true || json['is_local_only']?.toString() == 'true',
+    isBookmark: json['is_bookmark'] == true || json['is_bookmark']?.toString() == 'true',
   );
+
+  Note copyWith({
+    int? id,
+    String? title,
+    String? content,
+    String? verse,
+    String? verseReference,
+    String? book,
+    int? chapter,
+    int? verseNumber,
+    String? userId,
+    DateTime? date,
+    DateTime? lastModified,
+    bool? isLocalOnly,
+    bool? isBookmark,
+  }) {
+    return Note(
+      id: id ?? this.id,
+      title: title ?? this.title,
+      content: content ?? this.content,
+      verse: verse ?? this.verse,
+      verseReference: verseReference ?? this.verseReference,
+      book: book ?? this.book,
+      chapter: chapter ?? this.chapter,
+      verseNumber: verseNumber ?? this.verseNumber,
+      userId: userId ?? this.userId,
+      date: date ?? this.date,
+      lastModified: lastModified ?? this.lastModified,
+      isLocalOnly: isLocalOnly ?? this.isLocalOnly,
+      isBookmark: isBookmark ?? this.isBookmark,
+    );
+  }
 }

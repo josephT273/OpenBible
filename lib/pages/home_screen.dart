@@ -33,9 +33,11 @@ class _HomeScreenState extends State<HomeScreen> {
 
   Future<void> _loadVerse() async {
     await DailyVerse.loadDailyVerse();
-    setState(() {
-      todayVerse = DailyVerse.getTodayVerse();
-    });
+    if (mounted) {
+      setState(() {
+        todayVerse = DailyVerse.getTodayVerse();
+      });
+    }
   }
 
   Future<void> _loadRecentNotes() async {
@@ -43,18 +45,37 @@ class _HomeScreenState extends State<HomeScreen> {
       final syncService = Provider.of<SyncService>(context, listen: false);
       await syncService.initialize();
       final allNotes = syncService.getNotes();
+      print('Loaded ${allNotes.length} notes from SyncService');
+      print(
+        'Bookmarked notes: ${allNotes.where((note) => note.isBookmark).length}',
+      );
+
       // Get both regular notes and bookmarked verses
-      final regularNotes = allNotes.where((note) => !note.isBookmark).take(2).toList();
-      final bookmarkedVerses = allNotes.where((note) => note.isBookmark).take(1).toList();
-      
-      setState(() {
-        _recentNotes = [...regularNotes, ...bookmarkedVerses];
-        _isLoadingNotes = false;
-      });
+      final regularNotes = allNotes
+          .where((note) => !note.isBookmark)
+          .take(2)
+          .toList();
+      final bookmarkedVerses = allNotes
+          .where((note) => note.isBookmark)
+          .take(1)
+          .toList();
+
+      print(
+        'Regular notes: ${regularNotes.length}, Bookmarked verses: ${bookmarkedVerses.length}',
+      );
+
+      if (mounted) {
+        setState(() {
+          _recentNotes = [...regularNotes, ...bookmarkedVerses];
+          _isLoadingNotes = false;
+        });
+      }
     } else {
-      setState(() {
-        _isLoadingNotes = false;
-      });
+      if (mounted) {
+        setState(() {
+          _isLoadingNotes = false;
+        });
+      }
     }
   }
 
@@ -90,7 +111,9 @@ class _HomeScreenState extends State<HomeScreen> {
                               const SizedBox(width: 12),
                               Text(
                                 "Verse of the Day",
-                                style: Theme.of(context).textTheme.headlineSmall!
+                                style: Theme.of(context)
+                                    .textTheme
+                                    .headlineSmall!
                                     .copyWith(
                                       fontFamily: fontSettings.fontFamily,
                                       fontWeight: FontWeight.w600,
@@ -440,39 +463,40 @@ class _HomeScreenState extends State<HomeScreen> {
                             ),
                         ],
                       ),
-                    if (note.isBookmark && note.verseReference != null) ...[
-                      const SizedBox(height: 4),
-                      Row(
-                        children: [
-                          Icon(
-                            Icons.bookmark,
-                            size: 14,
-                            color: Theme.of(context).colorScheme.primary,
-                          ),
-                          const SizedBox(width: 4),
-                          Text(
-                            note.verseReference!,
-                            style: TextStyle(
-                              fontFamily: fontSettings.fontFamily,
-                              fontSize: fontSettings.fontSize - 3,
+                      if (note.isBookmark && note.verseReference != null) ...[
+                        const SizedBox(height: 4),
+                        Row(
+                          children: [
+                            Icon(
+                              Icons.bookmark,
+                              size: 14,
                               color: Theme.of(context).colorScheme.primary,
-                              fontStyle: FontStyle.italic,
                             ),
-                          ),
-                        ],
-                      ),
-                    ] else if (note.verse != null && note.verse!.isNotEmpty) ...[
-                      const SizedBox(height: 4),
-                      Text(
-                        note.verse!,
-                        style: TextStyle(
-                          fontFamily: fontSettings.fontFamily,
-                          fontSize: fontSettings.fontSize - 3,
-                          color: Theme.of(context).colorScheme.primary,
-                          fontStyle: FontStyle.italic,
+                            const SizedBox(width: 4),
+                            Text(
+                              note.verseReference!,
+                              style: TextStyle(
+                                fontFamily: fontSettings.fontFamily,
+                                fontSize: fontSettings.fontSize - 3,
+                                color: Theme.of(context).colorScheme.primary,
+                                fontStyle: FontStyle.italic,
+                              ),
+                            ),
+                          ],
                         ),
-                      ),
-                    ],
+                      ] else if (note.verse != null &&
+                          note.verse!.isNotEmpty) ...[
+                        const SizedBox(height: 4),
+                        Text(
+                          note.verse!,
+                          style: TextStyle(
+                            fontFamily: fontSettings.fontFamily,
+                            fontSize: fontSettings.fontSize - 3,
+                            color: Theme.of(context).colorScheme.primary,
+                            fontStyle: FontStyle.italic,
+                          ),
+                        ),
+                      ],
                       const SizedBox(height: 8),
                       Text(
                         note.content,

@@ -88,9 +88,11 @@ class _ChooseBookScreenState extends State<ChooseBookScreen> {
   Future<void> _loadBook(String file) async {
     if (!loadedBooks.containsKey(file)) {
       final book = await loadBibleBook(file);
-      setState(() {
-        loadedBooks[file] = book;
-      });
+      if (mounted) {
+        setState(() {
+          loadedBooks[file] = book;
+        });
+      }
     }
   }
 

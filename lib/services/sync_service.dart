@@ -129,14 +129,19 @@ class SyncService extends ChangeNotifier {
       if (note.id == null) {
         // New note - upload to remote
         try {
+          final insertData = {
+            'title': note.title,
+            'content': note.content,
+            'verse': note.verse,
+            'user_id': userId,
+          };
+          
+          // Only add new fields if they exist in the database
+          // For now, we'll store bookmarks locally only
+          
           final response = await _supabase
               .from('notes')
-              .insert({
-                'title': note.title,
-                'content': note.content,
-                'verse': note.verse,
-                'user_id': userId,
-              })
+              .insert(insertData)
               .select()
               .single();
 
@@ -146,6 +151,11 @@ class SyncService extends ChangeNotifier {
             title: note.title,
             content: note.content,
             verse: note.verse,
+            verseReference: note.verseReference,
+            book: note.book,
+            chapter: note.chapter,
+            verseNumber: note.verseNumber,
+            isBookmark: note.isBookmark,
             userId: userId,
             date: note.date,
             lastModified: note.lastModified,
@@ -167,13 +177,18 @@ class SyncService extends ChangeNotifier {
     for (final note in localNotes) {
       if (note.id != null && !_noteDatabase.deletedNoteIds.contains(note.id)) {
         try {
+          final updateData = {
+            'title': note.title,
+            'content': note.content,
+            'verse': note.verse,
+          };
+          
+          // Only update basic fields for now
+          // Bookmarks will be stored locally only
+          
           await _supabase
               .from('notes')
-              .update({
-                'title': note.title,
-                'content': note.content,
-                'verse': note.verse,
-              })
+              .update(updateData)
               .eq('id', note.id!)
               .eq('user_id', userId);
         } catch (e) {
@@ -211,7 +226,24 @@ class SyncService extends ChangeNotifier {
           .order('created_at', ascending: false);
 
       final remoteNotes = response
-          .map((json) => Note.fromJson(json))
+          .map((json) {
+            try {
+              return Note.fromJson(json);
+            } catch (e) {
+              debugPrint('Failed to parse note: $e');
+              // Return a basic note if parsing fails
+              return Note(
+                id: json['id'],
+                title: json['title'] ?? 'Unknown',
+                content: json['content'] ?? '',
+                verse: json['verse'],
+                userId: json['user_id'],
+                date: DateTime.tryParse(json['date'] ?? '') ?? DateTime.now(),
+                lastModified: DateTime.tryParse(json['last_modified'] ?? '') ?? DateTime.now(),
+                isLocalOnly: false,
+              );
+            }
+          })
           .toList();
 
       // Merge remote notes with local notes
@@ -238,10 +270,16 @@ class SyncService extends ChangeNotifier {
   }
 
   Future<void> addNote(Note note) async {
-    _noteDatabase.addNote(note);
+    // If it's a bookmark, mark it as local-only for now
+    final noteToAdd = note.isBookmark 
+        ? note.copyWith(isLocalOnly: true)
+        : note;
     
-    // If online, try to sync immediately
-    if (_isOnline) {
+    _noteDatabase.addNote(noteToAdd);
+    notifyListeners(); // Notify listeners of the change
+    
+    // If online and not a bookmark, try to sync immediately
+    if (_isOnline && !note.isBookmark) {
       await sync();
     }
   }
@@ -251,6 +289,7 @@ class SyncService extends ChangeNotifier {
     if (index != -1) {
       _noteDatabase.notes[index] = note;
       await _noteDatabase.updateNotes(_noteDatabase.notes);
+      notifyListeners(); // Notify listeners of the change
       
       // If online, try to sync immediately
       if (_isOnline) {
@@ -262,6 +301,7 @@ class SyncService extends ChangeNotifier {
   Future<void> deleteNote(int? id) async {
     if (id != null) {
       _noteDatabase.deleteNoteById(id);
+      notifyListeners(); // Notify listeners of the change
       
       // If online, try to sync immediately
       if (_isOnline) {

@@ -29,7 +29,8 @@ class VerseActionsNotes extends StatelessWidget {
     return Consumer<SyncService>(
       builder: (context, syncService, child) {
         final user = Supabase.instance.client.auth.currentUser;
-        final isBookmarked = _isVerseBookmarked(syncService.getNotes(), verseReference);
+        final notes = syncService.getNotes();
+        final isBookmarked = _isVerseBookmarked(notes, verseReference);
 
         return Row(
           mainAxisSize: MainAxisSize.min,
@@ -56,7 +57,7 @@ class VerseActionsNotes extends StatelessWidget {
             
             // Bookmark button
             IconButton(
-              onPressed: () => _toggleBookmark(context, syncService, user, isBookmarked),
+              onPressed: () => _toggleBookmark(context, syncService, user, isBookmarked, notes),
               icon: Icon(
                 isBookmarked ? Icons.bookmark : Icons.bookmark_add_outlined,
               ),
@@ -70,7 +71,7 @@ class VerseActionsNotes extends StatelessWidget {
             
             // More options button
             PopupMenuButton<String>(
-              onSelected: (value) => _handleMenuAction(context, value, syncService, user),
+              onSelected: (value) => _handleMenuAction(context, value, syncService, user, notes),
               itemBuilder: (context) => [
                 PopupMenuItem(
                   value: 'add_note',
@@ -147,6 +148,7 @@ class VerseActionsNotes extends StatelessWidget {
     SyncService syncService,
     User? user,
     bool isBookmarked,
+    List<Note> notes,
   ) async {
     if (user == null) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -161,7 +163,7 @@ class VerseActionsNotes extends StatelessWidget {
 
     if (isBookmarked) {
       // Remove bookmark
-      final bookmarkNote = _getBookmarkNote(syncService.getNotes(), verseReference);
+      final bookmarkNote = _getBookmarkNote(notes, verseReference);
       if (bookmarkNote != null) {
         await syncService.deleteNote(bookmarkNote.id);
         if (context.mounted) {
@@ -211,6 +213,7 @@ class VerseActionsNotes extends StatelessWidget {
     String action,
     SyncService syncService,
     User? user,
+    List<Note> notes,
   ) async {
     if (user == null) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -228,7 +231,7 @@ class VerseActionsNotes extends StatelessWidget {
         _showNoteDialog(context, syncService, user);
         break;
       case 'remove_bookmark':
-        final bookmarkNote = _getBookmarkNote(syncService.getNotes(), verseReference);
+        final bookmarkNote = _getBookmarkNote(notes, verseReference);
         if (bookmarkNote != null) {
           await syncService.deleteNote(bookmarkNote.id);
           if (context.mounted) {
@@ -254,28 +257,30 @@ class VerseActionsNotes extends StatelessWidget {
       context: context,
       builder: (context) => AlertDialog(
         title: Text('Add Note for $verseReference'),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            TextField(
-              controller: controller,
-              maxLines: 3,
-              decoration: const InputDecoration(
-                hintText: 'Add your thoughts about this verse...',
-                border: OutlineInputBorder(),
-              ),
-            ),
-            const SizedBox(height: 16),
-            Row(
-              children: [
-                Checkbox(
-                  value: true,
-                  onChanged: (value) {},
+        content: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextField(
+                controller: controller,
+                maxLines: 3,
+                decoration: const InputDecoration(
+                  hintText: 'Add your thoughts about this verse...',
+                  border: OutlineInputBorder(),
                 ),
-                const Text('Bookmark this verse'),
-              ],
-            ),
-          ],
+              ),
+              const SizedBox(height: 16),
+              Row(
+                children: [
+                  Checkbox(
+                    value: true,
+                    onChanged: (value) {},
+                  ),
+                  const Text('Bookmark this verse'),
+                ],
+              ),
+            ],
+          ),
         ),
         actions: [
           TextButton(

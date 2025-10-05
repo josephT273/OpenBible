@@ -15,7 +15,7 @@ class _SplashScreenState extends State<SplashScreen>
   late AnimationController _logoController;
   late AnimationController _textController;
   late AnimationController _fadeController;
-  
+
   late Animation<double> _logoScaleAnimation;
   late Animation<double> _logoRotationAnimation;
   late Animation<Offset> _textSlideAnimation;
@@ -34,13 +34,13 @@ class _SplashScreenState extends State<SplashScreen>
       duration: const Duration(milliseconds: 2000),
       vsync: this,
     );
-    
+
     // Text animation controller
     _textController = AnimationController(
       duration: const Duration(milliseconds: 1500),
       vsync: this,
     );
-    
+
     // Fade animation controller
     _fadeController = AnimationController(
       duration: const Duration(milliseconds: 1000),
@@ -48,57 +48,44 @@ class _SplashScreenState extends State<SplashScreen>
     );
 
     // Logo scale animation
-    _logoScaleAnimation = Tween<double>(
-      begin: 0.0,
-      end: 1.0,
-    ).animate(CurvedAnimation(
-      parent: _logoController,
-      curve: Curves.elasticOut,
-    ));
+    _logoScaleAnimation = Tween<double>(begin: 0.0, end: 1.0).animate(
+      CurvedAnimation(parent: _logoController, curve: Curves.elasticOut),
+    );
 
     // Logo rotation animation
-    _logoRotationAnimation = Tween<double>(
-      begin: 0.0,
-      end: 0.1,
-    ).animate(CurvedAnimation(
-      parent: _logoController,
-      curve: Curves.easeInOut,
-    ));
+    _logoRotationAnimation = Tween<double>(begin: 0.0, end: 0.1).animate(
+      CurvedAnimation(parent: _logoController, curve: Curves.easeInOut),
+    );
 
     // Text slide animation
-    _textSlideAnimation = Tween<Offset>(
-      begin: const Offset(0, 1),
-      end: Offset.zero,
-    ).animate(CurvedAnimation(
-      parent: _textController,
-      curve: Curves.easeOutCubic,
-    ));
+    _textSlideAnimation =
+        Tween<Offset>(begin: const Offset(0, 1), end: Offset.zero).animate(
+          CurvedAnimation(parent: _textController, curve: Curves.easeOutCubic),
+        );
 
     // Fade animation
     _fadeAnimation = Tween<double>(
       begin: 0.0,
       end: 1.0,
-    ).animate(CurvedAnimation(
-      parent: _fadeController,
-      curve: Curves.easeIn,
-    ));
+    ).animate(CurvedAnimation(parent: _fadeController, curve: Curves.easeIn));
   }
 
   void _startAnimations() async {
     // Start logo animation
     _logoController.forward();
-    
+
     // Start text animation after a delay
     await Future.delayed(const Duration(milliseconds: 500));
     _textController.forward();
-    
+
     // Start fade animation
     await Future.delayed(const Duration(milliseconds: 300));
     _fadeController.forward();
-    
+
     // Wait for animations to complete and navigate to main app
     await Future.delayed(const Duration(milliseconds: 2000));
     if (mounted) {
+      Navigator.pop(context);
       Navigator.of(context).pushReplacementNamed('/');
     }
   }
@@ -116,12 +103,10 @@ class _SplashScreenState extends State<SplashScreen>
     final fontSettings = Provider.of<FontSettingsProvider>(context);
     final isDarkMode = Theme.of(context).brightness == Brightness.dark;
     final colorScheme = isDarkMode ? darkColorScheme : lightColorScheme;
-    
+
     return Scaffold(
       body: Container(
-        decoration: BoxDecoration(
-          color: colorScheme.surface,
-        ),
+        decoration: BoxDecoration(color: colorScheme.surface),
         child: SafeArea(
           child: Center(
             child: Column(
@@ -148,7 +133,9 @@ class _SplashScreenState extends State<SplashScreen>
                             ),
                             boxShadow: [
                               BoxShadow(
-                                color: colorScheme.primary.withValues(alpha: 0.3),
+                                color: colorScheme.primary.withValues(
+                                  alpha: 0.3,
+                                ),
                                 blurRadius: 20,
                                 spreadRadius: 5,
                               ),
@@ -164,9 +151,9 @@ class _SplashScreenState extends State<SplashScreen>
                     );
                   },
                 ),
-                
+
                 const SizedBox(height: 40),
-                
+
                 // App title
                 SlideTransition(
                   position: _textSlideAnimation,
@@ -199,9 +186,9 @@ class _SplashScreenState extends State<SplashScreen>
                     ),
                   ),
                 ),
-                
+
                 const SizedBox(height: 60),
-                
+
                 // Loading indicator
                 FadeTransition(
                   opacity: _fadeAnimation,
@@ -229,9 +216,9 @@ class _SplashScreenState extends State<SplashScreen>
                     ],
                   ),
                 ),
-                
+
                 const SizedBox(height: 40),
-                
+
                 // Version info
                 FadeTransition(
                   opacity: _fadeAnimation,
@@ -240,7 +227,9 @@ class _SplashScreenState extends State<SplashScreen>
                     style: TextStyle(
                       fontFamily: fontSettings.fontFamily,
                       fontSize: 12,
-                      color: colorScheme.onSurfaceVariant.withValues(alpha: 0.7),
+                      color: colorScheme.onSurfaceVariant.withValues(
+                        alpha: 0.7,
+                      ),
                     ),
                   ),
                 ),

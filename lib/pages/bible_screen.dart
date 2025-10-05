@@ -1,8 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 import 'package:openbible/utils/bible_class.dart';
 import 'package:openbible/utils/services.dart';
+import 'package:openbible/widgets/verse_actions_notes.dart';
+import 'package:share_plus/share_plus.dart';
 
 class BibleScreen extends StatefulWidget {
   const BibleScreen({super.key});
@@ -25,11 +28,13 @@ class _BibleScreenState extends State<BibleScreen> {
     final savedChapter = bookBox.get("lastChapter") as int?;
 
     if (savedFile != null && savedChapter != null) {
-      setState(() {
-        currentFile = savedFile;
-        selectedChapter = savedChapter - 1;
-        bibleFuture = loadBibleBook(currentFile);
-      });
+      if (mounted) {
+        setState(() {
+          currentFile = savedFile;
+          selectedChapter = savedChapter - 1;
+          bibleFuture = loadBibleBook(currentFile);
+        });
+      }
     } else {
       bibleFuture = loadBibleBook(currentFile);
     }
@@ -100,7 +105,25 @@ class _BibleScreenState extends State<BibleScreen> {
               itemCount: chapter.verses.length,
               itemBuilder: (context, index) {
                 final verseText = chapter.verses[index];
-                return ListTile(title: Text("${index + 1} $verseText"));
+                final verseNumber = index + 1;
+                final verseReference = "${book.title} ${selectedChapter + 1}:$verseNumber";
+                
+                return GestureDetector(
+                  onLongPress: () => _showVerseOptions(
+                    context, 
+                    verseText, 
+                    verseReference, 
+                    book.title, 
+                    selectedChapter + 1, 
+                    verseNumber
+                  ),
+                  child: ListTile(
+                    title: Text("$verseNumber $verseText"),
+                    onTap: () {
+                      // Optional: Add tap functionality if needed
+                    },
+                  ),
+                );
               },
             ),
             bottomNavigationBar: AnimatedContainer(
@@ -160,5 +183,105 @@ class _BibleScreenState extends State<BibleScreen> {
         );
       },
     );
+  }
+
+  void _showVerseOptions(
+    BuildContext context,
+    String verseText,
+    String verseReference,
+    String book,
+    int chapter,
+    int verse,
+  ) {
+    showModalBottomSheet(
+      context: context,
+      builder: (context) => Container(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            // Verse display
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(16),
+              decoration: BoxDecoration(
+                color: Theme.of(context).colorScheme.surfaceContainerHighest,
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    verseReference,
+                    style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                      fontWeight: FontWeight.bold,
+                      color: Theme.of(context).colorScheme.primary,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    verseText,
+                    style: Theme.of(context).textTheme.bodyLarge,
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 16),
+            // Action buttons
+            VerseActionsNotes(
+              verseText: verseText,
+              verseReference: verseReference,
+              book: book,
+              chapter: chapter,
+              verse: verse,
+            ),
+            const SizedBox(height: 16),
+            // Quick actions
+            Row(
+              children: [
+                Expanded(
+                  child: OutlinedButton.icon(
+                    onPressed: () => _copyVerse(context, verseText, verseReference),
+                    icon: const Icon(Icons.copy),
+                    label: const Text('Copy'),
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: OutlinedButton.icon(
+                    onPressed: () => _shareVerse(context, verseText, verseReference),
+                    icon: const Icon(Icons.share),
+                    label: const Text('Share'),
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  void _copyVerse(BuildContext context, String verseText, String verseReference) {
+    final text = '$verseText\n\n$verseReference';
+    Clipboard.setData(ClipboardData(text: text));
+    
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: const Text('Verse copied to clipboard'),
+        duration: const Duration(seconds: 2),
+        behavior: SnackBarBehavior.floating,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(8),
+        ),
+      ),
+    );
+    Navigator.pop(context);
+  }
+
+  void _shareVerse(BuildContext context, String verseText, String verseReference) {
+    final text = '$verseText\n\n$verseReference';
+    Share.share(text, subject: 'Bible Verse: $verseReference');
+    Navigator.pop(context);
   }
 }
