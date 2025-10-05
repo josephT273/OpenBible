@@ -57,19 +57,31 @@ class NoteDatabase {
   }
 
   void addNote(Note note) {
+    print('NoteDatabase.addNote(): Adding note: ${note.toJson()}');
+    
     // Update lastModified when adding/updating note
     final updatedNote = Note(
       id: note.id,
       title: note.title,
       content: note.content,
       verse: note.verse,
+      verseReference: note.verseReference,
+      book: note.book,
+      chapter: note.chapter,
+      verseNumber: note.verseNumber,
       userId: note.userId,
       date: note.date,
       lastModified: DateTime.now(),
       isLocalOnly: note.id == null,
+      isBookmark: note.isBookmark,
     );
     
+    print('NoteDatabase.addNote(): Updated note: ${updatedNote.toJson()}');
+    
     notes.add(updatedNote);
+    print('NoteDatabase.addNote(): Total notes after adding: ${notes.length}');
+    print('NoteDatabase.addNote(): Bookmarks after adding: ${notes.where((n) => n.isBookmark).length}');
+    
     updateNotes(notes);
   }
 

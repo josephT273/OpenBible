@@ -152,9 +152,9 @@ class VerseActionsNotes extends StatelessWidget {
   ) async {
     if (user == null) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Please sign in to bookmark verses'),
-          duration: Duration(seconds: 2),
+        SnackBar(
+          content: const Text('Please sign in to bookmark verses'),
+          duration: const Duration(seconds: 2),
           behavior: SnackBarBehavior.floating,
         ),
       );
@@ -168,10 +168,15 @@ class VerseActionsNotes extends StatelessWidget {
         await syncService.deleteNote(bookmarkNote.id);
         if (context.mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text('Bookmark removed'),
-              duration: Duration(seconds: 2),
+            SnackBar(
+              content: const Text('Bookmark removed'),
+              duration: const Duration(seconds: 2),
               behavior: SnackBarBehavior.floating,
+              margin: EdgeInsets.only(
+                bottom: MediaQuery.of(context).size.height - 100,
+                left: 16,
+                right: 16,
+              ),
             ),
           );
         }
@@ -193,13 +198,25 @@ class VerseActionsNotes extends StatelessWidget {
         isBookmark: true,
       );
       
+      print('Creating bookmark: ${bookmarkNote.toJson()}');
       await syncService.addNote(bookmarkNote);
+      
+      // Debug: Check if bookmark was added
+      final allNotes = syncService.getNotes();
+      final bookmarkCount = allNotes.where((note) => note.isBookmark).length;
+      print('After adding bookmark - Total notes: ${allNotes.length}, Bookmarks: $bookmarkCount');
+      
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Verse bookmarked'),
-            duration: Duration(seconds: 2),
+          SnackBar(
+            content: const Text('Verse bookmarked'),
+            duration: const Duration(seconds: 2),
             behavior: SnackBarBehavior.floating,
+            margin: EdgeInsets.only(
+              bottom: MediaQuery.of(context).size.height - 100,
+              left: 16,
+              right: 16,
+            ),
           ),
         );
       }
@@ -217,9 +234,9 @@ class VerseActionsNotes extends StatelessWidget {
   ) async {
     if (user == null) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Please sign in to use this feature'),
-          duration: Duration(seconds: 2),
+        SnackBar(
+          content: const Text('Please sign in to use this feature'),
+          duration: const Duration(seconds: 2),
           behavior: SnackBarBehavior.floating,
         ),
       );
@@ -234,15 +251,20 @@ class VerseActionsNotes extends StatelessWidget {
         final bookmarkNote = _getBookmarkNote(notes, verseReference);
         if (bookmarkNote != null) {
           await syncService.deleteNote(bookmarkNote.id);
-          if (context.mounted) {
-            ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(
-                content: Text('Bookmark removed'),
-                duration: Duration(seconds: 2),
-                behavior: SnackBarBehavior.floating,
-              ),
-            );
-          }
+               if (context.mounted) {
+                 ScaffoldMessenger.of(context).showSnackBar(
+                   SnackBar(
+                     content: const Text('Bookmark removed'),
+                     duration: const Duration(seconds: 2),
+                     behavior: SnackBarBehavior.floating,
+                     margin: EdgeInsets.only(
+                       bottom: MediaQuery.of(context).size.height - 100,
+                       left: 16,
+                       right: 16,
+                     ),
+                   ),
+                 );
+               }
         }
         break;
     }
@@ -305,16 +327,21 @@ class VerseActionsNotes extends StatelessWidget {
               );
               
               await syncService.addNote(note);
-              if (context.mounted) {
-                Navigator.pop(context);
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(
-                    content: Text('Note and bookmark saved'),
-                    duration: Duration(seconds: 2),
-                    behavior: SnackBarBehavior.floating,
-                  ),
-                );
-              }
+                     if (context.mounted) {
+                       Navigator.pop(context);
+                       ScaffoldMessenger.of(context).showSnackBar(
+                         SnackBar(
+                           content: const Text('Note and bookmark saved'),
+                           duration: const Duration(seconds: 2),
+                           behavior: SnackBarBehavior.floating,
+                           margin: EdgeInsets.only(
+                             bottom: MediaQuery.of(context).size.height - 100,
+                             left: 16,
+                             right: 16,
+                           ),
+                         ),
+                       );
+                     }
             },
             child: const Text('Save'),
           ),

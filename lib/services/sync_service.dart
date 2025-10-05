@@ -270,12 +270,22 @@ class SyncService extends ChangeNotifier {
   }
 
   Future<void> addNote(Note note) async {
+    print('SyncService.addNote called with note: ${note.toJson()}');
+    
     // If it's a bookmark, mark it as local-only for now
     final noteToAdd = note.isBookmark 
         ? note.copyWith(isLocalOnly: true)
         : note;
     
+    print('Note to add (after processing): ${noteToAdd.toJson()}');
+    
     _noteDatabase.addNote(noteToAdd);
+    
+    // Debug: Check notes after adding
+    final allNotes = _noteDatabase.notes;
+    final bookmarkCount = allNotes.where((n) => n.isBookmark).length;
+    print('After adding to database - Total notes: ${allNotes.length}, Bookmarks: $bookmarkCount');
+    
     notifyListeners(); // Notify listeners of the change
     
     // If online and not a bookmark, try to sync immediately
@@ -312,7 +322,13 @@ class SyncService extends ChangeNotifier {
 
   List<Note> getNotes() {
     _noteDatabase.loadNotes();
-    return _noteDatabase.notes;
+    final notes = _noteDatabase.notes;
+    print('SyncService.getNotes(): Returning ${notes.length} notes');
+    for (int i = 0; i < notes.length; i++) {
+      final note = notes[i];
+      print('SyncService Note $i: title="${note.title}", isBookmark=${note.isBookmark}, verseReference="${note.verseReference}"');
+    }
+    return notes;
   }
 
   Future<void> forceSync() async {

@@ -43,13 +43,19 @@ class _BookmarksScreenState extends State<BookmarksScreen> {
   void _loadBookmarks() {
     final allNotes = _syncService.getNotes();
     print('BookmarksScreen: Loaded ${allNotes.length} total notes');
-    print('BookmarksScreen: Bookmarked notes: ${allNotes.where((note) => note.isBookmark).length}');
+    
+    // Debug: Print all notes to see their properties
+    for (int i = 0; i < allNotes.length; i++) {
+      final note = allNotes[i];
+      print('Note $i: title="${note.title}", isBookmark=${note.isBookmark}, verseReference="${note.verseReference}"');
+    }
+    
+    final bookmarkNotes = allNotes.where((note) => note.isBookmark).toList();
+    print('BookmarksScreen: Bookmarked notes: ${bookmarkNotes.length}');
     
     if (mounted) {
       setState(() {
-        _bookmarks = allNotes
-            .where((note) => note.isBookmark)
-            .toList();
+        _bookmarks = bookmarkNotes;
         _bookmarks.sort((a, b) => b.date.compareTo(a.date));
         print('BookmarksScreen: Final bookmarks count: ${_bookmarks.length}');
       });
