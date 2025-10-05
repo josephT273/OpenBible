@@ -31,23 +31,31 @@ class _NotesScreenState extends State<NotesScreen> {
     user = supabase.auth.currentUser;
     if (user != null) {
       await _syncService.initialize();
-      _loadNotes();
+      if (mounted) {
+        _loadNotes();
+      }
     }
-    setState(() {
-      _isLoading = false;
-    });
+    if (mounted) {
+      setState(() {
+        _isLoading = false;
+      });
+    }
   }
 
   void _loadNotes() {
-    setState(() {
-      _notes = _syncService.getNotes();
-    });
+    if (mounted) {
+      setState(() {
+        _notes = _syncService.getNotes();
+      });
+    }
   }
 
   Future<void> deleteNote(int? id) async {
     if (user == null) return;
     await _syncService.deleteNote(id);
-    _loadNotes();
+    if (mounted) {
+      _loadNotes();
+    }
   }
 
   Future<void> updateNote(Map<String, dynamic> result) async {
@@ -75,7 +83,9 @@ class _NotesScreenState extends State<NotesScreen> {
     );
 
     await _syncService.updateNote(note);
-    _loadNotes();
+    if (mounted) {
+      _loadNotes();
+    }
   }
 
   Future<void> addNote(Map<String, dynamic> result) async {
@@ -98,7 +108,9 @@ class _NotesScreenState extends State<NotesScreen> {
     );
 
     await _syncService.addNote(note);
-    _loadNotes();
+    if (mounted) {
+      _loadNotes();
+    }
   }
 
   @override
@@ -107,7 +119,7 @@ class _NotesScreenState extends State<NotesScreen> {
       value: _syncService,
       child: Scaffold(
         appBar: AppBar(
-          title: Text('My Notes'),
+          title: const Text('My Notes'),
           actions: [
             Consumer<SyncService>(
               builder: (context, syncService, child) {
@@ -120,15 +132,17 @@ class _NotesScreenState extends State<NotesScreen> {
                       color: _getSyncStatusColor(syncService.status),
                       size: 20,
                     ),
-                    SizedBox(width: 8),
+                    const SizedBox(width: 8),
                     // Manual sync button
                     IconButton(
-                      icon: Icon(Icons.sync),
+                      icon: const Icon(Icons.sync),
                       onPressed: syncService.isSyncing 
                           ? null 
                           : () async {
                               await syncService.forceSync();
-                              _loadNotes();
+                              if (mounted) {
+                                _loadNotes();
+                              }
                             },
                     ),
                   ],
@@ -141,18 +155,18 @@ class _NotesScreenState extends State<NotesScreen> {
           onPressed: () async {
             final result = await Navigator.push(
               context,
-              MaterialPageRoute(builder: (_) => NoteEditScreen()),
+              MaterialPageRoute(builder: (_) => const NoteEditScreen()),
             );
             if (result != null && result is Map<String, dynamic>) {
               addNote(result);
             }
           },
-          child: Icon(Icons.add),
+          child: const Icon(Icons.add),
         ),
         body: _isLoading
-            ? Center(child: CircularProgressIndicator())
+            ? const Center(child: CircularProgressIndicator())
             : _notes.isEmpty
-                ? Center(child: Text("No notes yet"))
+                ? const Center(child: Text("No notes yet"))
                 : Consumer<SyncService>(
                     builder: (context, syncService, child) {
                       return Column(
@@ -161,16 +175,16 @@ class _NotesScreenState extends State<NotesScreen> {
                           if (syncService.status == SyncStatus.error)
                             Container(
                               width: double.infinity,
-                              padding: EdgeInsets.all(8),
+                              padding: const EdgeInsets.all(8),
                               color: Colors.red.shade100,
                               child: Row(
                                 children: [
-                                  Icon(Icons.error, color: Colors.red),
-                                  SizedBox(width: 8),
+                                  const Icon(Icons.error, color: Colors.red),
+                                  const SizedBox(width: 8),
                                   Expanded(
                                     child: Text(
                                       'Sync error: ${syncService.lastError}',
-                                      style: TextStyle(color: Colors.red),
+                                      style: const TextStyle(color: Colors.red),
                                     ),
                                   ),
                                 ],
@@ -179,12 +193,12 @@ class _NotesScreenState extends State<NotesScreen> {
                           if (!syncService.isOnline)
                             Container(
                               width: double.infinity,
-                              padding: EdgeInsets.all(8),
+                              padding: const EdgeInsets.all(8),
                               color: Colors.orange.shade100,
                               child: Row(
                                 children: [
-                                  Icon(Icons.wifi_off, color: Colors.orange),
-                                  SizedBox(width: 8),
+                                  const Icon(Icons.wifi_off, color: Colors.orange),
+                                  const SizedBox(width: 8),
                                   Expanded(
                                     child: Text(
                                       'Offline mode - changes will sync when online',
@@ -221,7 +235,7 @@ class _NotesScreenState extends State<NotesScreen> {
                                     color: note.isLocalOnly ? Colors.orange : null,
                                   ),
                                   trailing: IconButton(
-                                    icon: Icon(Icons.delete),
+                                    icon: const Icon(Icons.delete),
                                     color: Colors.red,
                                     onPressed: () async {
                                       await deleteNote(note.id);

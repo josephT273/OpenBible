@@ -4,20 +4,26 @@ import 'package:hive_flutter/hive_flutter.dart';
 import 'package:openbible/home_page.dart';
 import 'package:openbible/pages/auth_screen.dart';
 import 'package:openbible/pages/choose_book_screen.dart';
+import 'package:openbible/pages/splash_screen.dart';
 import 'package:openbible/services/sync_service.dart';
 import 'package:openbible/theme/open_bibile_theme.dart';
+import 'package:openbible/theme/font_settings_provider.dart';
 import 'package:provider/provider.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  
+  // Initialize Hive
   await Hive.initFlutter();
   await Hive.openBox("NoteBox");
   await Hive.openBox('settings');
   await Hive.openBox('userBox');
 
+  // Load environment variables
   await dotenv.load(fileName: ".env");
 
+  // Initialize Supabase
   final supabaseUrl = dotenv.env['SUPABASE_URL']!;
   final supabaseAnonKey = dotenv.env['SUPABASE_ANON_KEY']!;
   await Supabase.initialize(
@@ -36,6 +42,7 @@ void main() async {
     MultiProvider(
       providers: [
         ChangeNotifierProvider(create: (_) => ThemeProvider()),
+        ChangeNotifierProvider(create: (_) => FontSettingsProvider()),
         ChangeNotifierProvider(create: (_) => SyncService()),
       ],
       child: MainPage(),
@@ -54,16 +61,26 @@ class _MainPageState extends State<MainPage> {
   @override
   Widget build(BuildContext context) {
     final themeProvider = Provider.of<ThemeProvider>(context);
+    final fontSettingsProvider = Provider.of<FontSettingsProvider>(context);
+    
     return MaterialApp(
+      title: 'OpenBible',
       themeMode: themeProvider.themeMode,
-      theme: OpenBibileTheme.lightTheme,
-      darkTheme: OpenBibileTheme.darkTheme,
+      theme: OpenBibileTheme.getTheme(
+        isDarkMode: false,
+        fontSettings: fontSettingsProvider,
+      ),
+      darkTheme: OpenBibileTheme.getTheme(
+        isDarkMode: true,
+        fontSettings: fontSettingsProvider,
+      ),
       debugShowCheckedModeBanner: false,
-      initialRoute: "/",
+      initialRoute: "/splash",
       routes: {
-        "/": (context) => HomePage(),
-        "/books": (context) => ChooseBookScreen(),
-        "/auth": (context) => AuthScreen(),
+        "/splash": (context) => const SplashScreen(),
+        "/": (context) => const HomePage(),
+        "/books": (context) => const ChooseBookScreen(),
+        "/auth": (context) => const AuthScreen(),
       },
     );
   }
