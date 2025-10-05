@@ -190,15 +190,21 @@ class _DailyVerseWidgetState extends State<DailyVerseWidget>
               ),
             ),
             const Spacer(),
-            if (widget.showActions)
-              VerseActionsNotes(
-                verseText: todayVerse["text"]!,
-                verseReference: todayVerse["verse"]!,
-                book: "Daily",
-                chapter: 1,
-                verse: 1,
-                onBookmarkChanged: widget.onRefresh,
+            if (widget.showActions) ...[
+              Builder(
+                builder: (context) {
+                  final parsedRef = DailyVerse.parseVerseReference(todayVerse["verse"]!);
+                  return VerseActionsNotes(
+                    verseText: todayVerse["text"]!,
+                    verseReference: todayVerse["verse"]!,
+                    book: parsedRef['book'] as String,
+                    chapter: parsedRef['chapter'] as int,
+                    verse: parsedRef['verse'] as int,
+                    onBookmarkChanged: widget.onRefresh,
+                  );
+                },
               ),
+            ],
           ],
         ),
       ],
@@ -289,15 +295,21 @@ class _DailyVerseWidgetState extends State<DailyVerseWidget>
               ),
             ),
             const Spacer(),
-            if (widget.showActions)
-              VerseActionsNotes(
-                verseText: todayVerse["text"]!,
-                verseReference: todayVerse["verse"]!,
-                book: "Daily",
-                chapter: 1,
-                verse: 1,
-                onBookmarkChanged: widget.onRefresh,
+            if (widget.showActions) ...[
+              Builder(
+                builder: (context) {
+                  final parsedRef = DailyVerse.parseVerseReference(todayVerse["verse"]!);
+                  return VerseActionsNotes(
+                    verseText: todayVerse["text"]!,
+                    verseReference: todayVerse["verse"]!,
+                    book: parsedRef['book'] as String,
+                    chapter: parsedRef['chapter'] as int,
+                    verse: parsedRef['verse'] as int,
+                    onBookmarkChanged: widget.onRefresh,
+                  );
+                },
               ),
+            ],
           ],
         ),
         if (widget.showTimer) ...[

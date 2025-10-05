@@ -24,7 +24,28 @@ class _BookmarksScreenState extends State<BookmarksScreen> {
   void initState() {
     super.initState();
     _syncService = SyncService();
+    _syncService.addListener(_onSyncServiceChanged);
     _initialize();
+  }
+
+  @override
+  void dispose() {
+    _syncService.removeListener(_onSyncServiceChanged);
+    super.dispose();
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // Refresh bookmarks when screen becomes visible
+    _loadBookmarks();
+  }
+
+  void _onSyncServiceChanged() {
+    // Refresh bookmarks when sync service changes
+    if (mounted) {
+      _loadBookmarks();
+    }
   }
 
   Future<void> _initialize() async {
@@ -114,7 +135,13 @@ class _BookmarksScreenState extends State<BookmarksScreen> {
             ? const Center(child: CircularProgressIndicator())
             : _bookmarks.isEmpty
                 ? _buildEmptyState()
-                : _buildBookmarksList(fontSettings),
+                : RefreshIndicator(
+                    onRefresh: () async {
+                      await _syncService.forceSync();
+                      _loadBookmarks();
+                    },
+                    child: _buildBookmarksList(fontSettings),
+                  ),
       ),
     );
   }

@@ -172,11 +172,7 @@ class VerseActionsNotes extends StatelessWidget {
               content: const Text('Bookmark removed'),
               duration: const Duration(seconds: 2),
               behavior: SnackBarBehavior.floating,
-              margin: EdgeInsets.only(
-                bottom: MediaQuery.of(context).size.height - 100,
-                left: 16,
-                right: 16,
-              ),
+              margin: const EdgeInsets.all(16),
             ),
           );
         }
@@ -206,17 +202,19 @@ class VerseActionsNotes extends StatelessWidget {
       final bookmarkCount = allNotes.where((note) => note.isBookmark).length;
       print('After adding bookmark - Total notes: ${allNotes.length}, Bookmarks: $bookmarkCount');
       
+      // Debug: Print all notes to see their bookmark status
+      for (int i = 0; i < allNotes.length; i++) {
+        final note = allNotes[i];
+        print('Debug Note $i: title="${note.title}", isBookmark=${note.isBookmark}, verseReference="${note.verseReference}"');
+      }
+      
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: const Text('Verse bookmarked'),
             duration: const Duration(seconds: 2),
             behavior: SnackBarBehavior.floating,
-            margin: EdgeInsets.only(
-              bottom: MediaQuery.of(context).size.height - 100,
-              left: 16,
-              right: 16,
-            ),
+            margin: const EdgeInsets.all(16),
           ),
         );
       }
@@ -257,11 +255,7 @@ class VerseActionsNotes extends StatelessWidget {
                      content: const Text('Bookmark removed'),
                      duration: const Duration(seconds: 2),
                      behavior: SnackBarBehavior.floating,
-                     margin: EdgeInsets.only(
-                       bottom: MediaQuery.of(context).size.height - 100,
-                       left: 16,
-                       right: 16,
-                     ),
+                     margin: const EdgeInsets.all(16),
                    ),
                  );
                }
@@ -334,11 +328,7 @@ class VerseActionsNotes extends StatelessWidget {
                            content: const Text('Note and bookmark saved'),
                            duration: const Duration(seconds: 2),
                            behavior: SnackBarBehavior.floating,
-                           margin: EdgeInsets.only(
-                             bottom: MediaQuery.of(context).size.height - 100,
-                             left: 16,
-                             right: 16,
-                           ),
+                           margin: const EdgeInsets.all(16),
                          ),
                        );
                      }

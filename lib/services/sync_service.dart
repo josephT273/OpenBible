@@ -121,23 +121,30 @@ class SyncService extends ChangeNotifier {
   Future<void> _uploadLocalChanges(String userId) async {
     final localNotes = _noteDatabase.notes;
     final pendingNotes = localNotes.where((note) => 
-      note.id == null || _noteDatabase.deletedNoteIds.contains(note.id)
+      note.id == null || note.isLocalOnly
     ).toList();
 
-    // Upload new notes
+    // Upload new notes and local-only notes
     for (final note in pendingNotes) {
-      if (note.id == null) {
-        // New note - upload to remote
+      if (note.id == null || note.isLocalOnly) {
+        // New note or local-only note - upload to remote
         try {
-          final insertData = {
+          // First try with all fields including bookmark fields
+          Map<String, dynamic> insertData = {
             'title': note.title,
             'content': note.content,
             'verse': note.verse,
             'user_id': userId,
           };
           
-          // Only add new fields if they exist in the database
-          // For now, we'll store bookmarks locally only
+          // Add optional fields if they exist
+          if (note.verseReference != null) insertData['verse_reference'] = note.verseReference;
+          if (note.book != null) insertData['book'] = note.book;
+          if (note.chapter != null) insertData['chapter'] = note.chapter;
+          if (note.verseNumber != null) insertData['verse_number'] = note.verseNumber;
+          if (note.isBookmark) insertData['is_bookmark'] = note.isBookmark;
+          
+          print('Attempting to upload note with data: $insertData');
           
           final response = await _supabase
               .from('notes')
@@ -167,8 +174,53 @@ class SyncService extends ChangeNotifier {
             localNotes[index] = updatedNote;
           }
         } catch (e) {
-          debugPrint('Failed to upload note: $e');
-          // Don't rethrow - continue with other notes
+          debugPrint('Failed to upload note with bookmark fields: $e');
+          print('Error details: ${e.toString()}');
+          
+          // Fallback: Try uploading without bookmark fields
+          try {
+            final fallbackData = {
+              'title': note.title,
+              'content': note.content,
+              'verse': note.verse,
+              'user_id': userId,
+            };
+            
+            print('Attempting fallback upload without bookmark fields: $fallbackData');
+            
+            final response = await _supabase
+                .from('notes')
+                .insert(fallbackData)
+                .select()
+                .single();
+
+            // Update local note with remote ID but keep bookmark status local
+            final updatedNote = Note(
+              id: response['id'],
+              title: note.title,
+              content: note.content,
+              verse: note.verse,
+              verseReference: note.verseReference,
+              book: note.book,
+              chapter: note.chapter,
+              verseNumber: note.verseNumber,
+              isBookmark: note.isBookmark, // Keep bookmark status local
+              userId: userId,
+              date: note.date,
+              lastModified: note.lastModified,
+              isLocalOnly: note.isBookmark, // Keep as local-only if it's a bookmark
+            );
+
+            final index = localNotes.indexOf(note);
+            if (index != -1) {
+              localNotes[index] = updatedNote;
+            }
+            
+            print('Successfully uploaded note without bookmark fields');
+          } catch (fallbackError) {
+            debugPrint('Failed to upload note even without bookmark fields: $fallbackError');
+            print('Fallback error details: ${fallbackError.toString()}');
+          }
         }
       }
     }
@@ -177,14 +229,18 @@ class SyncService extends ChangeNotifier {
     for (final note in localNotes) {
       if (note.id != null && !_noteDatabase.deletedNoteIds.contains(note.id)) {
         try {
-          final updateData = {
+          Map<String, dynamic> updateData = {
             'title': note.title,
             'content': note.content,
             'verse': note.verse,
           };
           
-          // Only update basic fields for now
-          // Bookmarks will be stored locally only
+          // Add optional fields if they exist
+          if (note.verseReference != null) updateData['verse_reference'] = note.verseReference;
+          if (note.book != null) updateData['book'] = note.book;
+          if (note.chapter != null) updateData['chapter'] = note.chapter;
+          if (note.verseNumber != null) updateData['verse_number'] = note.verseNumber;
+          if (note.isBookmark) updateData['is_bookmark'] = note.isBookmark;
           
           await _supabase
               .from('notes')
@@ -193,6 +249,7 @@ class SyncService extends ChangeNotifier {
               .eq('user_id', userId);
         } catch (e) {
           debugPrint('Failed to update note: $e');
+          print('Update error details: ${e.toString()}');
           // Don't rethrow - continue with other notes
         }
       }
@@ -237,6 +294,11 @@ class SyncService extends ChangeNotifier {
                 title: json['title'] ?? 'Unknown',
                 content: json['content'] ?? '',
                 verse: json['verse'],
+                verseReference: json['verse_reference'],
+                book: json['book'],
+                chapter: json['chapter'] != null ? int.tryParse(json['chapter'].toString()) : null,
+                verseNumber: json['verse_number'] != null ? int.tryParse(json['verse_number'].toString()) : null,
+                isBookmark: json['is_bookmark'] == true || json['is_bookmark']?.toString() == 'true',
                 userId: json['user_id'],
                 date: DateTime.tryParse(json['date'] ?? '') ?? DateTime.now(),
                 lastModified: DateTime.tryParse(json['last_modified'] ?? '') ?? DateTime.now(),
@@ -262,6 +324,35 @@ class SyncService extends ChangeNotifier {
         }
       }
 
+      // Preserve local bookmarks that might have been overwritten by remote sync
+      // This handles the case where remote database doesn't have is_bookmark field yet
+      for (final localNote in localNotes) {
+        if (localNote.isBookmark && localNote.id != null) {
+          // Find if this note exists in merged notes
+          final existingIndex = mergedNotes.indexWhere((note) => note.id == localNote.id);
+          if (existingIndex != -1) {
+            // Update the existing note to preserve bookmark status
+            final existingNote = mergedNotes[existingIndex];
+            if (!existingNote.isBookmark) {
+              mergedNotes[existingIndex] = existingNote.copyWith(
+                isBookmark: true,
+                verseReference: localNote.verseReference,
+                book: localNote.book,
+                chapter: localNote.chapter,
+                verseNumber: localNote.verseNumber,
+              );
+            }
+          }
+        }
+      }
+
+      // Debug: Print merged notes to see bookmark status
+      print('Merged notes after sync: ${mergedNotes.length}');
+      for (int i = 0; i < mergedNotes.length; i++) {
+        final note = mergedNotes[i];
+        print('Merged Note $i: title="${note.title}", isBookmark=${note.isBookmark}, verseReference="${note.verseReference}"');
+      }
+
       await _noteDatabase.updateNotes(mergedNotes);
     } catch (e) {
       debugPrint('Failed to download remote changes: $e');
@@ -272,8 +363,8 @@ class SyncService extends ChangeNotifier {
   Future<void> addNote(Note note) async {
     print('SyncService.addNote called with note: ${note.toJson()}');
     
-    // If it's a bookmark, mark it as local-only for now
-    final noteToAdd = note.isBookmark 
+    // Mark as local-only if it doesn't have an ID yet
+    final noteToAdd = note.id == null 
         ? note.copyWith(isLocalOnly: true)
         : note;
     
@@ -288,9 +379,20 @@ class SyncService extends ChangeNotifier {
     
     notifyListeners(); // Notify listeners of the change
     
-    // If online and not a bookmark, try to sync immediately
-    if (_isOnline && !note.isBookmark) {
-      await sync();
+    // For bookmarks, delay sync to allow local persistence
+    // This prevents immediate sync from overwriting bookmark data
+    if (_isOnline) {
+      if (note.isBookmark) {
+        // Delay sync for bookmarks to ensure local data persists
+        Future.delayed(const Duration(seconds: 2), () async {
+          if (_isOnline) {
+            await sync();
+          }
+        });
+      } else {
+        // Sync immediately for regular notes
+        await sync();
+      }
     }
   }
 
