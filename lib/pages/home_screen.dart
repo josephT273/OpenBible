@@ -43,8 +43,12 @@ class _HomeScreenState extends State<HomeScreen> {
       final syncService = Provider.of<SyncService>(context, listen: false);
       await syncService.initialize();
       final allNotes = syncService.getNotes();
+      // Get both regular notes and bookmarked verses
+      final regularNotes = allNotes.where((note) => !note.isBookmark).take(2).toList();
+      final bookmarkedVerses = allNotes.where((note) => note.isBookmark).take(1).toList();
+      
       setState(() {
-        _recentNotes = allNotes.take(3).toList();
+        _recentNotes = [...regularNotes, ...bookmarkedVerses];
         _isLoadingNotes = false;
       });
     } else {
@@ -436,18 +440,39 @@ class _HomeScreenState extends State<HomeScreen> {
                             ),
                         ],
                       ),
-                      if (note.verse != null && note.verse!.isNotEmpty) ...[
-                        const SizedBox(height: 4),
-                        Text(
-                          note.verse!,
-                          style: TextStyle(
-                            fontFamily: fontSettings.fontFamily,
-                            fontSize: fontSettings.fontSize - 3,
+                    if (note.isBookmark && note.verseReference != null) ...[
+                      const SizedBox(height: 4),
+                      Row(
+                        children: [
+                          Icon(
+                            Icons.bookmark,
+                            size: 14,
                             color: Theme.of(context).colorScheme.primary,
-                            fontStyle: FontStyle.italic,
                           ),
+                          const SizedBox(width: 4),
+                          Text(
+                            note.verseReference!,
+                            style: TextStyle(
+                              fontFamily: fontSettings.fontFamily,
+                              fontSize: fontSettings.fontSize - 3,
+                              color: Theme.of(context).colorScheme.primary,
+                              fontStyle: FontStyle.italic,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ] else if (note.verse != null && note.verse!.isNotEmpty) ...[
+                      const SizedBox(height: 4),
+                      Text(
+                        note.verse!,
+                        style: TextStyle(
+                          fontFamily: fontSettings.fontFamily,
+                          fontSize: fontSettings.fontSize - 3,
+                          color: Theme.of(context).colorScheme.primary,
+                          fontStyle: FontStyle.italic,
                         ),
-                      ],
+                      ),
+                    ],
                       const SizedBox(height: 8),
                       Text(
                         note.content,

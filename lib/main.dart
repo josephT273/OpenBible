@@ -8,6 +8,7 @@ import 'package:openbible/pages/splash_screen.dart';
 import 'package:openbible/services/sync_service.dart';
 import 'package:openbible/theme/open_bibile_theme.dart';
 import 'package:openbible/theme/font_settings_provider.dart';
+import 'package:openbible/providers/verse_bookmark_provider.dart';
 import 'package:provider/provider.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -43,6 +44,7 @@ void main() async {
       providers: [
         ChangeNotifierProvider(create: (_) => ThemeProvider()),
         ChangeNotifierProvider(create: (_) => FontSettingsProvider()),
+        ChangeNotifierProvider(create: (_) => VerseBookmarkProvider()),
         ChangeNotifierProvider(create: (_) => SyncService()),
       ],
       child: MainPage(),

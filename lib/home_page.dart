@@ -4,6 +4,7 @@ import 'package:openbible/pages/home_screen.dart';
 import 'package:openbible/pages/notes_screen.dart';
 import 'package:openbible/pages/search_screen.dart';
 import 'package:openbible/pages/settings_screen.dart';
+import 'package:openbible/pages/bookmarks_screen.dart';
 
 class HomePage extends StatefulWidget {
   const HomePage({super.key});
@@ -32,6 +33,9 @@ class _HomePageState extends State<HomePage> {
         pages = NotesScreen();
         break;
       case 4:
+        pages = BookmarksScreen();
+        break;
+      case 5:
         pages = SettingsScreen();
         break;
       default:
@@ -62,6 +66,10 @@ class _HomePageState extends State<HomePage> {
                     NavigationRailDestination(
                       icon: Icon(Icons.notes),
                       label: Text("Notes"),
+                    ),
+                    NavigationRailDestination(
+                      icon: Icon(Icons.bookmark),
+                      label: Text("Bookmarks"),
                     ),
                     NavigationRailDestination(
                       icon: Icon(Icons.settings),
@@ -98,6 +106,10 @@ class _HomePageState extends State<HomePage> {
                     BottomNavigationBarItem(
                       icon: Icon(Icons.notes),
                       label: 'Notes',
+                    ),
+                    BottomNavigationBarItem(
+                      icon: Icon(Icons.bookmark),
+                      label: 'Bookmarks',
                     ),
                     BottomNavigationBarItem(
                       icon: Icon(Icons.settings),
