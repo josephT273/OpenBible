@@ -53,8 +53,9 @@ class _AuthScreenState extends State<AuthScreen> {
             "username": user.userMetadata?['username'] ?? "",
           });
 
-          if (mounted)
+          if (mounted) {
             Navigator.pushReplacementNamed(context, '/'); // Go to home
+          }
         } else {
           ScaffoldMessenger.of(context).showSnackBar(
             const SnackBar(content: Text("Authentication failed")),

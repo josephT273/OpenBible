@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:openbible/theme/open_bibile_theme.dart';
+import 'package:openbible/theme/open_bible_theme.dart';
 import 'package:openbible/theme/font_settings_provider.dart';
 import 'package:openbible/models/notes.dart';
 import 'package:openbible/services/sync_service.dart';
@@ -45,10 +45,6 @@ class _HomeScreenState extends State<HomeScreen> {
       final syncService = Provider.of<SyncService>(context, listen: false);
       await syncService.initialize();
       final allNotes = syncService.getNotes();
-      print('Loaded ${allNotes.length} notes from SyncService');
-      print(
-        'Bookmarked notes: ${allNotes.where((note) => note.isBookmark).length}',
-      );
 
       // Get both regular notes and bookmarked verses
       final regularNotes = allNotes
@@ -60,9 +56,7 @@ class _HomeScreenState extends State<HomeScreen> {
           .take(1)
           .toList();
 
-      print(
-        'Regular notes: ${regularNotes.length}, Bookmarked verses: ${bookmarkedVerses.length}',
-      );
+     
 
       if (mounted) {
         setState(() {

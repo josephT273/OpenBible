@@ -6,6 +6,7 @@ import 'package:openbible/utils/bible_class.dart';
 import 'package:openbible/utils/services.dart';
 import 'package:openbible/widgets/verse_actions_notes.dart';
 import 'package:share_plus/share_plus.dart';
+import 'package:fluttertoast/fluttertoast.dart';
 
 class BibleScreen extends StatefulWidget {
   const BibleScreen({super.key});
@@ -106,16 +107,17 @@ class _BibleScreenState extends State<BibleScreen> {
               itemBuilder: (context, index) {
                 final verseText = chapter.verses[index];
                 final verseNumber = index + 1;
-                final verseReference = "${book.title} ${selectedChapter + 1}:$verseNumber";
-                
+                final verseReference =
+                    "${book.title} ${selectedChapter + 1}:$verseNumber";
+
                 return GestureDetector(
                   onLongPress: () => _showVerseOptions(
-                    context, 
-                    verseText, 
-                    verseReference, 
-                    book.title, 
-                    selectedChapter + 1, 
-                    verseNumber
+                    context,
+                    verseText,
+                    verseReference,
+                    book.title,
+                    selectedChapter + 1,
+                    verseNumber,
                   ),
                   child: ListTile(
                     title: Text("$verseNumber $verseText"),
@@ -219,10 +221,7 @@ class _BibleScreenState extends State<BibleScreen> {
                     ),
                   ),
                   const SizedBox(height: 8),
-                  Text(
-                    verseText,
-                    style: Theme.of(context).textTheme.bodyLarge,
-                  ),
+                  Text(verseText, style: Theme.of(context).textTheme.bodyLarge),
                 ],
               ),
             ),
@@ -241,7 +240,8 @@ class _BibleScreenState extends State<BibleScreen> {
               children: [
                 Expanded(
                   child: OutlinedButton.icon(
-                    onPressed: () => _copyVerse(context, verseText, verseReference),
+                    onPressed: () =>
+                        _copyVerse(context, verseText, verseReference),
                     icon: const Icon(Icons.copy),
                     label: const Text('Copy'),
                   ),
@@ -249,7 +249,8 @@ class _BibleScreenState extends State<BibleScreen> {
                 const SizedBox(width: 12),
                 Expanded(
                   child: OutlinedButton.icon(
-                    onPressed: () => _shareVerse(context, verseText, verseReference),
+                    onPressed: () =>
+                        _shareVerse(context, verseText, verseReference),
                     icon: const Icon(Icons.share),
                     label: const Text('Share'),
                   ),
@@ -262,24 +263,29 @@ class _BibleScreenState extends State<BibleScreen> {
     );
   }
 
-  void _copyVerse(BuildContext context, String verseText, String verseReference) {
+  void _copyVerse(
+    BuildContext context,
+    String verseText,
+    String verseReference,
+  ) {
     final text = '$verseText\n\n$verseReference';
     Clipboard.setData(ClipboardData(text: text));
-    
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: const Text('Verse copied to clipboard'),
-        duration: const Duration(seconds: 2),
-        behavior: SnackBarBehavior.floating,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(8),
-        ),
-      ),
+
+    Fluttertoast.showToast(
+      msg: "Verse copied to clipboard",
+      toastLength: Toast.LENGTH_SHORT,
+      gravity: ToastGravity.TOP,
+      timeInSecForIosWeb: 1,
+      fontSize: 16.0,
     );
     Navigator.pop(context);
   }
 
-  void _shareVerse(BuildContext context, String verseText, String verseReference) {
+  void _shareVerse(
+    BuildContext context,
+    String verseText,
+    String verseReference,
+  ) {
     final text = '$verseText\n\n$verseReference';
     Share.share(text, subject: 'Bible Verse: $verseReference');
     Navigator.pop(context);

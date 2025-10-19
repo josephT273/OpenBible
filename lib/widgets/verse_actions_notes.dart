@@ -194,20 +194,8 @@ class VerseActionsNotes extends StatelessWidget {
         isBookmark: true,
       );
       
-      print('Creating bookmark: ${bookmarkNote.toJson()}');
       await syncService.addNote(bookmarkNote);
-      
-      // Debug: Check if bookmark was added
-      final allNotes = syncService.getNotes();
-      final bookmarkCount = allNotes.where((note) => note.isBookmark).length;
-      print('After adding bookmark - Total notes: ${allNotes.length}, Bookmarks: $bookmarkCount');
-      
-      // Debug: Print all notes to see their bookmark status
-      for (int i = 0; i < allNotes.length; i++) {
-        final note = allNotes[i];
-        print('Debug Note $i: title="${note.title}", isBookmark=${note.isBookmark}, verseReference="${note.verseReference}"');
-      }
-      
+            
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(

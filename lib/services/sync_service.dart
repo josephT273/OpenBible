@@ -143,16 +143,13 @@ class SyncService extends ChangeNotifier {
           if (note.chapter != null) insertData['chapter'] = note.chapter;
           if (note.verseNumber != null) insertData['verse_number'] = note.verseNumber;
           if (note.isBookmark) insertData['is_bookmark'] = note.isBookmark;
-          
-          print('Attempting to upload note with data: $insertData');
-          
+                    
           final response = await _supabase
               .from('notes')
               .insert(insertData)
               .select()
               .single();
 
-          // Update local note with remote ID
           final updatedNote = Note(
             id: response['id'],
             title: note.title,
@@ -175,7 +172,6 @@ class SyncService extends ChangeNotifier {
           }
         } catch (e) {
           debugPrint('Failed to upload note with bookmark fields: $e');
-          print('Error details: ${e.toString()}');
           
           // Fallback: Try uploading without bookmark fields
           try {
@@ -185,9 +181,7 @@ class SyncService extends ChangeNotifier {
               'verse': note.verse,
               'user_id': userId,
             };
-            
-            print('Attempting fallback upload without bookmark fields: $fallbackData');
-            
+                        
             final response = await _supabase
                 .from('notes')
                 .insert(fallbackData)
@@ -216,10 +210,8 @@ class SyncService extends ChangeNotifier {
               localNotes[index] = updatedNote;
             }
             
-            print('Successfully uploaded note without bookmark fields');
           } catch (fallbackError) {
             debugPrint('Failed to upload note even without bookmark fields: $fallbackError');
-            print('Fallback error details: ${fallbackError.toString()}');
           }
         }
       }
@@ -249,7 +241,6 @@ class SyncService extends ChangeNotifier {
               .eq('user_id', userId);
         } catch (e) {
           debugPrint('Failed to update note: $e');
-          print('Update error details: ${e.toString()}');
           // Don't rethrow - continue with other notes
         }
       }
@@ -346,13 +337,6 @@ class SyncService extends ChangeNotifier {
         }
       }
 
-      // Debug: Print merged notes to see bookmark status
-      print('Merged notes after sync: ${mergedNotes.length}');
-      for (int i = 0; i < mergedNotes.length; i++) {
-        final note = mergedNotes[i];
-        print('Merged Note $i: title="${note.title}", isBookmark=${note.isBookmark}, verseReference="${note.verseReference}"');
-      }
-
       await _noteDatabase.updateNotes(mergedNotes);
     } catch (e) {
       debugPrint('Failed to download remote changes: $e');
@@ -361,36 +345,25 @@ class SyncService extends ChangeNotifier {
   }
 
   Future<void> addNote(Note note) async {
-    print('SyncService.addNote called with note: ${note.toJson()}');
     
     // Mark as local-only if it doesn't have an ID yet
     final noteToAdd = note.id == null 
         ? note.copyWith(isLocalOnly: true)
         : note;
     
-    print('Note to add (after processing): ${noteToAdd.toJson()}');
     
     _noteDatabase.addNote(noteToAdd);
     
-    // Debug: Check notes after adding
-    final allNotes = _noteDatabase.notes;
-    final bookmarkCount = allNotes.where((n) => n.isBookmark).length;
-    print('After adding to database - Total notes: ${allNotes.length}, Bookmarks: $bookmarkCount');
-    
-    notifyListeners(); // Notify listeners of the change
-    
-    // For bookmarks, delay sync to allow local persistence
-    // This prevents immediate sync from overwriting bookmark data
+    notifyListeners();
+
     if (_isOnline) {
       if (note.isBookmark) {
-        // Delay sync for bookmarks to ensure local data persists
         Future.delayed(const Duration(seconds: 2), () async {
           if (_isOnline) {
             await sync();
           }
         });
       } else {
-        // Sync immediately for regular notes
         await sync();
       }
     }
@@ -425,11 +398,6 @@ class SyncService extends ChangeNotifier {
   List<Note> getNotes() {
     _noteDatabase.loadNotes();
     final notes = _noteDatabase.notes;
-    print('SyncService.getNotes(): Returning ${notes.length} notes');
-    for (int i = 0; i < notes.length; i++) {
-      final note = notes[i];
-      print('SyncService Note $i: title="${note.title}", isBookmark=${note.isBookmark}, verseReference="${note.verseReference}"');
-    }
     return notes;
   }
 

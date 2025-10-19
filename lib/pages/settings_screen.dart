@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:openbible/theme/open_bibile_theme.dart';
+import 'package:openbible/theme/open_bible_theme.dart';
 import 'package:openbible/theme/font_settings_provider.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:provider/provider.dart';

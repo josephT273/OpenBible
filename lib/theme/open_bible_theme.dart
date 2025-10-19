@@ -3,7 +3,7 @@ import 'package:hive_flutter/hive_flutter.dart';
 import 'package:openbible/theme/colors.dart';
 import 'package:openbible/theme/font_settings_provider.dart';
 
-class OpenBibileTheme {
+class OpenBibleTheme {
   static ThemeData getTheme({
     required bool isDarkMode,
     required FontSettingsProvider fontSettings,

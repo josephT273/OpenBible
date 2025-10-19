@@ -6,7 +6,7 @@ import 'package:openbible/pages/auth_screen.dart';
 import 'package:openbible/pages/choose_book_screen.dart';
 import 'package:openbible/pages/splash_screen.dart';
 import 'package:openbible/services/sync_service.dart';
-import 'package:openbible/theme/open_bibile_theme.dart';
+import 'package:openbible/theme/open_bible_theme.dart';
 import 'package:openbible/theme/font_settings_provider.dart';
 import 'package:openbible/providers/verse_bookmark_provider.dart';
 import 'package:provider/provider.dart';
@@ -68,11 +68,11 @@ class _MainPageState extends State<MainPage> {
     return MaterialApp(
       title: 'OpenBible',
       themeMode: themeProvider.themeMode,
-      theme: OpenBibileTheme.getTheme(
+      theme: OpenBibleTheme.getTheme(
         isDarkMode: false,
         fontSettings: fontSettingsProvider,
       ),
-      darkTheme: OpenBibileTheme.getTheme(
+      darkTheme: OpenBibleTheme.getTheme(
         isDarkMode: true,
         fontSettings: fontSettingsProvider,
       ),
