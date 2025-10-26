@@ -49,7 +49,7 @@ class _HomePageState extends State<HomePage> {
                   extended: true,
                   destinations: [
                     NavigationRailDestination(
-                      icon: FaIcon(FontAwesomeIcons.gauge),
+                      icon: FaIcon(FontAwesomeIcons.house),
                       label: Text("Home"),
                     ),
                     NavigationRailDestination(
@@ -85,23 +85,23 @@ class _HomePageState extends State<HomePage> {
                   type: BottomNavigationBarType.fixed,
                   items: const [
                     BottomNavigationBarItem(
-                      icon: Icon(Icons.home),
+                      icon: FaIcon(FontAwesomeIcons.house),
                       label: 'Home',
                     ),
                     BottomNavigationBarItem(
-                      icon: Icon(Icons.book),
+                      icon: FaIcon(FontAwesomeIcons.bookBible),
                       label: 'Bible',
                     ),
                     BottomNavigationBarItem(
-                      icon: Icon(Icons.search),
+                      icon: FaIcon(FontAwesomeIcons.magnifyingGlass),
                       label: 'Search',
                     ),
                     BottomNavigationBarItem(
-                      icon: Icon(Icons.notes),
+                      icon: FaIcon(FontAwesomeIcons.noteSticky),
                       label: 'Notes',
                     ),
                     BottomNavigationBarItem(
-                      icon: Icon(Icons.settings),
+                      icon: FaIcon(FontAwesomeIcons.gear),
                       label: 'Settings',
                     ),
                   ],
