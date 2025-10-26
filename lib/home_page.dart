@@ -4,7 +4,7 @@ import 'package:openbible/pages/home_screen.dart';
 import 'package:openbible/pages/notes_screen.dart';
 import 'package:openbible/pages/search_screen.dart';
 import 'package:openbible/pages/settings_screen.dart';
-import 'package:openbible/pages/bookmarks_screen.dart';
+import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 
 class HomePage extends StatefulWidget {
   const HomePage({super.key});
@@ -33,13 +33,10 @@ class _HomePageState extends State<HomePage> {
         pages = NotesScreen();
         break;
       case 4:
-        pages = BookmarksScreen();
-        break;
-      case 5:
         pages = SettingsScreen();
         break;
       default:
-        UnimplementedError("Unimplemented page ditected");
+        UnimplementedError("Unimplemented page detected");
     }
     return LayoutBuilder(
       builder: (context, constraints) {
@@ -52,27 +49,23 @@ class _HomePageState extends State<HomePage> {
                   extended: true,
                   destinations: [
                     NavigationRailDestination(
-                      icon: Icon(Icons.home),
+                      icon: FaIcon(FontAwesomeIcons.gauge),
                       label: Text("Home"),
                     ),
                     NavigationRailDestination(
-                      icon: Icon(Icons.book),
+                      icon: FaIcon(FontAwesomeIcons.bookBible),
                       label: Text("Bible"),
                     ),
                     NavigationRailDestination(
-                      icon: Icon(Icons.search),
+                      icon: FaIcon(FontAwesomeIcons.magnifyingGlass),
                       label: Text("Search"),
                     ),
                     NavigationRailDestination(
-                      icon: Icon(Icons.notes),
+                      icon: FaIcon(FontAwesomeIcons.noteSticky),
                       label: Text("Notes"),
                     ),
                     NavigationRailDestination(
-                      icon: Icon(Icons.bookmark),
-                      label: Text("Bookmarks"),
-                    ),
-                    NavigationRailDestination(
-                      icon: Icon(Icons.settings),
+                      icon: FaIcon(FontAwesomeIcons.gear),
                       label: Text("Setting"),
                     ),
                   ],
@@ -106,10 +99,6 @@ class _HomePageState extends State<HomePage> {
                     BottomNavigationBarItem(
                       icon: Icon(Icons.notes),
                       label: 'Notes',
-                    ),
-                    BottomNavigationBarItem(
-                      icon: Icon(Icons.bookmark),
-                      label: 'Bookmarks',
                     ),
                     BottomNavigationBarItem(
                       icon: Icon(Icons.settings),
