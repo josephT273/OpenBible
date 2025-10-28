@@ -37,12 +37,10 @@ class _BookmarksScreenState extends State<BookmarksScreen> {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    // Refresh bookmarks when screen becomes visible
     _loadBookmarks();
   }
 
   void _onSyncServiceChanged() {
-    // Refresh bookmarks when sync service changes
     if (mounted) {
       _loadBookmarks();
     }
@@ -63,11 +61,9 @@ class _BookmarksScreenState extends State<BookmarksScreen> {
 
   void _loadBookmarks() {
     final allNotes = _syncService.getNotes();
-    
-   
-    
+
     final bookmarkNotes = allNotes.where((note) => note.isBookmark).toList();
-    
+
     if (mounted) {
       setState(() {
         _bookmarks = bookmarkNotes;
@@ -78,18 +74,18 @@ class _BookmarksScreenState extends State<BookmarksScreen> {
 
   List<Note> get _filteredBookmarks {
     if (_searchQuery.isEmpty) return _bookmarks;
-    
+
     return _bookmarks.where((bookmark) {
       final query = _searchQuery.toLowerCase();
       return bookmark.verseReference?.toLowerCase().contains(query) == true ||
-             bookmark.content.toLowerCase().contains(query) ||
-             bookmark.title.toLowerCase().contains(query);
+          bookmark.content.toLowerCase().contains(query) ||
+          bookmark.title.toLowerCase().contains(query);
     }).toList();
   }
 
   Future<void> _deleteBookmark(Note bookmark) async {
     if (user == null) return;
-    
+
     await _syncService.deleteNote(bookmark.id);
     if (mounted) {
       _loadBookmarks();
@@ -106,7 +102,7 @@ class _BookmarksScreenState extends State<BookmarksScreen> {
   @override
   Widget build(BuildContext context) {
     final fontSettings = Provider.of<FontSettingsProvider>(context);
-    
+
     return ChangeNotifierProvider.value(
       value: _syncService,
       child: Scaffold(
@@ -127,14 +123,14 @@ class _BookmarksScreenState extends State<BookmarksScreen> {
         body: _isLoading
             ? const Center(child: CircularProgressIndicator())
             : _bookmarks.isEmpty
-                ? _buildEmptyState()
-                : RefreshIndicator(
-                    onRefresh: () async {
-                      await _syncService.forceSync();
-                      _loadBookmarks();
-                    },
-                    child: _buildBookmarksList(fontSettings),
-                  ),
+            ? _buildEmptyState()
+            : RefreshIndicator(
+                onRefresh: () async {
+                  await _syncService.forceSync();
+                  _loadBookmarks();
+                },
+                child: _buildBookmarksList(fontSettings),
+              ),
       ),
     );
   }
@@ -171,7 +167,7 @@ class _BookmarksScreenState extends State<BookmarksScreen> {
 
   Widget _buildBookmarksList(FontSettingsProvider fontSettings) {
     final filteredBookmarks = _filteredBookmarks;
-    
+
     return Column(
       children: [
         if (_searchQuery.isNotEmpty)
@@ -238,7 +234,10 @@ class _BookmarksScreenState extends State<BookmarksScreen> {
                         children: [
                           Icon(Icons.delete, color: Colors.red),
                           SizedBox(width: 8),
-                          Text('Remove Bookmark', style: TextStyle(color: Colors.red)),
+                          Text(
+                            'Remove Bookmark',
+                            style: TextStyle(color: Colors.red),
+                          ),
                         ],
                       ),
                     ),
@@ -285,7 +284,9 @@ class _BookmarksScreenState extends State<BookmarksScreen> {
               style: TextStyle(
                 fontFamily: fontSettings.fontFamily,
                 fontSize: fontSettings.fontSize - 3,
-                color: Theme.of(context).colorScheme.onSurfaceVariant.withValues(alpha: 0.7),
+                color: Theme.of(
+                  context,
+                ).colorScheme.onSurfaceVariant.withValues(alpha: 0.7),
               ),
             ),
           ],
@@ -297,7 +298,7 @@ class _BookmarksScreenState extends State<BookmarksScreen> {
   String _formatDate(DateTime date) {
     final now = DateTime.now();
     final difference = now.difference(date);
-    
+
     if (difference.inDays == 0) {
       return "Today";
     } else if (difference.inDays == 1) {
@@ -350,9 +351,10 @@ class BookmarkSearchDelegate extends SearchDelegate {
   Widget _buildSearchResults() {
     final filteredBookmarks = bookmarks.where((bookmark) {
       final queryLower = query.toLowerCase();
-      return bookmark.verseReference?.toLowerCase().contains(queryLower) == true ||
-             bookmark.content.toLowerCase().contains(queryLower) ||
-             bookmark.title.toLowerCase().contains(queryLower);
+      return bookmark.verseReference?.toLowerCase().contains(queryLower) ==
+              true ||
+          bookmark.content.toLowerCase().contains(queryLower) ||
+          bookmark.title.toLowerCase().contains(queryLower);
     }).toList();
 
     return ListView.builder(

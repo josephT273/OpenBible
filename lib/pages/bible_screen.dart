@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
+import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:hive_flutter/hive_flutter.dart';
+import 'package:openbible/pages/bookmarks_screen.dart';
 import 'package:openbible/utils/bible_class.dart';
 import 'package:openbible/utils/services.dart';
 import 'package:openbible/widgets/verse_actions_notes.dart';
@@ -97,6 +99,19 @@ class _BibleScreenState extends State<BibleScreen> {
                 child: AppBar(
                   title: Text("${book.title} - ${selectedChapter + 1}"),
                   centerTitle: true,
+                  actions: [
+                    IconButton(
+                      onPressed: () {
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (context) => BookmarksScreen(),
+                          ),
+                        );
+                      },
+                      icon: FaIcon(FontAwesomeIcons.bookmark),
+                    ),
+                  ],
                 ),
               ),
             ),
