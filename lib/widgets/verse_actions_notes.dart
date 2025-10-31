@@ -11,7 +11,7 @@ class VerseActionsNotes extends StatelessWidget {
   final String verseReference;
   final String book;
   final int chapter;
-  final int verse;
+  final String verse;
   final VoidCallback? onBookmarkChanged;
 
   const VerseActionsNotes({
@@ -44,7 +44,7 @@ class VerseActionsNotes extends StatelessWidget {
                 foregroundColor: Theme.of(context).colorScheme.primary,
               ),
             ),
-            
+
             // Share button
             IconButton(
               onPressed: () => _shareVerse(context),
@@ -54,24 +54,31 @@ class VerseActionsNotes extends StatelessWidget {
                 foregroundColor: Theme.of(context).colorScheme.primary,
               ),
             ),
-            
+
             // Bookmark button
             IconButton(
-              onPressed: () => _toggleBookmark(context, syncService, user, isBookmarked, notes),
+              onPressed: () => _toggleBookmark(
+                context,
+                syncService,
+                user,
+                isBookmarked,
+                notes,
+              ),
               icon: Icon(
                 isBookmarked ? Icons.bookmark : Icons.bookmark_add_outlined,
               ),
               tooltip: isBookmarked ? 'Remove bookmark' : 'Bookmark verse',
               style: IconButton.styleFrom(
-                foregroundColor: isBookmarked 
+                foregroundColor: isBookmarked
                     ? Theme.of(context).colorScheme.primary
                     : Theme.of(context).colorScheme.onSurfaceVariant,
               ),
             ),
-            
+
             // More options button
             PopupMenuButton<String>(
-              onSelected: (value) => _handleMenuAction(context, value, syncService, user, notes),
+              onSelected: (value) =>
+                  _handleMenuAction(context, value, syncService, user, notes),
               itemBuilder: (context) => [
                 PopupMenuItem(
                   value: 'add_note',
@@ -90,7 +97,10 @@ class VerseActionsNotes extends StatelessWidget {
                       children: [
                         Icon(Icons.delete, color: Colors.red),
                         SizedBox(width: 8),
-                        Text('Remove Bookmark', style: TextStyle(color: Colors.red)),
+                        Text(
+                          'Remove Bookmark',
+                          style: TextStyle(color: Colors.red),
+                        ),
                       ],
                     ),
                   ),
@@ -107,16 +117,16 @@ class VerseActionsNotes extends StatelessWidget {
   }
 
   bool _isVerseBookmarked(List<Note> notes, String verseReference) {
-    return notes.any((note) => 
-        note.isBookmark && 
-        note.verseReference == verseReference);
+    return notes.any(
+      (note) => note.isBookmark && note.verseReference == verseReference,
+    );
   }
 
   Note? _getBookmarkNote(List<Note> notes, String verseReference) {
     try {
-      return notes.firstWhere((note) => 
-          note.isBookmark && 
-          note.verseReference == verseReference);
+      return notes.firstWhere(
+        (note) => note.isBookmark && note.verseReference == verseReference,
+      );
     } catch (e) {
       return null;
     }
@@ -125,15 +135,13 @@ class VerseActionsNotes extends StatelessWidget {
   void _copyVerse(BuildContext context) {
     final text = '$verseText\n\n$verseReference';
     Clipboard.setData(ClipboardData(text: text));
-    
+
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: const Text('Verse copied to clipboard'),
         duration: const Duration(seconds: 2),
         behavior: SnackBarBehavior.floating,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(8),
-        ),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
       ),
     );
   }
@@ -193,9 +201,9 @@ class VerseActionsNotes extends StatelessWidget {
         isLocalOnly: true,
         isBookmark: true,
       );
-      
+
       await syncService.addNote(bookmarkNote);
-            
+
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
@@ -207,7 +215,7 @@ class VerseActionsNotes extends StatelessWidget {
         );
       }
     }
-    
+
     onBookmarkChanged?.call();
   }
 
@@ -237,26 +245,30 @@ class VerseActionsNotes extends StatelessWidget {
         final bookmarkNote = _getBookmarkNote(notes, verseReference);
         if (bookmarkNote != null) {
           await syncService.deleteNote(bookmarkNote.id);
-               if (context.mounted) {
-                 ScaffoldMessenger.of(context).showSnackBar(
-                   SnackBar(
-                     content: const Text('Bookmark removed'),
-                     duration: const Duration(seconds: 2),
-                     behavior: SnackBarBehavior.floating,
-                     margin: const EdgeInsets.all(16),
-                   ),
-                 );
-               }
+          if (context.mounted) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(
+                content: const Text('Bookmark removed'),
+                duration: const Duration(seconds: 2),
+                behavior: SnackBarBehavior.floating,
+                margin: const EdgeInsets.all(16),
+              ),
+            );
+          }
         }
         break;
     }
-    
+
     onBookmarkChanged?.call();
   }
 
-  void _showNoteDialog(BuildContext context, SyncService syncService, User user) {
+  void _showNoteDialog(
+    BuildContext context,
+    SyncService syncService,
+    User user,
+  ) {
     final controller = TextEditingController();
-    
+
     showDialog(
       context: context,
       builder: (context) => AlertDialog(
@@ -276,10 +288,7 @@ class VerseActionsNotes extends StatelessWidget {
               const SizedBox(height: 16),
               Row(
                 children: [
-                  Checkbox(
-                    value: true,
-                    onChanged: (value) {},
-                  ),
+                  Checkbox(value: true, onChanged: (value) {}),
                   const Text('Bookmark this verse'),
                 ],
               ),
@@ -307,19 +316,19 @@ class VerseActionsNotes extends StatelessWidget {
                 isLocalOnly: true,
                 isBookmark: true,
               );
-              
+
               await syncService.addNote(note);
-                     if (context.mounted) {
-                       Navigator.pop(context);
-                       ScaffoldMessenger.of(context).showSnackBar(
-                         SnackBar(
-                           content: const Text('Note and bookmark saved'),
-                           duration: const Duration(seconds: 2),
-                           behavior: SnackBarBehavior.floating,
-                           margin: const EdgeInsets.all(16),
-                         ),
-                       );
-                     }
+              if (context.mounted) {
+                Navigator.pop(context);
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(
+                    content: const Text('Note and bookmark saved'),
+                    duration: const Duration(seconds: 2),
+                    behavior: SnackBarBehavior.floating,
+                    margin: const EdgeInsets.all(16),
+                  ),
+                );
+              }
             },
             child: const Text('Save'),
           ),

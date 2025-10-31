@@ -13,25 +13,19 @@ class BibleBook {
       chapters: chaptersJson.map((c) => BibleChapter.fromJson(c)).toList(),
     );
   }
-  List<Map<String, String>> getAllVerses() {
-    List<Map<String, String>> verses = [];
+  List<Verse> getAllVerses() {
+    List<Verse> verses = [];
     for (var chapter in chapters) {
-      for (int i = 0; i < chapter.verses.length; i++) {
-        verses.add({
-          'reference': "$title ${chapter.chapter}:${i + 1}",
-          'text': chapter.verses[i],
-        });
-      }
+      verses.addAll(chapter.verses);
     }
     return verses;
   }
 }
 
-
 class BibleChapter {
   final String chapter;
   final String title;
-  final List<String> verses;
+  final List<Verse> verses;
 
   BibleChapter({
     required this.chapter,
@@ -44,7 +38,17 @@ class BibleChapter {
     return BibleChapter(
       chapter: json['chapter'] ?? '',
       title: json['title'] ?? '',
-      verses: versesJson.map((v) => v.toString()).toList(),
+      verses: versesJson.map((v) => Verse.fromJson(v)).toList(),
     );
+  }
+}
+
+class Verse {
+  final String text;
+  final String verse;
+
+  Verse({required this.text, required this.verse});
+  factory Verse.fromJson(Map<String, dynamic> json) {
+    return Verse(verse: json['verse'] ?? '', text: json['text'] ?? '');
   }
 }

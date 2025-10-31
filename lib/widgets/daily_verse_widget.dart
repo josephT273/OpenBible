@@ -42,14 +42,10 @@ class _DailyVerseWidgetState extends State<DailyVerseWidget>
       duration: const Duration(seconds: 2),
       vsync: this,
     );
-    
-    _pulseAnimation = Tween<double>(
-      begin: 1.0,
-      end: 1.05,
-    ).animate(CurvedAnimation(
-      parent: _pulseController,
-      curve: Curves.easeInOut,
-    ));
+
+    _pulseAnimation = Tween<double>(begin: 1.0, end: 1.05).animate(
+      CurvedAnimation(parent: _pulseController, curve: Curves.easeInOut),
+    );
 
     _pulseController.repeat(reverse: true);
   }
@@ -85,7 +81,7 @@ class _DailyVerseWidgetState extends State<DailyVerseWidget>
   @override
   Widget build(BuildContext context) {
     final fontSettings = Provider.of<FontSettingsProvider>(context);
-    
+
     return AnimatedBuilder(
       animation: _pulseAnimation,
       builder: (context, child) {
@@ -111,7 +107,7 @@ class _DailyVerseWidgetState extends State<DailyVerseWidget>
               ),
               child: Padding(
                 padding: const EdgeInsets.all(20),
-                child: widget.isCompact 
+                child: widget.isCompact
                     ? _buildCompactLayout(fontSettings)
                     : _buildFullLayout(fontSettings),
               ),
@@ -148,7 +144,9 @@ class _DailyVerseWidgetState extends State<DailyVerseWidget>
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                 decoration: BoxDecoration(
-                  color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.1),
+                  color: Theme.of(
+                    context,
+                  ).colorScheme.primary.withValues(alpha: 0.1),
                   borderRadius: BorderRadius.circular(12),
                 ),
                 child: Text(
@@ -193,13 +191,15 @@ class _DailyVerseWidgetState extends State<DailyVerseWidget>
             if (widget.showActions) ...[
               Builder(
                 builder: (context) {
-                  final parsedRef = DailyVerse.parseVerseReference(todayVerse["verse"]!);
+                  final parsedRef = DailyVerse.parseVerseReference(
+                    todayVerse["verse"]!,
+                  );
                   return VerseActionsNotes(
                     verseText: todayVerse["text"]!,
                     verseReference: todayVerse["verse"]!,
                     book: parsedRef['book'] as String,
                     chapter: parsedRef['chapter'] as int,
-                    verse: parsedRef['verse'] as int,
+                    verse: parsedRef['verse'],
                     onBookmarkChanged: widget.onRefresh,
                   );
                 },
@@ -235,9 +235,14 @@ class _DailyVerseWidgetState extends State<DailyVerseWidget>
             const Spacer(),
             if (widget.showTimer)
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 6,
+                ),
                 decoration: BoxDecoration(
-                  color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.1),
+                  color: Theme.of(
+                    context,
+                  ).colorScheme.primary.withValues(alpha: 0.1),
                   borderRadius: BorderRadius.circular(16),
                 ),
                 child: Column(
@@ -281,7 +286,9 @@ class _DailyVerseWidgetState extends State<DailyVerseWidget>
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
               decoration: BoxDecoration(
-                color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.1),
+                color: Theme.of(
+                  context,
+                ).colorScheme.primary.withValues(alpha: 0.1),
                 borderRadius: BorderRadius.circular(20),
               ),
               child: Text(
@@ -298,13 +305,15 @@ class _DailyVerseWidgetState extends State<DailyVerseWidget>
             if (widget.showActions) ...[
               Builder(
                 builder: (context) {
-                  final parsedRef = DailyVerse.parseVerseReference(todayVerse["verse"]!);
+                  final parsedRef = DailyVerse.parseVerseReference(
+                    todayVerse["verse"]!,
+                  );
                   return VerseActionsNotes(
                     verseText: todayVerse["text"]!,
                     verseReference: todayVerse["verse"]!,
                     book: parsedRef['book'] as String,
                     chapter: parsedRef['chapter'] as int,
-                    verse: parsedRef['verse'] as int,
+                    verse: parsedRef['verse'],
                     onBookmarkChanged: widget.onRefresh,
                   );
                 },
@@ -318,7 +327,9 @@ class _DailyVerseWidgetState extends State<DailyVerseWidget>
             width: double.infinity,
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
-              color: Theme.of(context).colorScheme.surface.withValues(alpha: 0.3),
+              color: Theme.of(
+                context,
+              ).colorScheme.surface.withValues(alpha: 0.3),
               borderRadius: BorderRadius.circular(12),
             ),
             child: Row(
@@ -366,7 +377,8 @@ class DailyVerseWidgetSettings extends StatefulWidget {
   });
 
   @override
-  State<DailyVerseWidgetSettings> createState() => _DailyVerseWidgetSettingsState();
+  State<DailyVerseWidgetSettings> createState() =>
+      _DailyVerseWidgetSettingsState();
 }
 
 class _DailyVerseWidgetSettingsState extends State<DailyVerseWidgetSettings> {

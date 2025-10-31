@@ -80,9 +80,9 @@ Future<List<Map<String, String>>> searchBible(String query) async {
     for (final chapter in book.chapters) {
       for (int i = 0; i < chapter.verses.length; i++) {
         final verseText = chapter.verses[i];
-        if (verseText.toLowerCase().contains(query.toLowerCase())) {
+        if (verseText.text.contains(query.toLowerCase())) {
           results.add({
-            "text": verseText,
+            "text": verseText.text,
             "reference": "${book.title} ${chapter.chapter}:${i + 1}",
           });
         }

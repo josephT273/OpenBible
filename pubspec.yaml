@@ -30,6 +30,7 @@ flutter:
   uses-material-design: true
   assets:
     - assets/bible/AM/
+    - assets/bible/AM_MOD/
     - assets/images/
     - assets/verse/
     - .env

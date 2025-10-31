@@ -120,21 +120,20 @@ class _BibleScreenState extends State<BibleScreen> {
               itemCount: chapter.verses.length,
               itemBuilder: (context, index) {
                 final verseText = chapter.verses[index];
-                final verseNumber = index + 1;
                 final verseReference =
-                    "${book.title} ${selectedChapter + 1}:$verseNumber";
+                    "${book.title} ${selectedChapter + 1}:${verseText.verse}";
 
                 return GestureDetector(
                   onLongPress: () => _showVerseOptions(
                     context,
-                    verseText,
+                    verseText.text,
                     verseReference,
                     book.title,
                     selectedChapter + 1,
-                    verseNumber,
+                    verseText.verse,
                   ),
                   child: ListTile(
-                    title: Text("$verseNumber $verseText"),
+                    title: Text("${verseText.verse} ${verseText.text}"),
                     onTap: () {
                       // Optional: Add tap functionality if needed
                     },
@@ -207,7 +206,7 @@ class _BibleScreenState extends State<BibleScreen> {
     String verseReference,
     String book,
     int chapter,
-    int verse,
+    String verse,
   ) {
     showModalBottomSheet(
       context: context,

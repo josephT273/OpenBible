@@ -6,7 +6,7 @@ class Note {
   String? verseReference; // Full verse reference like "John 3:16"
   String? book; // Book name
   int? chapter; // Chapter number
-  int? verseNumber; // Verse number
+  String? verseNumber; // Verse number
   String? userId; // UUID from Supabase
   DateTime date;
   DateTime lastModified;
@@ -52,15 +52,21 @@ class Note {
     verse: json['verse']?.toString(),
     verseReference: json['verse_reference']?.toString(),
     book: json['book']?.toString(),
-    chapter: json['chapter'] != null ? int.tryParse(json['chapter'].toString()) : null,
-    verseNumber: json['verse_number'] != null ? int.tryParse(json['verse_number'].toString()) : null,
+    chapter: json['chapter'] != null
+        ? int.tryParse(json['chapter'].toString())
+        : null,
+    verseNumber: json['verse_number']?.toString(),
     userId: json['user_id']?.toString(),
     date: DateTime.tryParse(json['date']?.toString() ?? '') ?? DateTime.now(),
-    lastModified: json['last_modified'] != null 
+    lastModified: json['last_modified'] != null
         ? DateTime.tryParse(json['last_modified'].toString()) ?? DateTime.now()
         : DateTime.now(),
-    isLocalOnly: json['is_local_only'] == true || json['is_local_only']?.toString() == 'true',
-    isBookmark: json['is_bookmark'] == true || json['is_bookmark']?.toString() == 'true',
+    isLocalOnly:
+        json['is_local_only'] == true ||
+        json['is_local_only']?.toString() == 'true',
+    isBookmark:
+        json['is_bookmark'] == true ||
+        json['is_bookmark']?.toString() == 'true',
   );
 
   Note copyWith({
@@ -71,7 +77,7 @@ class Note {
     String? verseReference,
     String? book,
     int? chapter,
-    int? verseNumber,
+    String? verseNumber,
     String? userId,
     DateTime? date,
     DateTime? lastModified,
