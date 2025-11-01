@@ -1,4 +1,7 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
+import 'package:fluttertoast/fluttertoast.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -57,14 +60,14 @@ class _AuthScreenState extends State<AuthScreen> {
             Navigator.pushReplacementNamed(context, '/'); // Go to home
           }
         } else {
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text("Authentication failed")),
-          );
+          Platform.isAndroid && Platform.isIOS
+              ? Fluttertoast.showToast(msg: "Authentication failed")
+              : null;
         }
       } catch (e) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text("Error: $e")));
+        Platform.isAndroid && Platform.isIOS
+            ? Fluttertoast.showToast(msg: "Error loading system")
+            : null;
       }
     }
   }

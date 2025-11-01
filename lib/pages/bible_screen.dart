@@ -1,6 +1,9 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
+import 'package:fluttertoast/fluttertoast.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 import 'package:openbible/pages/bookmarks_screen.dart';
@@ -284,14 +287,9 @@ class _BibleScreenState extends State<BibleScreen> {
     final text = '$verseText\n\n$verseReference';
     Clipboard.setData(ClipboardData(text: text));
 
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: const Text('Verse copied to clipboard'),
-        duration: const Duration(seconds: 2),
-        behavior: SnackBarBehavior.floating,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-      ),
-    );
+    Platform.isAndroid && Platform.isIOS
+        ? Fluttertoast.showToast(msg: "Verse copied to clipboard")
+        : null;
     Navigator.pop(context);
   }
 

@@ -1,5 +1,8 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:fluttertoast/fluttertoast.dart';
 import 'package:openbible/models/notes.dart';
 import 'package:openbible/services/sync_service.dart';
 import 'package:provider/provider.dart';
@@ -135,15 +138,9 @@ class VerseActionsNotes extends StatelessWidget {
   void _copyVerse(BuildContext context) {
     final text = '$verseText\n\n$verseReference';
     Clipboard.setData(ClipboardData(text: text));
-
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: const Text('Verse copied to clipboard'),
-        duration: const Duration(seconds: 2),
-        behavior: SnackBarBehavior.floating,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-      ),
-    );
+    Platform.isAndroid && Platform.isIOS
+        ? Fluttertoast.showToast(msg: 'Verse copied to clipboard')
+        : null;
   }
 
   void _shareVerse(BuildContext context) {
@@ -159,13 +156,9 @@ class VerseActionsNotes extends StatelessWidget {
     List<Note> notes,
   ) async {
     if (user == null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: const Text('Please sign in to bookmark verses'),
-          duration: const Duration(seconds: 2),
-          behavior: SnackBarBehavior.floating,
-        ),
-      );
+      Platform.isAndroid && Platform.isIOS
+          ? Fluttertoast.showToast(msg: 'Please sign in to bookmark verses')
+          : null;
       return;
     }
 
@@ -175,14 +168,9 @@ class VerseActionsNotes extends StatelessWidget {
       if (bookmarkNote != null) {
         await syncService.deleteNote(bookmarkNote.id);
         if (context.mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: const Text('Bookmark removed'),
-              duration: const Duration(seconds: 2),
-              behavior: SnackBarBehavior.floating,
-              margin: const EdgeInsets.all(16),
-            ),
-          );
+          Platform.isAndroid && Platform.isIOS
+              ? Fluttertoast.showToast(msg: 'Bookmark removed')
+              : null;
         }
       }
     } else {
@@ -205,14 +193,9 @@ class VerseActionsNotes extends StatelessWidget {
       await syncService.addNote(bookmarkNote);
 
       if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: const Text('Verse bookmarked'),
-            duration: const Duration(seconds: 2),
-            behavior: SnackBarBehavior.floating,
-            margin: const EdgeInsets.all(16),
-          ),
-        );
+        Platform.isAndroid && Platform.isIOS
+            ? Fluttertoast.showToast(msg: 'Verse bookmarked')
+            : null;
       }
     }
 
@@ -227,13 +210,9 @@ class VerseActionsNotes extends StatelessWidget {
     List<Note> notes,
   ) async {
     if (user == null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: const Text('Please sign in to use this feature'),
-          duration: const Duration(seconds: 2),
-          behavior: SnackBarBehavior.floating,
-        ),
-      );
+      Platform.isAndroid && Platform.isIOS
+          ? Fluttertoast.showToast(msg: 'Please sign in to use this feature')
+          : null;
       return;
     }
 
@@ -246,14 +225,9 @@ class VerseActionsNotes extends StatelessWidget {
         if (bookmarkNote != null) {
           await syncService.deleteNote(bookmarkNote.id);
           if (context.mounted) {
-            ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(
-                content: const Text('Bookmark removed'),
-                duration: const Duration(seconds: 2),
-                behavior: SnackBarBehavior.floating,
-                margin: const EdgeInsets.all(16),
-              ),
-            );
+            Platform.isAndroid && Platform.isIOS
+                ? Fluttertoast.showToast(msg: 'Bookmark removed')
+                : null;
           }
         }
         break;
@@ -320,14 +294,9 @@ class VerseActionsNotes extends StatelessWidget {
               await syncService.addNote(note);
               if (context.mounted) {
                 Navigator.pop(context);
-                ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(
-                    content: const Text('Note and bookmark saved'),
-                    duration: const Duration(seconds: 2),
-                    behavior: SnackBarBehavior.floating,
-                    margin: const EdgeInsets.all(16),
-                  ),
-                );
+                Platform.isAndroid && Platform.isIOS
+                    ? Fluttertoast.showToast(msg: 'Note and bookmark saved')
+                    : null;
               }
             },
             child: const Text('Save'),

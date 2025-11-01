@@ -1,4 +1,7 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
+import 'package:fluttertoast/fluttertoast.dart';
 import 'package:openbible/models/notes.dart';
 import 'package:openbible/services/sync_service.dart';
 import 'package:openbible/theme/font_settings_provider.dart';
@@ -89,13 +92,9 @@ class _BookmarksScreenState extends State<BookmarksScreen> {
     await _syncService.deleteNote(bookmark.id);
     if (mounted) {
       _loadBookmarks();
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Bookmark removed'),
-          duration: Duration(seconds: 2),
-          behavior: SnackBarBehavior.floating,
-        ),
-      );
+      Platform.isAndroid && Platform.isIOS
+          ? Fluttertoast.showToast(msg: "Bookmark removed")
+          : null;
     }
   }
 

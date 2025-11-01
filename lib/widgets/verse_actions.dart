@@ -1,5 +1,8 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:fluttertoast/fluttertoast.dart';
 import 'package:openbible/models/verse_bookmark.dart';
 import 'package:openbible/providers/verse_bookmark_provider.dart';
 import 'package:provider/provider.dart';
@@ -28,7 +31,9 @@ class VerseActions extends StatelessWidget {
     return Consumer<VerseBookmarkProvider>(
       builder: (context, bookmarkProvider, child) {
         final isBookmarked = bookmarkProvider.isBookmarked(verseReference);
-        final bookmark = bookmarkProvider.getBookmarkByReference(verseReference);
+        final bookmark = bookmarkProvider.getBookmarkByReference(
+          verseReference,
+        );
 
         return Row(
           mainAxisSize: MainAxisSize.min,
@@ -42,7 +47,7 @@ class VerseActions extends StatelessWidget {
                 foregroundColor: Theme.of(context).colorScheme.primary,
               ),
             ),
-            
+
             // Share button
             IconButton(
               onPressed: () => _shareVerse(context),
@@ -52,26 +57,30 @@ class VerseActions extends StatelessWidget {
                 foregroundColor: Theme.of(context).colorScheme.primary,
               ),
             ),
-            
+
             // Bookmark button
             IconButton(
-              onPressed: () => _toggleBookmark(context, bookmarkProvider, bookmark),
+              onPressed: () =>
+                  _toggleBookmark(context, bookmarkProvider, bookmark),
               icon: Icon(
-                isBookmarked 
-                    ? (bookmark?.isFavorite == true ? Icons.bookmark : Icons.bookmark_border)
+                isBookmarked
+                    ? (bookmark?.isFavorite == true
+                          ? Icons.bookmark
+                          : Icons.bookmark_border)
                     : Icons.bookmark_add_outlined,
               ),
               tooltip: isBookmarked ? 'Remove bookmark' : 'Bookmark verse',
               style: IconButton.styleFrom(
-                foregroundColor: isBookmarked 
+                foregroundColor: isBookmarked
                     ? Theme.of(context).colorScheme.primary
                     : Theme.of(context).colorScheme.onSurfaceVariant,
               ),
             ),
-            
+
             // More options button
             PopupMenuButton<String>(
-              onSelected: (value) => _handleMenuAction(context, value, bookmarkProvider, bookmark),
+              onSelected: (value) =>
+                  _handleMenuAction(context, value, bookmarkProvider, bookmark),
               itemBuilder: (context) => [
                 PopupMenuItem(
                   value: 'add_note',
@@ -89,9 +98,17 @@ class VerseActions extends StatelessWidget {
                   enabled: isBookmarked,
                   child: Row(
                     children: [
-                      Icon(bookmark?.isFavorite == true ? Icons.favorite : Icons.favorite_border),
+                      Icon(
+                        bookmark?.isFavorite == true
+                            ? Icons.favorite
+                            : Icons.favorite_border,
+                      ),
                       const SizedBox(width: 8),
-                      Text(bookmark?.isFavorite == true ? 'Remove from Favorites' : 'Add to Favorites'),
+                      Text(
+                        bookmark?.isFavorite == true
+                            ? 'Remove from Favorites'
+                            : 'Add to Favorites',
+                      ),
                     ],
                   ),
                 ),
@@ -102,7 +119,10 @@ class VerseActions extends StatelessWidget {
                       children: [
                         Icon(Icons.delete, color: Colors.red),
                         SizedBox(width: 8),
-                        Text('Remove Bookmark', style: TextStyle(color: Colors.red)),
+                        Text(
+                          'Remove Bookmark',
+                          style: TextStyle(color: Colors.red),
+                        ),
                       ],
                     ),
                   ),
@@ -121,17 +141,10 @@ class VerseActions extends StatelessWidget {
   void _copyVerse(BuildContext context) {
     final text = '$verseText\n\n$verseReference';
     Clipboard.setData(ClipboardData(text: text));
-    
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: const Text('Verse copied to clipboard'),
-        duration: const Duration(seconds: 2),
-        behavior: SnackBarBehavior.floating,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(8),
-        ),
-      ),
-    );
+
+    Platform.isAndroid && Platform.isIOS
+        ? Fluttertoast.showToast(msg: 'Verse copied to clipboard')
+        : null;
   }
 
   void _shareVerse(BuildContext context) {
@@ -147,16 +160,9 @@ class VerseActions extends StatelessWidget {
     if (existingBookmark != null) {
       await bookmarkProvider.removeBookmark(existingBookmark);
       if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: const Text('Bookmark removed'),
-            duration: const Duration(seconds: 2),
-            behavior: SnackBarBehavior.floating,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(8),
-            ),
-          ),
-        );
+        Platform.isAndroid && Platform.isIOS
+            ? Fluttertoast.showToast(msg: 'Bookmark removed')
+            : null;
       }
     } else {
       final newBookmark = VerseBookmark(
@@ -167,22 +173,15 @@ class VerseActions extends StatelessWidget {
         verse: verse,
         dateAdded: DateTime.now(),
       );
-      
+
       await bookmarkProvider.addBookmark(newBookmark);
       if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: const Text('Verse bookmarked'),
-            duration: const Duration(seconds: 2),
-            behavior: SnackBarBehavior.floating,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(8),
-            ),
-          ),
-        );
+        Platform.isAndroid && Platform.isIOS
+            ? Fluttertoast.showToast(msg: 'Verse bookmarked')
+            : null;
       }
     }
-    
+
     onBookmarkChanged?.call();
   }
 
@@ -202,20 +201,13 @@ class VerseActions extends StatelessWidget {
         if (bookmark != null) {
           await bookmarkProvider.toggleFavorite(bookmark);
           if (context.mounted) {
-            ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(
-                content: Text(
-                  bookmark.isFavorite 
-                      ? 'Removed from favorites' 
-                      : 'Added to favorites',
-                ),
-                duration: const Duration(seconds: 2),
-                behavior: SnackBarBehavior.floating,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(8),
-                ),
-              ),
-            );
+            Platform.isAndroid && Platform.isIOS
+                ? Fluttertoast.showToast(
+                    msg: bookmark.isFavorite
+                        ? 'Removed from favorites'
+                        : 'Added to favorites',
+                  )
+                : null;
           }
         }
         break;
@@ -223,21 +215,14 @@ class VerseActions extends StatelessWidget {
         if (bookmark != null) {
           await bookmarkProvider.removeBookmark(bookmark);
           if (context.mounted) {
-            ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(
-                content: const Text('Bookmark removed'),
-                duration: const Duration(seconds: 2),
-                behavior: SnackBarBehavior.floating,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(8),
-                ),
-              ),
-            );
+            Platform.isAndroid && Platform.isIOS
+                ? Fluttertoast.showToast(msg: 'Bookmark removed')
+                : null;
           }
         }
         break;
     }
-    
+
     onBookmarkChanged?.call();
   }
 
@@ -247,7 +232,7 @@ class VerseActions extends StatelessWidget {
     VerseBookmark bookmark,
   ) {
     final controller = TextEditingController(text: bookmark.note ?? '');
-    
+
     showDialog(
       context: context,
       builder: (context) => AlertDialog(
@@ -267,20 +252,15 @@ class VerseActions extends StatelessWidget {
           ),
           FilledButton(
             onPressed: () async {
-              final updatedBookmark = bookmark.copyWith(note: controller.text.trim());
+              final updatedBookmark = bookmark.copyWith(
+                note: controller.text.trim(),
+              );
               await bookmarkProvider.updateBookmark(updatedBookmark);
               if (context.mounted) {
                 Navigator.pop(context);
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(
-                    content: Text('Note saved'),
-                    duration: Duration(seconds: 2),
-                    behavior: SnackBarBehavior.floating,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.all(Radius.circular(8)),
-                    ),
-                  ),
-                );
+                Platform.isAndroid && Platform.isIOS
+                    ? Fluttertoast.showToast(msg: 'Note saved')
+                    : null;
               }
             },
             child: const Text('Save'),
