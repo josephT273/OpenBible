@@ -110,7 +110,7 @@ class _ChooseBookScreenState extends State<ChooseBookScreen> {
                 isOT = !isOT;
               });
             },
-            child: Text(isOT ? "New" : "Old"),
+            child: Text(isOT ? "አድስ ክዳን" : "ብሉይ ክዳን"),
           ),
         ],
       ),

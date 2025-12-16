@@ -57,6 +57,7 @@ class _BibleScreenState extends State<BibleScreen> {
     bibleFuture = loadBibleBook(currentFile);
     loadBibleState();
 
+
     _scrollController.addListener(() {
       if (_scrollController.position.userScrollDirection ==
           ScrollDirection.reverse) {
@@ -89,6 +90,7 @@ class _BibleScreenState extends State<BibleScreen> {
           );
         }
 
+
         final book = snapshot.data!;
         final chapter = book.chapters[selectedChapter];
 
@@ -120,7 +122,7 @@ class _BibleScreenState extends State<BibleScreen> {
             ),
             body: ListView.builder(
               controller: _scrollController,
-              itemCount: chapter.verses.length,
+              itemCount: int.parse(chapter.chapter),
               itemBuilder: (context, index) {
                 final verseText = chapter.verses[index];
                 final verseReference =
