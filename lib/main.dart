@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
-import 'package:hive_flutter/hive_flutter.dart';
 import 'package:openbible/home_page.dart';
 import 'package:openbible/pages/auth_screen.dart';
 import 'package:openbible/pages/choose_book_screen.dart';
@@ -8,19 +7,18 @@ import 'package:openbible/pages/splash_screen.dart';
 import 'package:openbible/services/sync_service.dart';
 import 'package:openbible/theme/open_bible_theme.dart';
 import 'package:openbible/theme/font_settings_provider.dart';
-import 'package:openbible/providers/verse_bookmark_provider.dart';
 import 'package:provider/provider.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:openbible/database/note_database.dart';
+import 'package:openbible/providers/verse_bookmark_provider.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   
-  // Initialize Hive
-  await Hive.initFlutter();
-  await Hive.openBox("NoteBox");
-  await Hive.openBox('settings');
-  await Hive.openBox('userBox');
 
+  // Initialize the NoteDatabase singleton
+  await NoteDatabase().init();
+  
   // Load environment variables
   await dotenv.load(fileName: ".env");
 
@@ -44,7 +42,7 @@ void main() async {
       providers: [
         ChangeNotifierProvider(create: (_) => ThemeProvider()),
         ChangeNotifierProvider(create: (_) => FontSettingsProvider()),
-        ChangeNotifierProvider(create: (_) => VerseBookmarkProvider()),
+        ChangeNotifierProvider(create: (_) => VerseBookmarkProvider()..initialize()),
         ChangeNotifierProvider(create: (_) => SyncService()),
       ],
       child: MainPage(),

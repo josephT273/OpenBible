@@ -1,5 +1,8 @@
-class VerseBookmark {
-  int? id; // Local ID for Hive storage
+import 'package:drift/drift.dart';
+
+class VerseBookmark implements Insertable<VerseBookmark> {
+  int? id; // Local DB ID
+  int? remoteId; // Supabase ID
   String verseText;
   String verseReference;
   String book;
@@ -11,6 +14,7 @@ class VerseBookmark {
 
   VerseBookmark({
     this.id,
+    this.remoteId,
     required this.verseText,
     required this.verseReference,
     required this.book,
@@ -22,31 +26,33 @@ class VerseBookmark {
   });
 
   Map<String, dynamic> toJson() => {
-    'id': id,
-    'verseText': verseText,
-    'verseReference': verseReference,
-    'book': book,
-    'chapter': chapter,
-    'verse': verse,
-    'dateAdded': dateAdded.toIso8601String(),
-    'note': note,
-    'isFavorite': isFavorite,
-  };
+        'id': remoteId, // Send remoteId to Supabase
+        'verseText': verseText,
+        'verseReference': verseReference,
+        'book': book,
+        'chapter': chapter,
+        'verse': verse,
+        'dateAdded': dateAdded.toIso8601String(),
+        'note': note,
+        'isFavorite': isFavorite,
+      };
 
   factory VerseBookmark.fromJson(Map<String, dynamic> json) => VerseBookmark(
-    id: json['id'],
-    verseText: json['verseText'],
-    verseReference: json['verseReference'],
-    book: json['book'],
-    chapter: json['chapter'],
-    verse: json['verse'],
-    dateAdded: DateTime.parse(json['dateAdded']),
-    note: json['note'],
-    isFavorite: json['isFavorite'] ?? false,
-  );
+        id: json['localId'], // local id is not part of remote json
+        remoteId: json['id'],
+        verseText: json['verseText'],
+        verseReference: json['verseReference'],
+        book: json['book'],
+        chapter: json['chapter'],
+        verse: json['verse'],
+        dateAdded: DateTime.parse(json['dateAdded']),
+        note: json['note'],
+        isFavorite: json['isFavorite'] ?? false,
+      );
 
   VerseBookmark copyWith({
     int? id,
+    int? remoteId,
     String? verseText,
     String? verseReference,
     String? book,
@@ -58,6 +64,7 @@ class VerseBookmark {
   }) {
     return VerseBookmark(
       id: id ?? this.id,
+      remoteId: remoteId ?? this.remoteId,
       verseText: verseText ?? this.verseText,
       verseReference: verseReference ?? this.verseReference,
       book: book ?? this.book,
@@ -79,4 +86,26 @@ class VerseBookmark {
 
   @override
   int get hashCode => verseReference.hashCode ^ verseText.hashCode;
+  
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (!nullToAbsent || id != null) {
+      map['id'] = Variable(id);
+    }
+    if (!nullToAbsent || remoteId != null) {
+      map['remote_id'] = Variable(remoteId);
+    }
+    map['verse_text'] = Variable(verseText);
+    map['verse_reference'] = Variable(verseReference);
+    map['book'] = Variable(book);
+    map['chapter'] = Variable(chapter);
+    map['verse'] = Variable(verse);
+    map['date_added'] = Variable(dateAdded);
+    if (!nullToAbsent || note != null) {
+      map['note'] = Variable(note);
+    }
+    map['is_favorite'] = Variable(isFavorite);
+    return map;
+  }
 }

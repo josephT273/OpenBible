@@ -50,9 +50,9 @@ class _NotesScreenState extends State<NotesScreen> {
     }
   }
 
-  Future<void> deleteNote(int? id) async {
+  Future<void> deleteNote(Note note) async {
     if (user == null) return;
-    await _syncService.deleteNote(id);
+    await _syncService.deleteNote(note);
     if (mounted) {
       _loadNotes();
     }
@@ -65,21 +65,20 @@ class _NotesScreenState extends State<NotesScreen> {
     final content = result["content"] ?? "";
     final verse = result["verse"] ?? "";
     final id = result["id"] as int?;
+    final localId = result["localId"] as int?;
+
+    final existingNote = _notes.firstWhere((n) => n.localId == localId, orElse: () => _notes.firstWhere((n) => n.id == id));
 
     if (title.isEmpty && content.isEmpty) {
-      await deleteNote(id);
+      await deleteNote(existingNote);
       return;
     }
 
-    final note = Note(
-      id: id,
+    final note = existingNote.copyWith(
       title: title,
       content: content,
       verse: verse,
-      userId: user!.id,
-      date: DateTime.now(),
       lastModified: DateTime.now(),
-      isLocalOnly: id == null,
     );
 
     await _syncService.updateNote(note);
@@ -238,7 +237,7 @@ class _NotesScreenState extends State<NotesScreen> {
                                     icon: const Icon(Icons.delete),
                                     color: Colors.red,
                                     onPressed: () async {
-                                      await deleteNote(note.id);
+                                      await deleteNote(note);
                                     },
                                   ),
                                   onTap: () async {

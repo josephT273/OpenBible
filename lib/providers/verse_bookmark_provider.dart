@@ -1,60 +1,51 @@
 import 'package:flutter/material.dart';
-import 'package:hive_flutter/hive_flutter.dart';
-import 'package:openbible/models/verse_bookmark.dart';
+import 'package:openbible/models/verse_bookmark.dart' as bookmark_model;
+import 'package:openbible/database/app_database.dart' as drift_db;
 
 class VerseBookmarkProvider extends ChangeNotifier {
-  late Box<VerseBookmark> _bookmarksBox;
-  List<VerseBookmark> _bookmarks = [];
+  late drift_db.AppDatabase _db;
+  List<bookmark_model.VerseBookmark> _bookmarks = [];
   bool _isInitialized = false;
 
-  List<VerseBookmark> get bookmarks => List.unmodifiable(_bookmarks);
+  VerseBookmarkProvider() {
+    _db = drift_db.AppDatabase();
+  }
+
+  List<bookmark_model.VerseBookmark> get bookmarks => List.unmodifiable(_bookmarks);
   bool get isInitialized => _isInitialized;
 
   Future<void> initialize() async {
     if (_isInitialized) return;
-    
-    _bookmarksBox = await Hive.openBox<VerseBookmark>('verseBookmarks');
-    _loadBookmarks();
+    await _loadBookmarks();
     _isInitialized = true;
     notifyListeners();
   }
 
-  void _loadBookmarks() {
-    _bookmarks = _bookmarksBox.values.toList();
+  Future<void> _loadBookmarks() async {
+    _bookmarks = await _db.getAllBookmarks();
     _bookmarks.sort((a, b) => b.dateAdded.compareTo(a.dateAdded));
+    notifyListeners();
   }
 
-  Future<void> addBookmark(VerseBookmark bookmark) async {
+  Future<void> addBookmark(bookmark_model.VerseBookmark bookmark) async {
     if (_bookmarks.any((b) => b.verseReference == bookmark.verseReference)) {
       return; // Already bookmarked
     }
-
-    final id = await _bookmarksBox.add(bookmark);
-    final newBookmark = bookmark.copyWith(id: id);
-    _bookmarks.insert(0, newBookmark);
-    notifyListeners();
+    await _db.addBookmark(bookmark);
+    await _loadBookmarks();
   }
 
-  Future<void> removeBookmark(VerseBookmark bookmark) async {
-    if (bookmark.id != null) {
-      await _bookmarksBox.delete(bookmark.id);
-    }
-    _bookmarks.removeWhere((b) => b.verseReference == bookmark.verseReference);
-    notifyListeners();
+  Future<void> removeBookmark(bookmark_model.VerseBookmark bookmark) async {
+    await _db.deleteBookmark(bookmark);
+    await _loadBookmarks();
   }
 
-  Future<void> updateBookmark(VerseBookmark bookmark) async {
-    if (bookmark.id != null) {
-      await _bookmarksBox.put(bookmark.id, bookmark);
-      final index = _bookmarks.indexWhere((b) => b.id == bookmark.id);
-      if (index != -1) {
-        _bookmarks[index] = bookmark;
-        notifyListeners();
-      }
-    }
+  Future<void> updateBookmark(bookmark_model.VerseBookmark bookmark) async {
+    await _db.updateBookmark(bookmark);
+    await _loadBookmarks();
   }
 
-  Future<void> toggleFavorite(VerseBookmark bookmark) async {
+  Future<void> toggleFavorite(bookmark_model.VerseBookmark bookmark) async {
     final updatedBookmark = bookmark.copyWith(isFavorite: !bookmark.isFavorite);
     await updateBookmark(updatedBookmark);
   }
@@ -63,7 +54,7 @@ class VerseBookmarkProvider extends ChangeNotifier {
     return _bookmarks.any((b) => b.verseReference == verseReference);
   }
 
-  VerseBookmark? getBookmarkByReference(String verseReference) {
+  bookmark_model.VerseBookmark? getBookmarkByReference(String verseReference) {
     try {
       return _bookmarks.firstWhere((b) => b.verseReference == verseReference);
     } catch (e) {
@@ -71,31 +62,24 @@ class VerseBookmarkProvider extends ChangeNotifier {
     }
   }
 
-  List<VerseBookmark> getFavoriteBookmarks() {
+  List<bookmark_model.VerseBookmark> getFavoriteBookmarks() {
     return _bookmarks.where((b) => b.isFavorite).toList();
   }
 
-  List<VerseBookmark> searchBookmarks(String query) {
+  List<bookmark_model.VerseBookmark> searchBookmarks(String query) {
     if (query.isEmpty) return _bookmarks;
-    
+
     final lowercaseQuery = query.toLowerCase();
     return _bookmarks.where((bookmark) {
       return bookmark.verseText.toLowerCase().contains(lowercaseQuery) ||
-             bookmark.verseReference.toLowerCase().contains(lowercaseQuery) ||
-             bookmark.book.toLowerCase().contains(lowercaseQuery) ||
-             (bookmark.note?.toLowerCase().contains(lowercaseQuery) ?? false);
+          bookmark.verseReference.toLowerCase().contains(lowercaseQuery) ||
+          bookmark.book.toLowerCase().contains(lowercaseQuery) ||
+          (bookmark.note?.toLowerCase().contains(lowercaseQuery) ?? false);
     }).toList();
   }
 
   Future<void> clearAllBookmarks() async {
-    await _bookmarksBox.clear();
-    _bookmarks.clear();
-    notifyListeners();
-  }
-
-  @override
-  void dispose() {
-    _bookmarksBox.close();
-    super.dispose();
+    await _db.delete(_db.verseBookmarks).go();
+    await _loadBookmarks();
   }
 }

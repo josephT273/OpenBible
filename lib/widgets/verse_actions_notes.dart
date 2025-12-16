@@ -166,7 +166,7 @@ class VerseActionsNotes extends StatelessWidget {
       // Remove bookmark
       final bookmarkNote = _getBookmarkNote(notes, verseReference);
       if (bookmarkNote != null) {
-        await syncService.deleteNote(bookmarkNote.id);
+        await syncService.deleteNote(bookmarkNote);
         if (context.mounted) {
           Platform.isAndroid && Platform.isIOS
               ? Fluttertoast.showToast(msg: 'Bookmark removed')
@@ -223,7 +223,7 @@ class VerseActionsNotes extends StatelessWidget {
       case 'remove_bookmark':
         final bookmarkNote = _getBookmarkNote(notes, verseReference);
         if (bookmarkNote != null) {
-          await syncService.deleteNote(bookmarkNote.id);
+          await syncService.deleteNote(bookmarkNote);
           if (context.mounted) {
             Platform.isAndroid && Platform.isIOS
                 ? Fluttertoast.showToast(msg: 'Bookmark removed')

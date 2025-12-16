@@ -1,142 +1,62 @@
-import 'package:hive/hive.dart';
-import 'package:openbible/models/notes.dart';
+import 'package:openbible/models/notes.dart' as note_model;
+import 'app_database.dart' as drift_db;
 
 class NoteDatabase {
   static final NoteDatabase _instance = NoteDatabase._internal();
   factory NoteDatabase() => _instance;
   NoteDatabase._internal();
 
-  List<Note> notes = [];
-  Box? _myBox;
-  Box? _deletedBox;
+  late drift_db.AppDatabase _db;
+  List<note_model.Note> notes = [];
   List<int> deletedNoteIds = [];
   bool _isInitialized = false;
 
   Future<void> init() async {
     if (_isInitialized) return;
-    
-    _myBox = await Hive.openBox("notes");
-    _deletedBox = await Hive.openBox("deletedNotes");
+    _db = drift_db.AppDatabase();
+    await loadNotes();
     await _loadDeletedIds();
     _isInitialized = true;
   }
 
   Future<void> _loadDeletedIds() async {
-    final stored = _deletedBox?.get('deleted', defaultValue: []);
-    deletedNoteIds = List<int>.from(stored ?? []);
+    final stored = await _db.getDeletedNotes();
+    deletedNoteIds = stored.map((row) => row.noteId).toList();
   }
 
-  void createInitialData() {
-    notes = [
-      Note(
-        title: "Sample Note",
-        content: "This is a sample note.",
-        date: DateTime.now(),
-        lastModified: DateTime.now(),
-        isLocalOnly: true,
-      ),
-    ];
-    updateNotes(notes);
+  Future<void> loadNotes() async {
+    notes = await _db.getAllNotes();
   }
 
-  void loadNotes() {
-    if (_myBox == null) return;
-    final notesFromDB = _myBox!.values.toList();
-    notes = notesFromDB
-        .map((e) => Note.fromJson(Map<String, dynamic>.from(e)))
-        .toList();
+  Future<void> addNote(note_model.Note note) async {
+    await _db.addNote(note);
+    await loadNotes();
   }
 
-  Future<void> updateNotes(List<Note> newNotes) async {
-    if (_myBox == null) return;
-    notes = newNotes;
-    await _myBox!.clear();
-    for (var note in notes) {
-      await _myBox!.add(note.toJson());
+  Future<void> updateNote(note_model.Note updatedNote) async {
+    await _db.updateNote(updatedNote);
+    await loadNotes();
+  }
+
+  Future<void> deleteNoteById(int? remoteId, int? localId) async {
+    if (remoteId != null) {
+      await _db.addDeletedNote(drift_db.DeletedNote(noteId: remoteId));
+      deletedNoteIds.add(remoteId);
     }
-  }
-
-  void addNote(Note note) {
-    
-    final updatedNote = Note(
-      id: note.id,
-      title: note.title,
-      content: note.content,
-      verse: note.verse,
-      verseReference: note.verseReference,
-      book: note.book,
-      chapter: note.chapter,
-      verseNumber: note.verseNumber,
-      userId: note.userId,
-      date: note.date,
-      lastModified: DateTime.now(),
-      isLocalOnly: note.id == null,
-      isBookmark: note.isBookmark,
-    );
-    
-    
-    notes.add(updatedNote);
-    
-    updateNotes(notes);
-  }
-
-  void deleteNoteAt(int index) {
-    if (index >= 0 && index < notes.length) {
-      final note = notes[index];
-      if (note.id != null) {
-        deletedNoteIds.add(note.id!);
-        _deletedBox?.put('deleted', deletedNoteIds);
-      }
-      notes.removeAt(index);
-      updateNotes(notes);
-    }
-  }
-
-  void deleteNoteById(int? id) {
-    if (id != null) {
-      deletedNoteIds.add(id);
-      _deletedBox?.put('deleted', deletedNoteIds);
-    }
-    notes.removeWhere((n) => n.id == id);
-    updateNotes(notes);
+    final noteToDelete = notes.firstWhere((n) => n.id == remoteId && n.localId == localId);
+    await _db.deleteNote(noteToDelete);
+    await loadNotes();
   }
 
   Future<void> clearDeletedIds() async {
+    await _db.clearDeletedNotes();
     deletedNoteIds.clear();
-    await _deletedBox?.put('deleted', deletedNoteIds);
   }
 
-  void updateNote(Note updatedNote) {
-    final index = notes.indexWhere((note) => note.id == updatedNote.id);
-    if (index != -1) {
-      final noteWithTimestamp = Note(
-        id: updatedNote.id,
-        title: updatedNote.title,
-        content: updatedNote.content,
-        verse: updatedNote.verse,
-        verseReference: updatedNote.verseReference,
-        book: updatedNote.book,
-        chapter: updatedNote.chapter,
-        verseNumber: updatedNote.verseNumber,
-        isBookmark: updatedNote.isBookmark,
-        userId: updatedNote.userId,
-        date: updatedNote.date,
-        lastModified: DateTime.now(),
-        isLocalOnly: updatedNote.id == null,
-      );
-      
-      notes[index] = noteWithTimestamp;
-      updateNotes(notes);
-    }
+  List<note_model.Note> getPendingSyncNotes() {
+    return notes.where((note) => note.isLocalOnly || note.id == null).toList();
   }
 
-  List<Note> getPendingSyncNotes() {
-    return notes.where((note) => note.id == null || note.isLocalOnly).toList();
-  }
-
-  List<Note> getLocalOnlyNotes() {
-    return notes.where((note) => note.id == null).toList();
-  }
-
-  bool get hasData => _myBox?.isNotEmpty ?? false;
+  bool get hasData => notes.isNotEmpty;
 }
+

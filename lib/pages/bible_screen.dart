@@ -28,7 +28,7 @@ class _BibleScreenState extends State<BibleScreen> {
   bool _isVisible = true;
 
   void loadBibleState() async {
-    final bookBox = await Hive.openBox("book");
+    final bookBox = await Hive.openBox("settings");
     final savedFile = bookBox.get("lastBook") as String?;
     final savedChapter = bookBox.get("lastChapter") as int?;
 
@@ -46,7 +46,7 @@ class _BibleScreenState extends State<BibleScreen> {
   }
 
   void saveBibleState(String fileName, int chapter) async {
-    final bookBox = await Hive.openBox("book");
+    final bookBox = await Hive.openBox("settings");
     await bookBox.put("lastBook", fileName);
     await bookBox.put("lastChapter", chapter);
   }
@@ -122,7 +122,7 @@ class _BibleScreenState extends State<BibleScreen> {
             ),
             body: ListView.builder(
               controller: _scrollController,
-              itemCount: int.parse(chapter.chapter),
+              itemCount: chapter.chapter.length,
               itemBuilder: (context, index) {
                 final verseText = chapter.verses[index];
                 final verseReference =

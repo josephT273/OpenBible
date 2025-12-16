@@ -2,7 +2,6 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:fluttertoast/fluttertoast.dart';
-import 'package:hive_flutter/hive_flutter.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 class AuthScreen extends StatefulWidget {
@@ -44,18 +43,7 @@ class _AuthScreenState extends State<AuthScreen> {
           );
         }
 
-        final session = res.session;
-        final user = res.user;
-
-        if (user != null && session != null) {
-          final box = Hive.box('userBox');
-          box.put("user", {
-            "id": user.id,
-            "email": user.email ?? "",
-            "accessToken": session.accessToken,
-            "username": user.userMetadata?['username'] ?? "",
-          });
-
+        if (res.user != null) {
           if (mounted) {
             Navigator.pushReplacementNamed(context, '/'); // Go to home
           }

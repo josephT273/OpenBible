@@ -89,7 +89,7 @@ class _BookmarksScreenState extends State<BookmarksScreen> {
   Future<void> _deleteBookmark(Note bookmark) async {
     if (user == null) return;
 
-    await _syncService.deleteNote(bookmark.id);
+    await _syncService.deleteNote(bookmark);
     if (mounted) {
       _loadBookmarks();
       Platform.isAndroid && Platform.isIOS

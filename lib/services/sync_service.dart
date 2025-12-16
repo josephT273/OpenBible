@@ -2,7 +2,7 @@ import 'dart:async';
 import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
-import 'package:openbible/models/notes.dart';
+import 'package:openbible/models/notes.dart' as note_model;
 import 'package:openbible/database/note_database.dart';
 
 enum SyncStatus { idle, syncing, success, error, offline }
@@ -20,7 +20,6 @@ class SyncService extends ChangeNotifier {
   Timer? _syncTimer;
   bool _isOnline = true;
 
-  // Getters
   SyncStatus get status => _status;
   String? get lastError => _lastError;
   bool get isOnline => _isOnline;
@@ -28,51 +27,45 @@ class SyncService extends ChangeNotifier {
 
   Future<void> initialize() async {
     await _noteDatabase.init();
+    await _checkInitialConnectivity();
     _startNetworkMonitoring();
     _startPeriodicSync();
 
-    // Initial sync if online
     if (_isOnline) {
       await sync();
     }
   }
+  
+  Future<void> _checkInitialConnectivity() async {
+    final connectivityResult = await Connectivity().checkConnectivity();
+    _isOnline = connectivityResult.contains(ConnectivityResult.mobile) ||
+        connectivityResult.contains(ConnectivityResult.wifi);
+  }
+
 
   void _startNetworkMonitoring() {
-    // Listen to connectivity changes
-    Connectivity().onConnectivityChanged.listen((
-      List<ConnectivityResult> results,
-    ) async {
-      final wasOnline = _isOnline;
-      _isOnline = results.any((result) => result != ConnectivityResult.none);
-
-      if (!wasOnline && _isOnline) {
-        // Network came back online, trigger sync
-        await sync();
-      }
-
-      if (_isOnline != wasOnline) {
+    Connectivity().onConnectivityChanged.listen((List<ConnectivityResult> results) {
+      final isNowOnline = results.any((r) => r != ConnectivityResult.none);
+      if (_isOnline != isNowOnline) {
+        _isOnline = isNowOnline;
+        if (_isOnline) {
+          sync();
+        }
         notifyListeners();
       }
     });
   }
 
   void _startPeriodicSync() {
-    // Sync every 5 minutes when online
-    _syncTimer = Timer.periodic(Duration(minutes: 5), (timer) async {
-      if (_isOnline && _status != SyncStatus.syncing) {
-        await sync();
+    _syncTimer = Timer.periodic(const Duration(minutes: 5), (timer) {
+      if (_isOnline && !isSyncing) {
+        sync();
       }
     });
   }
 
   Future<void> sync() async {
-    if (!_isOnline) {
-      _status = SyncStatus.offline;
-      notifyListeners();
-      return;
-    }
-
-    if (_status == SyncStatus.syncing) return;
+    if (isSyncing || !_isOnline) return;
 
     _status = SyncStatus.syncing;
     _lastError = null;
@@ -80,328 +73,104 @@ class SyncService extends ChangeNotifier {
 
     try {
       final user = _supabase.auth.currentUser;
-      if (user == null) {
-        throw Exception('User not authenticated');
-      }
+      if (user == null) throw Exception('User not authenticated');
 
-      // Load local notes
-      _noteDatabase.loadNotes();
-
-      // Sync strategy:
-      // 1. Upload local changes to remote
-      // 2. Download remote changes to local
-      // 3. Handle conflicts (remote wins for now)
+      await _noteDatabase.loadNotes();
 
       await _uploadLocalChanges(user.id);
       await _downloadRemoteChanges(user.id);
 
       _status = SyncStatus.success;
-      notifyListeners();
     } catch (e) {
-      // Check if it's a network connectivity error
-      if (e.toString().contains('SocketException') ||
-          e.toString().contains('Failed host lookup') ||
-          e.toString().contains('AuthRetryableFetchException')) {
-        _status = SyncStatus.offline;
-        _lastError = 'Network connection failed. Working in offline mode.';
-      } else {
-        _status = SyncStatus.error;
-        _lastError = e.toString();
-      }
-      notifyListeners();
+      _status = SyncStatus.error;
+      _lastError = e.toString();
       debugPrint('Sync error: $e');
+    } finally {
+      notifyListeners();
     }
   }
 
   Future<void> _uploadLocalChanges(String userId) async {
-    final localNotes = _noteDatabase.notes;
-    final pendingNotes = localNotes
-        .where((note) => note.id == null || note.isLocalOnly)
-        .toList();
-
-    // Upload new notes and local-only notes
-    for (final note in pendingNotes) {
-      if (note.id == null || note.isLocalOnly) {
-        // New note or local-only note - upload to remote
-        try {
-          // First try with all fields including bookmark fields
-          Map<String, dynamic> insertData = {
-            'title': note.title,
-            'content': note.content,
-            'verse': note.verse,
-            'user_id': userId,
-          };
-
-          // Add optional fields if they exist
-          if (note.verseReference != null)
-            insertData['verse_reference'] = note.verseReference;
-          if (note.book != null) insertData['book'] = note.book;
-          if (note.chapter != null) insertData['chapter'] = note.chapter;
-          if (note.verseNumber != null)
-            insertData['verse_number'] = note.verseNumber;
-          if (note.isBookmark) insertData['is_bookmark'] = note.isBookmark;
-
-          final response = await _supabase
-              .from('notes')
-              .insert(insertData)
-              .select()
-              .single();
-
-          final updatedNote = Note(
-            id: response['id'],
-            title: note.title,
-            content: note.content,
-            verse: note.verse,
-            verseReference: note.verseReference,
-            book: note.book,
-            chapter: note.chapter,
-            verseNumber: note.verseNumber,
-            isBookmark: note.isBookmark,
-            userId: userId,
-            date: note.date,
-            lastModified: note.lastModified,
-            isLocalOnly: false,
-          );
-
-          final index = localNotes.indexOf(note);
-          if (index != -1) {
-            localNotes[index] = updatedNote;
-          }
-        } catch (e) {
-          debugPrint('Failed to upload note with bookmark fields: $e');
-
-          // Fallback: Try uploading without bookmark fields
-          try {
-            final fallbackData = {
-              'title': note.title,
-              'content': note.content,
-              'verse': note.verse,
-              'user_id': userId,
-            };
-
-            final response = await _supabase
-                .from('notes')
-                .insert(fallbackData)
-                .select()
-                .single();
-
-            // Update local note with remote ID but keep bookmark status local
-            final updatedNote = Note(
-              id: response['id'],
-              title: note.title,
-              content: note.content,
-              verse: note.verse,
-              verseReference: note.verseReference,
-              book: note.book,
-              chapter: note.chapter,
-              verseNumber: note.verseNumber,
-              isBookmark: note.isBookmark, // Keep bookmark status local
-              userId: userId,
-              date: note.date,
-              lastModified: note.lastModified,
-              isLocalOnly:
-                  note.isBookmark, // Keep as local-only if it's a bookmark
-            );
-
-            final index = localNotes.indexOf(note);
-            if (index != -1) {
-              localNotes[index] = updatedNote;
-            }
-          } catch (fallbackError) {
-            debugPrint(
-              'Failed to upload note even without bookmark fields: $fallbackError',
-            );
-          }
-        }
-      }
+    // 1. Delete notes marked for deletion
+    final deletedIds = List<int>.from(_noteDatabase.deletedNoteIds);
+    for (final noteId in deletedIds) {
+      await _supabase.from('notes').delete().eq('id', noteId);
     }
-
-    // Upload updates to existing notes
-    for (final note in localNotes) {
-      if (note.id != null && !_noteDatabase.deletedNoteIds.contains(note.id)) {
-        try {
-          Map<String, dynamic> updateData = {
-            'title': note.title,
-            'content': note.content,
-            'verse': note.verse,
-          };
-
-          // Add optional fields if they exist
-          if (note.verseReference != null)
-            updateData['verse_reference'] = note.verseReference;
-          if (note.book != null) updateData['book'] = note.book;
-          if (note.chapter != null) updateData['chapter'] = note.chapter;
-          if (note.verseNumber != null)
-            updateData['verse_number'] = note.verseNumber;
-          if (note.isBookmark) updateData['is_bookmark'] = note.isBookmark;
-
-          await _supabase
-              .from('notes')
-              .update(updateData)
-              .eq('id', note.id!)
-              .eq('user_id', userId);
-        } catch (e) {
-          debugPrint('Failed to update note: $e');
-          // Don't rethrow - continue with other notes
-        }
-      }
-    }
-
-    // Delete notes that were marked for deletion
-    for (final deletedId in _noteDatabase.deletedNoteIds) {
-      try {
-        await _supabase
-            .from('notes')
-            .delete()
-            .eq('id', deletedId)
-            .eq('user_id', userId);
-      } catch (e) {
-        debugPrint('Failed to delete note: $e');
-        // Don't rethrow - continue with other deletions
-      }
-    }
-
-    // Clear deleted IDs after successful upload
     await _noteDatabase.clearDeletedIds();
-    await _noteDatabase.updateNotes(localNotes);
+
+    // 2. Upload new and updated notes
+    final pendingNotes = _noteDatabase.getPendingSyncNotes();
+    for (var note in pendingNotes) {
+      final noteData = note.toJson();
+      noteData.remove('id'); // Do not send local id
+      noteData['user_id'] = userId;
+
+      if (note.id == null) { // New note
+        final response = await _supabase.from('notes').insert(noteData).select().single();
+        // Update local note with remote ID
+        await _noteDatabase.updateNote(note.copyWith(
+          id: response['id'],
+          isLocalOnly: false,
+        ));
+      } else { // Existing note that was updated locally
+        await _supabase.from('notes').update(noteData).eq('id', note.id!);
+      }
+    }
+     await _noteDatabase.loadNotes();
   }
 
   Future<void> _downloadRemoteChanges(String userId) async {
-    try {
-      final response = await _supabase
-          .from('notes')
-          .select()
-          .eq('user_id', userId)
-          .order('created_at', ascending: false);
+    final response = await _supabase.from('notes').select().eq('user_id', userId);
 
-      final remoteNotes = response.map((json) {
-        try {
-          return Note.fromJson(json);
-        } catch (e) {
-          debugPrint('Failed to parse note: $e');
-          // Return a basic note if parsing fails
-          return Note(
-            id: json['id'],
-            title: json['title'] ?? 'Unknown',
-            content: json['content'] ?? '',
-            verse: json['verse'],
-            verseReference: json['verse_reference'],
-            book: json['book'],
-            chapter: json['chapter'] != null
-                ? int.tryParse(json['chapter'].toString())
-                : null,
-            verseNumber: json['verse_number']?.toString(),
-            isBookmark:
-                json['is_bookmark'] == true ||
-                json['is_bookmark']?.toString() == 'true',
-            userId: json['user_id'],
-            date: DateTime.tryParse(json['date'] ?? '') ?? DateTime.now(),
-            lastModified:
-                DateTime.tryParse(json['last_modified'] ?? '') ??
-                DateTime.now(),
-            isLocalOnly: false,
-          );
+    final remoteNotes = response.map((json) => note_model.Note.fromJson(json)).toList();
+    
+    await _noteDatabase.loadNotes();
+    final localNotes = _noteDatabase.notes;
+
+    // Simple merge: remote wins
+    for (final remoteNote in remoteNotes) {
+      final localIndex = localNotes.indexWhere((n) => n.id == remoteNote.id);
+      if (localIndex != -1) {
+        // Update if remote is newer
+        final localNote = localNotes[localIndex];
+        if (remoteNote.lastModified.isAfter(localNote.lastModified)) {
+          await _noteDatabase.updateNote(remoteNote.copyWith(localId: localNote.localId));
         }
-      }).toList();
-
-      // Merge remote notes with local notes
-      final localNotes = _noteDatabase.notes;
-      final mergedNotes = <Note>[];
-
-      // Add all remote notes (remote wins for conflicts)
-      for (final remoteNote in remoteNotes) {
-        mergedNotes.add(remoteNote);
-      }
-
-      // Add local notes that don't exist remotely (new local notes)
-      for (final localNote in localNotes) {
-        if (localNote.id == null) {
-          mergedNotes.add(localNote);
-        }
-      }
-
-      // Preserve local bookmarks that might have been overwritten by remote sync
-      // This handles the case where remote database doesn't have is_bookmark field yet
-      for (final localNote in localNotes) {
-        if (localNote.isBookmark && localNote.id != null) {
-          // Find if this note exists in merged notes
-          final existingIndex = mergedNotes.indexWhere(
-            (note) => note.id == localNote.id,
-          );
-          if (existingIndex != -1) {
-            // Update the existing note to preserve bookmark status
-            final existingNote = mergedNotes[existingIndex];
-            if (!existingNote.isBookmark) {
-              mergedNotes[existingIndex] = existingNote.copyWith(
-                isBookmark: true,
-                verseReference: localNote.verseReference,
-                book: localNote.book,
-                chapter: localNote.chapter,
-                verseNumber: localNote.verseNumber,
-              );
-            }
-          }
-        }
-      }
-
-      await _noteDatabase.updateNotes(mergedNotes);
-    } catch (e) {
-      debugPrint('Failed to download remote changes: $e');
-      // Don't rethrow - local notes will still be available
-    }
-  }
-
-  Future<void> addNote(Note note) async {
-    // Mark as local-only if it doesn't have an ID yet
-    final noteToAdd = note.id == null ? note.copyWith(isLocalOnly: true) : note;
-
-    _noteDatabase.addNote(noteToAdd);
-
-    notifyListeners();
-
-    if (_isOnline) {
-      if (note.isBookmark) {
-        Future.delayed(const Duration(seconds: 2), () async {
-          if (_isOnline) {
-            await sync();
-          }
-        });
       } else {
-        await sync();
+        // New remote note, add locally
+        await _noteDatabase.addNote(remoteNote);
       }
     }
-  }
 
-  Future<void> updateNote(Note note) async {
-    final index = _noteDatabase.notes.indexWhere((n) => n.id == note.id);
-    if (index != -1) {
-      _noteDatabase.notes[index] = note;
-      await _noteDatabase.updateNotes(_noteDatabase.notes);
-      notifyListeners(); // Notify listeners of the change
-
-      // If online, try to sync immediately
-      if (_isOnline) {
-        await sync();
+    // Optional: Prune local notes that are no longer on the server
+    for (final localNote in localNotes) {
+      if (localNote.id != null && !remoteNotes.any((rn) => rn.id == localNote.id)) {
+        await _noteDatabase.deleteNoteById(null, localNote.localId);
       }
     }
+     await _noteDatabase.loadNotes();
   }
 
-  Future<void> deleteNote(int? id) async {
-    if (id != null) {
-      _noteDatabase.deleteNoteById(id);
-      notifyListeners(); // Notify listeners of the change
-
-      // If online, try to sync immediately
-      if (_isOnline) {
-        await sync();
-      }
-    }
+  Future<void> addNote(note_model.Note note) async {
+    await _noteDatabase.addNote(note);
+    notifyListeners();
+    if (_isOnline) await sync();
   }
 
-  List<Note> getNotes() {
-    _noteDatabase.loadNotes();
-    final notes = _noteDatabase.notes;
-    return notes;
+  Future<void> updateNote(note_model.Note note) async {
+    await _noteDatabase.updateNote(note);
+    notifyListeners();
+    if (_isOnline) await sync();
+  }
+
+  Future<void> deleteNote(note_model.Note note) async {
+    await _noteDatabase.deleteNoteById(note.id, note.localId);
+    notifyListeners();
+    if (_isOnline) await sync();
+  }
+
+  List<note_model.Note> getNotes() {
+    return _noteDatabase.notes;
   }
 
   Future<void> forceSync() async {

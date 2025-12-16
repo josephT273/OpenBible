@@ -13,6 +13,7 @@ class _NoteEditScreenState extends State<NoteEditScreen> {
   final TextEditingController _titleController = TextEditingController();
   final TextEditingController _contentController = TextEditingController();
   int? noteId;
+  int? localId;
   String? verse;
 
   @override
@@ -21,6 +22,7 @@ class _NoteEditScreenState extends State<NoteEditScreen> {
       _titleController.text = widget.note!.title;
       _contentController.text = widget.note!.content;
       noteId = widget.note!.id;
+      localId = widget.note!.localId;
       verse = widget.note!.verse;
     }
     super.initState();
@@ -47,6 +49,7 @@ class _NoteEditScreenState extends State<NoteEditScreen> {
               "content": _contentController.text,
               "title": _titleController.text,
               "id": noteId,
+              "localId": localId,
               "verse": verse,
             });
           }
