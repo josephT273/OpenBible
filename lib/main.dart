@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 import 'package:openbible/home_page.dart';
 import 'package:openbible/pages/auth_screen.dart';
@@ -13,6 +12,15 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:openbible/database/note_database.dart';
 import 'package:openbible/providers/verse_bookmark_provider.dart';
 
+class SupabaseConfig {
+  static const String url =
+      String.fromEnvironment('SUPABASE_URL');
+
+  static const String anonKey =
+      String.fromEnvironment('SUPABASE_ANON_KEY');
+}
+
+
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
@@ -22,11 +30,10 @@ void main() async {
   await NoteDatabase().init();
   
   // Load environment variables
-  await dotenv.load(fileName: ".env");
 
   // Initialize Supabase
-  final supabaseUrl = dotenv.env['SUPABASE_URL']!;
-  final supabaseAnonKey = dotenv.env['SUPABASE_ANON_KEY']!;
+  final supabaseUrl = SupabaseConfig.url;
+  final supabaseAnonKey = SupabaseConfig.anonKey;
   await Supabase.initialize(
     url: supabaseUrl,
     anonKey: supabaseAnonKey,
