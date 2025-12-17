@@ -35,8 +35,9 @@ class VerseActionsNotes extends StatelessWidget {
         final notes = syncService.getNotes();
         final isBookmarked = _isVerseBookmarked(notes, verseReference);
 
-        return Row(
-          mainAxisSize: MainAxisSize.min,
+        return Wrap(
+          spacing: 4.0, // gap between adjacent chips
+          runSpacing: 4.0, // gap between lines
           children: [
             // Copy button
             IconButton(

@@ -7,14 +7,12 @@ import 'package:provider/provider.dart';
 class DailyVerseWidget extends StatefulWidget {
   final bool showTimer;
   final bool showActions;
-  final bool isCompact;
   final VoidCallback? onRefresh;
 
   const DailyVerseWidget({
     super.key,
     this.showTimer = true,
     this.showActions = true,
-    this.isCompact = false,
     this.onRefresh,
   });
 
@@ -82,37 +80,30 @@ class _DailyVerseWidgetState extends State<DailyVerseWidget>
   Widget build(BuildContext context) {
     final fontSettings = Provider.of<FontSettingsProvider>(context);
 
-    return AnimatedBuilder(
-      animation: _pulseAnimation,
-      builder: (context, child) {
-        return Transform.scale(
-          scale: widget.isCompact ? 1.0 : _pulseAnimation.value,
-          child: Card(
-            elevation: 0,
-            margin: const EdgeInsets.all(16),
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(16),
-            ),
-            child: Container(
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(16),
-                gradient: LinearGradient(
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                  colors: [
-                    Theme.of(context).colorScheme.primaryContainer,
-                    Theme.of(context).colorScheme.secondaryContainer,
-                  ],
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final isCompact = constraints.maxWidth < 600;
+
+        return AnimatedBuilder(
+          animation: _pulseAnimation,
+          builder: (context, child) {
+            return Transform.scale(
+              scale: isCompact ? 1.0 : _pulseAnimation.value,
+              child: Card(
+                elevation: 0,
+                margin: const EdgeInsets.all(16),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(16),
+                ),
+                child: Padding(
+                  padding: const EdgeInsets.all(20),
+                  child: isCompact
+                      ? _buildCompactLayout(fontSettings)
+                      : _buildFullLayout(fontSettings),
                 ),
               ),
-              child: Padding(
-                padding: const EdgeInsets.all(20),
-                child: widget.isCompact
-                    ? _buildCompactLayout(fontSettings)
-                    : _buildFullLayout(fontSettings),
-              ),
-            ),
-          ),
+            );
+          },
         );
       },
     );
@@ -177,17 +168,19 @@ class _DailyVerseWidgetState extends State<DailyVerseWidget>
         const SizedBox(height: 8),
         Row(
           children: [
-            Text(
-              todayVerse["verse"]!,
-              style: TextStyle(
-                fontFamily: fontSettings.fontFamily,
-                fontSize: fontSettings.fontSize - 3,
-                fontWeight: FontWeight.w500,
-                color: Theme.of(context).colorScheme.primary,
-                fontStyle: FontStyle.italic,
+            Expanded(
+              child: Text(
+                todayVerse["verse"]!,
+                style: TextStyle(
+                  fontFamily: fontSettings.fontFamily,
+                  fontSize: fontSettings.fontSize - 3,
+                  fontWeight: FontWeight.w500,
+                  color: Theme.of(context).colorScheme.primary,
+                  fontStyle: FontStyle.italic,
+                ),
+                overflow: TextOverflow.ellipsis,
               ),
             ),
-            const Spacer(),
             if (widget.showActions) ...[
               Builder(
                 builder: (context) {
@@ -199,7 +192,7 @@ class _DailyVerseWidgetState extends State<DailyVerseWidget>
                     verseReference: todayVerse["verse"]!,
                     book: parsedRef['book'] as String,
                     chapter: parsedRef['chapter'] as int,
-                    verse: parsedRef['verse'],
+                    verse: parsedRef['verse'].toString(),
                     onBookmarkChanged: widget.onRefresh,
                   );
                 },
@@ -313,7 +306,7 @@ class _DailyVerseWidgetState extends State<DailyVerseWidget>
                     verseReference: todayVerse["verse"]!,
                     book: parsedRef['book'] as String,
                     chapter: parsedRef['chapter'] as int,
-                    verse: parsedRef['verse'],
+                    verse: parsedRef['verse'].toString(),
                     onBookmarkChanged: widget.onRefresh,
                   );
                 },
@@ -359,77 +352,133 @@ class _DailyVerseWidgetState extends State<DailyVerseWidget>
 }
 
 class DailyVerseWidgetSettings extends StatefulWidget {
+
   final bool showTimer;
+
   final bool showActions;
-  final bool isCompact;
+
   final ValueChanged<bool>? onShowTimerChanged;
+
   final ValueChanged<bool>? onShowActionsChanged;
-  final ValueChanged<bool>? onIsCompactChanged;
+
+
 
   const DailyVerseWidgetSettings({
+
     super.key,
+
     required this.showTimer,
+
     required this.showActions,
-    required this.isCompact,
+
     this.onShowTimerChanged,
+
     this.onShowActionsChanged,
-    this.onIsCompactChanged,
+
   });
 
+
+
   @override
+
   State<DailyVerseWidgetSettings> createState() =>
+
       _DailyVerseWidgetSettingsState();
+
 }
 
+
+
 class _DailyVerseWidgetSettingsState extends State<DailyVerseWidgetSettings> {
+
   @override
+
   Widget build(BuildContext context) {
+
     return Card(
+
       margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+
       elevation: 0,
+
       child: Padding(
+
         padding: const EdgeInsets.all(16),
+
         child: Column(
+
           crossAxisAlignment: CrossAxisAlignment.start,
+
           children: [
+
             Row(
+
               children: [
+
                 Icon(
+
                   Icons.widgets,
+
                   color: Theme.of(context).colorScheme.primary,
+
                   size: 24,
+
                 ),
+
                 const SizedBox(width: 12),
+
                 Text(
+
                   'Daily Verse Widget',
+
                   style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                    fontWeight: FontWeight.w600,
-                  ),
+
+                        fontWeight: FontWeight.w600,
+
+                      ),
+
                 ),
+
               ],
+
             ),
+
             const SizedBox(height: 16),
+
             SwitchListTile(
+
               title: const Text('Show Countdown Timer'),
+
               subtitle: const Text('Display time until next verse'),
+
               value: widget.showTimer,
+
               onChanged: widget.onShowTimerChanged,
+
             ),
+
             SwitchListTile(
+
               title: const Text('Show Action Buttons'),
+
               subtitle: const Text('Copy, share, and bookmark options'),
+
               value: widget.showActions,
+
               onChanged: widget.onShowActionsChanged,
+
             ),
-            SwitchListTile(
-              title: const Text('Compact Mode'),
-              subtitle: const Text('Smaller widget for space-saving'),
-              value: widget.isCompact,
-              onChanged: widget.onIsCompactChanged,
-            ),
+
           ],
+
         ),
+
       ),
+
     );
+
   }
+
 }
+
+

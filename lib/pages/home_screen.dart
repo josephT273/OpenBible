@@ -3,7 +3,7 @@ import 'package:openbible/theme/open_bible_theme.dart';
 import 'package:openbible/theme/font_settings_provider.dart';
 import 'package:openbible/models/notes.dart';
 import 'package:openbible/services/sync_service.dart';
-import 'package:openbible/utils/daily_verse.dart';
+import 'package:openbible/widgets/daily_verse_widget.dart';
 import 'package:provider/provider.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -18,7 +18,6 @@ class _HomeScreenState extends State<HomeScreen> {
   User? user;
   final supabase = Supabase.instance.client;
   String title = "Home";
-  Map<String, String> todayVerse = {"verse": "", "text": ""};
   List<Note> _recentNotes = [];
   bool _isLoadingNotes = true;
 
@@ -27,17 +26,7 @@ class _HomeScreenState extends State<HomeScreen> {
     super.initState();
     user = supabase.auth.currentUser;
     title = user?.userMetadata?["username"] ?? "Home";
-    _loadVerse();
     _loadRecentNotes();
-  }
-
-  Future<void> _loadVerse() async {
-    await DailyVerse.loadDailyVerse();
-    if (mounted) {
-      setState(() {
-        todayVerse = DailyVerse.getTodayVerse();
-      });
-    }
   }
 
   Future<void> _loadRecentNotes() async {
@@ -73,187 +62,11 @@ class _HomeScreenState extends State<HomeScreen> {
     }
   }
 
-  Widget _buildVerseOfTheDay(BuildContext context, bool isWide) {
-    final fontSettings = Provider.of<FontSettingsProvider>(context);
-
-    return Card(
-      margin: const EdgeInsets.all(16),
-      elevation: 0,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-      child: Container(
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(16),
-          color: Theme.of(context).colorScheme.surfaceContainerHighest,
-        ),
-        child: Padding(
-          padding: const EdgeInsets.all(24),
-          child: isWide
-              ? Row(
-                  children: [
-                    Expanded(
-                      flex: 2,
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(
-                            children: [
-                              Icon(
-                                Icons.auto_stories,
-                                color: Theme.of(context).colorScheme.primary,
-                                size: 28,
-                              ),
-                              const SizedBox(width: 12),
-                              Text(
-                                "Verse of the Day",
-                                style: Theme.of(context)
-                                    .textTheme
-                                    .headlineSmall!
-                                    .copyWith(
-                                      fontFamily: fontSettings.fontFamily,
-                                      fontWeight: FontWeight.w600,
-                                      color: Theme.of(
-                                        context,
-                                      ).colorScheme.primary,
-                                    ),
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: 24),
-                          Text(
-                            todayVerse["text"]!,
-                            style: TextStyle(
-                              fontFamily: fontSettings.fontFamily,
-                              fontSize: fontSettings.fontSize + 8,
-                              fontWeight: FontWeight.w500,
-                              height: 1.4,
-                              color: Theme.of(context).colorScheme.onSurface,
-                            ),
-                          ),
-                          const SizedBox(height: 20),
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 16,
-                              vertical: 8,
-                            ),
-                            decoration: BoxDecoration(
-                              color: Theme.of(
-                                context,
-                              ).colorScheme.primary.withValues(alpha: 0.1),
-                              borderRadius: BorderRadius.circular(20),
-                            ),
-                            child: Text(
-                              todayVerse["verse"]!,
-                              style: TextStyle(
-                                fontFamily: fontSettings.fontFamily,
-                                fontSize: fontSettings.fontSize - 2,
-                                fontWeight: FontWeight.w500,
-                                color: Theme.of(context).colorScheme.primary,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(width: 24),
-                    Expanded(
-                      flex: 1,
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Container(
-                            width: 80,
-                            height: 80,
-                            decoration: BoxDecoration(
-                              shape: BoxShape.circle,
-                              color: Theme.of(
-                                context,
-                              ).colorScheme.primary.withValues(alpha: 0.1),
-                            ),
-                            child: Icon(
-                              Icons.menu_book_rounded,
-                              size: 40,
-                              color: Theme.of(context).colorScheme.primary,
-                            ),
-                          ),
-                          const SizedBox(height: 16),
-                          Text(
-                            "Daily Inspiration",
-                            style: TextStyle(
-                              fontFamily: fontSettings.fontFamily,
-                              fontSize: fontSettings.fontSize - 2,
-                              fontWeight: FontWeight.w500,
-                              color: Theme.of(
-                                context,
-                              ).colorScheme.onSurfaceVariant,
-                            ),
-                            textAlign: TextAlign.center,
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                )
-              : Column(
-                  crossAxisAlignment: CrossAxisAlignment.center,
-                  children: [
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Icon(
-                          Icons.auto_stories,
-                          color: Theme.of(context).colorScheme.primary,
-                          size: 24,
-                        ),
-                        const SizedBox(width: 8),
-                        Text(
-                          "Verse of the Day",
-                          style: Theme.of(context).textTheme.titleLarge!
-                              .copyWith(
-                                fontFamily: fontSettings.fontFamily,
-                                fontWeight: FontWeight.w600,
-                                color: Theme.of(context).colorScheme.primary,
-                              ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 20),
-                    Text(
-                      todayVerse["text"]!,
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                        fontFamily: fontSettings.fontFamily,
-                        fontSize: fontSettings.fontSize + 4,
-                        fontWeight: FontWeight.w500,
-                        height: 1.4,
-                        color: Theme.of(context).colorScheme.onSurface,
-                      ),
-                    ),
-                    const SizedBox(height: 16),
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 16,
-                        vertical: 8,
-                      ),
-                      decoration: BoxDecoration(
-                        color: Theme.of(
-                          context,
-                        ).colorScheme.primary.withValues(alpha: 0.1),
-                        borderRadius: BorderRadius.circular(20),
-                      ),
-                      child: Text(
-                        todayVerse["verse"]!,
-                        style: TextStyle(
-                          fontFamily: fontSettings.fontFamily,
-                          fontSize: fontSettings.fontSize - 2,
-                          fontWeight: FontWeight.w500,
-                          color: Theme.of(context).colorScheme.primary,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-        ),
-      ),
+  Widget _buildVerseOfTheDay(BuildContext context) {
+    return DailyVerseWidget(
+      onRefresh: () {
+        _loadRecentNotes();
+      },
     );
   }
 
@@ -562,7 +375,6 @@ class _HomeScreenState extends State<HomeScreen> {
           ),
           IconButton(
             onPressed: () {
-              _loadVerse();
               _loadRecentNotes();
             },
             icon: const Icon(Icons.refresh),
@@ -585,7 +397,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       flex: 2,
                       child: Column(
                         children: [
-                          _buildVerseOfTheDay(context, true),
+                          _buildVerseOfTheDay(context),
                           const SizedBox(height: 16),
                           _buildReadingProgress(context, true),
                         ],
@@ -603,7 +415,7 @@ class _HomeScreenState extends State<HomeScreen> {
             return SingleChildScrollView(
               child: Column(
                 children: [
-                  _buildVerseOfTheDay(context, false),
+                  _buildVerseOfTheDay(context),
                   _buildReadingProgress(context, false),
                   _buildRecentNotes(context, false),
                   const SizedBox(height: 20),
