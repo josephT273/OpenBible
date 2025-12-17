@@ -8,7 +8,8 @@ class FontSettingsProvider extends ChangeNotifier {
   String _fontFamily = 'Roboto';
   double _fontSize = 16.0;
   FontWeight _fontWeight = FontWeight.normal;
-  
+  Color _bookmarkColor = Colors.blue;
+
   // Available font families
   static const List<String> availableFontFamilies = [
     'Roboto',
@@ -21,6 +22,15 @@ class FontSettingsProvider extends ChangeNotifier {
     'Monaco',
     'Trebuchet MS',
     'Comic Sans MS',
+  ];
+
+  static const List<Color> availableBookmarkColors = [
+    Colors.blue,
+    Colors.red,
+    Colors.green,
+    Colors.orange,
+    Colors.purple,
+    Colors.teal,
   ];
   
   // Available font weights
@@ -57,6 +67,8 @@ class FontSettingsProvider extends ChangeNotifier {
       (w) => w.index == (weightValue - 100) ~/ 100,
       orElse: () => FontWeight.normal,
     );
+    final colorValue = settings.get('bookmarkColor', defaultValue: Colors.blue.value);
+    _bookmarkColor = Color(colorValue);
     notifyListeners();
   }
   
@@ -64,6 +76,7 @@ class FontSettingsProvider extends ChangeNotifier {
   String get fontFamily => _fontFamily;
   double get fontSize => _fontSize;
   FontWeight get fontWeight => _fontWeight;
+  Color get bookmarkColor => _bookmarkColor;
   
   // Setters
   void setFontFamily(String family) {
@@ -86,6 +99,14 @@ class FontSettingsProvider extends ChangeNotifier {
     if (_fontWeight != weight) {
       _fontWeight = weight;
       settings.put('fontWeight', weight.index * 100 + 100);
+      notifyListeners();
+    }
+  }
+
+  void setBookmarkColor(Color color) {
+    if (_bookmarkColor != color) {
+      _bookmarkColor = color;
+      settings.put('bookmarkColor', color.value);
       notifyListeners();
     }
   }
@@ -121,5 +142,6 @@ class FontSettingsProvider extends ChangeNotifier {
     setFontFamily('Roboto');
     setFontSize(16.0);
     setFontWeight(FontWeight.normal);
+    setBookmarkColor(Colors.blue);
   }
 }

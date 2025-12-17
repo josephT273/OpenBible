@@ -12,6 +12,7 @@ class Note implements Insertable<Note> {
   String? verseNumber; // Verse number
   String? userId; // UUID from Supabase
   DateTime date;
+  DateTime? createdAt;
   DateTime lastModified;
   bool isLocalOnly; // True if note exists only locally (not synced yet)
   bool isBookmark; // True if this is a bookmarked verse
@@ -27,28 +28,32 @@ class Note implements Insertable<Note> {
     this.chapter,
     this.verseNumber,
     this.userId,
+    this.createdAt,
     required this.date,
     DateTime? lastModified,
     this.isLocalOnly = false,
     this.isBookmark = false,
   }) : lastModified = lastModified ?? date;
 
-  Map<String, dynamic> toJson() => {
-        'id': id,
-        // localId is not sent to remote
-        'title': title,
-        'content': content,
-        'verse': verse,
-        'verse_reference': verseReference,
-        'book': book,
-        'chapter': chapter,
-        'verse_number': verseNumber,
-        'user_id': userId,
-        'date': date.toIso8601String(),
-        'last_modified': lastModified.toIso8601String(),
-        'is_local_only': isLocalOnly,
-        'is_bookmark': isBookmark,
-      };
+  Map<String, dynamic> toJson() {
+    final json = {
+      'title': title,
+      'content': content,
+      'verse': verse,
+      'verse_reference': verseReference,
+      'book': book,
+      'chapter': chapter,
+      'verse_number': verseNumber,
+      'user_id': userId,
+      'created_at': (createdAt ?? date).toIso8601String(),
+      'last_modified': lastModified.toIso8601String(),
+      'is_bookmark': isBookmark,
+    };
+    if (id != null) {
+      json['id'] = id;
+    }
+    return json;
+  }
 
   factory Note.fromJson(Map<String, dynamic> json) => Note(
         id: json['id'],
@@ -63,12 +68,14 @@ class Note implements Insertable<Note> {
             : null,
         verseNumber: json['verse_number']?.toString(),
         userId: json['user_id']?.toString(),
-        date: DateTime.tryParse(json['date']?.toString() ?? '') ?? DateTime.now(),
+        date: DateTime.tryParse(json['created_at']?.toString() ?? '') ??
+            DateTime.now(),
+        createdAt: DateTime.tryParse(json['created_at']?.toString() ?? '') ??
+            DateTime.now(),
         lastModified: json['last_modified'] != null
-            ? DateTime.tryParse(json['last_modified'].toString()) ?? DateTime.now()
+            ? DateTime.tryParse(json['last_modified'].toString()) ??
+                DateTime.now()
             : DateTime.now(),
-        isLocalOnly: json['is_local_only'] == true ||
-            json['is_local_only']?.toString() == 'true',
         isBookmark: json['is_bookmark'] == true ||
             json['is_bookmark']?.toString() == 'true',
       );
@@ -85,6 +92,7 @@ class Note implements Insertable<Note> {
     String? verseNumber,
     String? userId,
     DateTime? date,
+    DateTime? createdAt,
     DateTime? lastModified,
     bool? isLocalOnly,
     bool? isBookmark,
@@ -101,6 +109,7 @@ class Note implements Insertable<Note> {
       verseNumber: verseNumber ?? this.verseNumber,
       userId: userId ?? this.userId,
       date: date ?? this.date,
+      createdAt: createdAt ?? this.createdAt,
       lastModified: lastModified ?? this.lastModified,
       isLocalOnly: isLocalOnly ?? this.isLocalOnly,
       isBookmark: isBookmark ?? this.isBookmark,

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
+import 'package:hive_flutter/hive_flutter.dart';
 import 'package:openbible/home_page.dart';
 import 'package:openbible/pages/auth_screen.dart';
 import 'package:openbible/pages/choose_book_screen.dart';
@@ -14,7 +15,8 @@ import 'package:openbible/providers/verse_bookmark_provider.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  
+
+  await Hive.initFlutter();
 
   // Initialize the NoteDatabase singleton
   await NoteDatabase().init();
