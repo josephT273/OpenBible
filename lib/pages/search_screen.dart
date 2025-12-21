@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:hive_flutter/hive_flutter.dart';
 import 'package:openbible/utils/bible_helper.dart';
 
 class SearchScreen extends StatefulWidget {
@@ -12,6 +13,27 @@ class _SearchScreenState extends State<SearchScreen> {
   List<Map<String, String>> _filtered = [];
   final TextEditingController _controller = TextEditingController();
   bool _loading = false;
+  bool isAM = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadLanguagePreference();
+  }
+
+  void _loadLanguagePreference() async {
+    final bookBox = await Hive.openBox("settings");
+    if (mounted) {
+      setState(() {
+        isAM = bookBox.get("isAM") as bool? ?? true;
+      });
+    }
+  }
+
+  void _saveLanguagePreference(bool value) async {
+    final bookBox = await Hive.openBox("settings");
+    await bookBox.put("isAM", value);
+  }
 
   Widget _highlightText(String text, String query, BuildContext context) {
     if (query.isEmpty) return Text(text);
@@ -69,7 +91,7 @@ class _SearchScreenState extends State<SearchScreen> {
 
     setState(() => _loading = true);
 
-    final results = await searchBible(query);
+    final results = await searchBible(query, isAM);
 
     if (!mounted) return; // prevent setState after dispose
     setState(() {
@@ -91,25 +113,48 @@ class _SearchScreenState extends State<SearchScreen> {
           ),
           onChanged: _search,
         ),
+        actions: [
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 8.0),
+            child: Row(
+              children: [
+                Text(isAM ? "AM" : "KJV"),
+                Switch(
+                  value: isAM,
+                  onChanged: (value) {
+                    setState(() {
+                      isAM = value;
+                      // Re-run search with the new language
+                      if (_controller.text.isNotEmpty) {
+                        _search(_controller.text);
+                      }
+                    });
+                    _saveLanguagePreference(value);
+                  },
+                ),
+              ],
+            ),
+          )
+        ],
       ),
       body: _loading
           ? const Center(child: CircularProgressIndicator())
           : _filtered.isEmpty
-          ? const Center(child: Text("Type to search verses..."))
-          : ListView.builder(
-              itemCount: _filtered.length,
-              itemBuilder: (context, index) {
-                final verse = _filtered[index];
-                return ListTile(
-                  title: _highlightText(
-                    verse["text"] ?? "",
-                    _controller.text,
-                    context,
-                  ),
-                  subtitle: Text(verse["reference"] ?? ""),
-                );
-              },
-            ),
+              ? const Center(child: Text("Type to search verses..."))
+              : ListView.builder(
+                  itemCount: _filtered.length,
+                  itemBuilder: (context, index) {
+                    final verse = _filtered[index];
+                    return ListTile(
+                      title: _highlightText(
+                        verse["text"] ?? "",
+                        _controller.text,
+                        context,
+                      ),
+                      subtitle: Text(verse["reference"] ?? ""),
+                    );
+                  },
+                ),
     );
   }
 }

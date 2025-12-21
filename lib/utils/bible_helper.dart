@@ -1,7 +1,6 @@
 import 'package:openbible/utils/services.dart';
 
-List<String> allBibleFiles = [
-  // Old Testament
+List<String> amBibleFiles = [
   "01_ኦሪት ዘፍጥረት.json",
   "02_ኦሪት ዘጸአት.json",
   "03_ኦሪት ዘሌዋውያን.json",
@@ -42,7 +41,6 @@ List<String> allBibleFiles = [
   "38_ትንቢተ ዘካርያስ.json",
   "39_ትንቢተ ሚልክያ.json",
 
-  // New Testament
   "40_የማቴዎስ ወንጌል.json",
   "41_የማርቆስ ወንጌል.json",
   "42_የሉቃስ ወንጌል.json",
@@ -72,18 +70,37 @@ List<String> allBibleFiles = [
   "66_የዮሐንስ ራእይ.json",
 ];
 
-Future<List<Map<String, String>>> searchBible(String query) async {
-  List<Map<String, String>> results = [];
+List<String> kjvBibleFiles = [
+  "Genesis.json", "Exodus.json", "Leviticus.json", "Numbers.json", "Deuteronomy.json",
+  "Joshua.json", "Judges.json", "Ruth.json", "1Samuel.json", "2Samuel.json",
+  "1Kings.json", "2Kings.json", "1Chronicles.json", "2Chronicles.json", "Ezra.json",
+  "Nehemiah.json", "Esther.json", "Job.json", "Psalms.json", "Proverbs.json",
+  "Ecclesiastes.json", "SongofSolomon.json", "Isaiah.json", "Jeremiah.json", "Lamentations.json",
+  "Ezekiel.json", "Daniel.json", "Hosea.json", "Joel.json", "Amos.json",
+  "Obadiah.json", "Jonah.json", "Micah.json", "Nahum.json", "Habakkuk.json",
+  "Zephaniah.json", "Haggai.json", "Zechariah.json", "Malachi.json", "Matthew.json",
+  "Mark.json", "Luke.json", "John.json", "Acts.json", "Romans.json",
+  "1Corinthians.json", "2Corinthians.json", "Galatians.json", "Ephesians.json", "Philippians.json",
+  "Colossians.json", "1Thessalonians.json", "2Thessalonians.json", "1Timothy.json", "2Timothy.json",
+  "Titus.json", "Philemon.json", "Hebrews.json", "James.json", "1Peter.json",
+  "2Peter.json", "1John.json", "2John.json", "3John.json", "Jude.json",
+  "Revelation.json"
+];
 
-  for (final bookFile in allBibleFiles) {
-    final book = await loadBibleBook(bookFile);
+Future<List<Map<String, String>>> searchBible(String query, bool isAM) async {
+  List<Map<String, String>> results = [];
+  
+  final booksToSearch = isAM ? amBibleFiles : kjvBibleFiles;
+  final folder = isAM ? "AM" : "kjv";
+
+  for (final bookFile in booksToSearch) {
+    final book = await loadBibleBook(bookFile, folder);
     for (final chapter in book.chapters) {
-      for (int i = 0; i < chapter.verses.length; i++) {
-        final verseText = chapter.verses[i];
-        if (verseText.text.contains(query.toLowerCase())) {
+      for (final verse in chapter.verses) {
+        if (verse.text.toLowerCase().contains(query.toLowerCase())) {
           results.add({
-            "text": verseText.text,
-            "reference": "${book.title} ${chapter.chapter}:${i + 1}",
+            "text": verse.text,
+            "reference": "${book.title} ${chapter.chapter}:${verse.verse}",
           });
         }
       }

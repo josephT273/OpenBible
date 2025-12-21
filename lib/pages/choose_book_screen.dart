@@ -10,8 +10,78 @@ class ChooseBookScreen extends StatefulWidget {
 }
 
 class _ChooseBookScreenState extends State<ChooseBookScreen> {
-  bool isOT = true;
+  bool isAM = true;
+  bool _didInit = false;
   Map<String, BibleBook?> loadedBooks = {};
+
+  List en_books = [
+    ["Genesis", "Genesis.json"],
+    ["Exodus", "Exodus.json"],
+    ["Leviticus", "Leviticus.json"],
+    ["Numbers", "Numbers.json"],
+    ["Deuteronomy", "Deuteronomy.json"],
+    ["Joshua", "Joshua.json"],
+    ["Judges", "Judges.json"],
+    ["Ruth", "Ruth.json"],
+    ["1 Samuel", "1Samuel.json"],
+    ["2 Samuel", "2Samuel.json"],
+    ["1 Kings", "1Kings.json"],
+    ["2 Kings", "2Kings.json"],
+    ["1 Chronicles", "1Chronicles.json"],
+    ["2 Chronicles", "2Chronicles.json"],
+    ["Ezra", "Ezra.json"],
+    ["Nehemiah", "Nehemiah.json"],
+    ["Esther", "Esther.json"],
+    ["Job", "Job.json"],
+    ["Psalms", "Psalms.json"],
+    ["Proverbs", "Proverbs.json"],
+    ["Ecclesiastes", "Ecclesiastes.json"],
+    ["Song of Solomon", "SongofSolomon.json"],
+    ["Isaiah", "Isaiah.json"],
+    ["Jeremiah", "Jeremiah.json"],
+    ["Lamentations", "Lamentations.json"],
+    ["Ezekiel", "Ezekiel.json"],
+    ["Daniel", "Daniel.json"],
+    ["Hosea", "Hosea.json"],
+    ["Joel", "Joel.json"],
+    ["Amos", "Amos.json"],
+    ["Obadiah", "Obadiah.json"],
+    ["Jonah", "Jonah.json"],
+    ["Micah", "Micah.json"],
+    ["Nahum", "Nahum.json"],
+    ["Habakkuk", "Habakkuk.json"],
+    ["Zephaniah", "Zephaniah.json"],
+    ["Haggai", "Haggai.json"],
+    ["Zechariah", "Zechariah.json"],
+    ["Malachi", "Malachi.json"],
+    ["Matthew", "Matthew.json"],
+    ["Mark", "Mark.json"],
+    ["Luke", "Luke.json"],
+    ["John", "John.json"],
+    ["Acts", "Acts.json"],
+    ["Romans", "Romans.json"],
+    ["1 Corinthians", "1Corinthians.json"],
+    ["2 Corinthians", "2Corinthians.json"],
+    ["Galatians", "Galatians.json"],
+    ["Ephesians", "Ephesians.json"],
+    ["Philippians", "Philippians.json"],
+    ["Colossians", "Colossians.json"],
+    ["1 Thessalonians", "1Thessalonians.json"],
+    ["2 Thessalonians", "2Thessalonians.json"],
+    ["1 Timothy", "1Timothy.json"],
+    ["2 Timothy", "2Timothy.json"],
+    ["Titus", "Titus.json"],
+    ["Philemon", "Philemon.json"],
+    ["Hebrews", "Hebrews.json"],
+    ["James", "James.json"],
+    ["1 Peter", "1Peter.json"],
+    ["2 Peter", "2Peter.json"],
+    ["1 John", "1John.json"],
+    ["2 John", "2John.json"],
+    ["3 John", "3John.json"],
+    ["Jude", "Jude.json"],
+    ["Revelation", "Revelation.json"],
+  ];
 
   List am_books = [
     ["ኦሪት ዘፍጥረት", "01_ኦሪት ዘፍጥረት.json"],
@@ -82,9 +152,23 @@ class _ChooseBookScreenState extends State<ChooseBookScreen> {
     ["የዮሐንስ ራእይ", "66_የዮሐንስ ራእይ.json"],
   ];
 
-  Future<void> _loadBook(String file) async {
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (!_didInit) {
+      final args = ModalRoute.of(context)!.settings.arguments as Map?;
+      if (args != null && args.containsKey('isAM')) {
+        setState(() {
+          isAM = args['isAM'] as bool;
+        });
+      }
+      _didInit = true;
+    }
+  }
+
+  Future<void> _loadBook(String file, String folder) async {
     if (!loadedBooks.containsKey(file)) {
-      final book = await loadBibleBook(file);
+      final book = await loadBibleBook(file, folder);
       if (mounted) {
         setState(() {
           loadedBooks[file] = book;
@@ -95,24 +179,36 @@ class _ChooseBookScreenState extends State<ChooseBookScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final currentBookList = isAM ? am_books : en_books;
+
     return Scaffold(
       appBar: AppBar(
         title: const Text("Select Book"),
         actionsPadding: const EdgeInsets.only(right: 20),
-        
+        actions: [
+          MaterialButton(
+            onPressed: () {
+              setState(() {
+                isAM = !isAM;
+                loadedBooks.clear();
+              });
+            },
+            child: Text(isAM ? "KJV" : "አማ"),
+          )
+        ],
       ),
       body: ListView.builder(
-        itemCount: am_books.length,
+        itemCount: currentBookList.length,
         itemBuilder: (context, index) {
-          final bookName = am_books[index][0];
-          final bookFile = am_books[index][1];
+          final bookName = currentBookList[index][0];
+          final bookFile = currentBookList[index][1];
           final bibleBook = loadedBooks[bookFile];
 
           return ExpansionTile(
             leading: const Icon(Icons.menu_book),
             title: Text(bookName),
             onExpansionChanged: (expanded) {
-              if (expanded) _loadBook(bookFile);
+              if (expanded) _loadBook(bookFile, isAM ? "AM" : "kjv");
             },
             children: bibleBook == null
                 ? [
@@ -129,10 +225,8 @@ class _ChooseBookScreenState extends State<ChooseBookScreen> {
                         physics: const NeverScrollableScrollPhysics(),
                         gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
                           crossAxisCount:
-                              (MediaQuery.of(context).size.width ~/ 80).clamp(
-                                3,
-                                10,
-                              ), // responsive grid
+                              (MediaQuery.of(context).size.width ~/ 80)
+                                  .clamp(3, 10),
                           crossAxisSpacing: 6,
                           mainAxisSpacing: 6,
                           childAspectRatio: 1,
@@ -145,6 +239,7 @@ class _ChooseBookScreenState extends State<ChooseBookScreen> {
                               Navigator.pop(context, {
                                 "bookFile": bookFile,
                                 "chapter": chapter,
+                                "isAM": isAM,
                               });
                             },
                             child: Card(
@@ -152,7 +247,8 @@ class _ChooseBookScreenState extends State<ChooseBookScreen> {
                               child: Center(
                                 child: Text(
                                   "$chapter",
-                                  style: TextStyle(fontWeight: FontWeight.bold),
+                                  style: const TextStyle(
+                                      fontWeight: FontWeight.bold),
                                 ),
                               ),
                             ),

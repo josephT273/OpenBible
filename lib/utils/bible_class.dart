@@ -8,7 +8,7 @@ class BibleBook {
   factory BibleBook.fromJson(Map<String, dynamic> json) {
     var chaptersJson = json['chapters'] as List;
     return BibleBook(
-      title: json['title'] ?? '',
+      title: json['title'] ?? json['book'] ?? '',
       abbv: json['abbv'] ?? '',
       chapters: chaptersJson.map((c) => BibleChapter.fromJson(c)).toList(),
     );

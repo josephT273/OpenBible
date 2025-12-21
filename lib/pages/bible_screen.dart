@@ -25,6 +25,7 @@ class BibleScreen extends StatefulWidget {
 
 class _BibleScreenState extends State<BibleScreen> {
   late Future<BibleBook> bibleFuture;
+  bool isAM = true;
   String currentFile = "01_ኦሪት ዘፍጥረት.json";
   int selectedChapter = 0;
 
@@ -40,29 +41,35 @@ class _BibleScreenState extends State<BibleScreen> {
     final savedFile = bookBox.get("lastBook") as String?;
     final savedChapter = bookBox.get("lastChapter") as int?;
 
-    if (savedFile != null && savedChapter != null) {
-      if (mounted) {
-        setState(() {
-          currentFile = savedFile;
-          selectedChapter = savedChapter - 1;
-          bibleFuture = loadBibleBook(currentFile);
-        });
-      }
-    } else {
-      bibleFuture = loadBibleBook(currentFile);
+    final savedIsAM = bookBox.get("isAM") as bool?;
+
+    if (mounted) {
+      setState(() {
+        isAM = savedIsAM ?? true;
+
+        currentFile =
+            savedFile ?? (isAM ? "01_ኦሪት ዘፍጥረት.json" : "Genesis.json");
+
+        selectedChapter = (savedChapter ?? 1) - 1;
+
+        bibleFuture = loadBibleBook(currentFile, isAM ? "AM" : "kjv");
+      });
     }
   }
 
-  void saveBibleState(String fileName, int chapter) async {
+  void saveBibleState(String fileName, int chapter, bool isAM) async {
     final bookBox = await Hive.openBox("settings");
     await bookBox.put("lastBook", fileName);
     await bookBox.put("lastChapter", chapter);
+    await bookBox.put("isAM", isAM);
   }
 
   @override
   void initState() {
     super.initState();
-    bibleFuture = loadBibleBook(currentFile);
+
+    bibleFuture = loadBibleBook(currentFile, isAM ? "AM" : "kjv");
+
     loadBibleState();
     _initServices();
 
@@ -148,8 +155,11 @@ class _BibleScreenState extends State<BibleScreen> {
                 final verseReference =
                     "${book.title} ${selectedChapter + 1}:${verseText.verse}";
                 final isBookmarked = _syncServiceInitialized
-                    ? _notes.any((note) =>
-                        note.isBookmark && note.verseReference == verseReference)
+                    ? _notes.any(
+                        (note) =>
+                            note.isBookmark &&
+                            note.verseReference == verseReference,
+                      )
                     : false;
 
                 return GestureDetector(
@@ -195,16 +205,23 @@ class _BibleScreenState extends State<BibleScreen> {
                         final result = await Navigator.pushNamed(
                           context,
                           "/books",
+                          arguments: {'isAM': isAM},
                         );
                         if (result != null && result is Map) {
                           final fileName = result["bookFile"] as String;
                           final chap = result["chapter"] as int;
+                          final newIsAM = result["isAM"] as bool;
                           setState(() {
+                            isAM = newIsAM;
                             currentFile = fileName;
                             selectedChapter = chap - 1;
-                            bibleFuture = loadBibleBook(fileName);
+                            bibleFuture = loadBibleBook(
+                              fileName,
+                              isAM ? "AM" : "kjv",
+                            );
                           });
-                          saveBibleState(fileName, chap);
+
+                          saveBibleState(fileName, chap, isAM);
                         }
                       },
                       child: Padding(
@@ -251,7 +268,6 @@ class _BibleScreenState extends State<BibleScreen> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              // Verse display
               Container(
                 width: double.infinity,
                 padding: const EdgeInsets.all(16),
@@ -265,12 +281,17 @@ class _BibleScreenState extends State<BibleScreen> {
                     Text(
                       verseReference,
                       style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                            fontWeight: FontWeight.bold,
-                            color: Theme.of(context).colorScheme.primary,
-                          ),
+                        fontWeight: FontWeight.bold,
+
+                        color: Theme.of(context).colorScheme.primary,
+                      ),
                     ),
                     const SizedBox(height: 8),
-                    Text(verseText, style: Theme.of(context).textTheme.bodyLarge),
+
+                    Text(
+                      verseText,
+                      style: Theme.of(context).textTheme.bodyLarge,
+                    ),
                   ],
                 ),
               ),
