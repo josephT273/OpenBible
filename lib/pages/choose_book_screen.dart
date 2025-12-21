@@ -13,7 +13,7 @@ class _ChooseBookScreenState extends State<ChooseBookScreen> {
   bool isOT = true;
   Map<String, BibleBook?> loadedBooks = {};
 
-  List otBooksAM = [
+  List am_books = [
     ["ኦሪት ዘፍጥረት", "01_ኦሪት ዘፍጥረት.json"],
     ["ኦሪት ዘጸአት", "02_ኦሪት ዘጸአት.json"],
     ["ኦሪት ዘሌዋውያን", "03_ኦሪት ዘሌዋውያን.json"],
@@ -53,9 +53,6 @@ class _ChooseBookScreenState extends State<ChooseBookScreen> {
     ["ትንቢተ ሐጌ", "37_ትንቢተ ሐጌ.json"],
     ["ትንቢተ ዘካርያስ", "38_ትንቢተ ዘካርያስ.json"],
     ["ትንቢተ ሚልክያ", "39_ትንቢተ ሚልክያ.json"],
-  ];
-
-  List ntBooksAM = [
     ["የማቴዎስ ወንጌል", "40_የማቴዎስ ወንጌል.json"],
     ["የማርቆስ ወንጌል", "41_የማርቆስ ወንጌል.json"],
     ["የሉቃስ ወንጌል", "42_የሉቃስ ወንጌል.json"],
@@ -102,30 +99,20 @@ class _ChooseBookScreenState extends State<ChooseBookScreen> {
       appBar: AppBar(
         title: const Text("Select Book"),
         actionsPadding: const EdgeInsets.only(right: 20),
-        actions: [
-          MaterialButton(
-            padding: const EdgeInsets.all(8),
-            onPressed: () {
-              setState(() {
-                isOT = !isOT;
-              });
-            },
-            child: Text(isOT ? "አድስ ክዳን" : "ብሉይ ክዳን"),
-          ),
-        ],
+        
       ),
       body: ListView.builder(
-        itemCount: isOT ? otBooksAM.length : ntBooksAM.length,
+        itemCount: am_books.length,
         itemBuilder: (context, index) {
-          final bookName = isOT ? otBooksAM[index][0] : ntBooksAM[index][0];
-          final bookFile = isOT ? otBooksAM[index][1] : ntBooksAM[index][1];
+          final bookName = am_books[index][0];
+          final bookFile = am_books[index][1];
           final bibleBook = loadedBooks[bookFile];
 
           return ExpansionTile(
             leading: const Icon(Icons.menu_book),
             title: Text(bookName),
             onExpansionChanged: (expanded) {
-              if (expanded) _loadBook(bookFile); // load only when expanded
+              if (expanded) _loadBook(bookFile);
             },
             children: bibleBook == null
                 ? [
@@ -161,7 +148,7 @@ class _ChooseBookScreenState extends State<ChooseBookScreen> {
                               });
                             },
                             child: Card(
-                              elevation: 2,
+                              elevation: 1,
                               child: Center(
                                 child: Text(
                                   "$chapter",

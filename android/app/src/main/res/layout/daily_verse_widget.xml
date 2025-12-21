@@ -28,14 +28,16 @@
             android:textStyle="bold"
             android:textColor="@color/primary_color" />
 
-        <TextView
+        <TextClock
             android:id="@+id/widget_time"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="12:34:56"
-            android:textSize="12sp"
+            android:background="@drawable/time_background"
+            android:padding="10dp"
             android:textColor="@color/primary_color"
-            android:background="@drawable/time_background" />
+            android:textSize="12sp"
+            android:format12Hour="HH:mm:ss"
+            android:format24Hour="HH:mm:ss" />
 
     </LinearLayout>
 
@@ -56,11 +58,12 @@
         android:id="@+id/widget_verse_reference"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:text="John 3:16"
-        android:textSize="12sp"
-        android:textStyle="italic"
-        android:textColor="@color/primary_color"
         android:layout_gravity="end"
-        android:layout_marginTop="4dp" />
+        android:layout_marginTop="4dp"
+        android:padding="10sp"
+        android:text="John 3:16"
+        android:textColor="@color/primary_color"
+        android:textSize="20sp"
+        android:textStyle="italic" />
 
 </LinearLayout>

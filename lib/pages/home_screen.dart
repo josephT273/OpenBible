@@ -63,10 +63,10 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Widget _buildVerseOfTheDay(BuildContext context) {
-    return DailyVerseWidget(
-      onRefresh: () {
-        _loadRecentNotes();
-      },
+    return const DailyVerseWidget(
+      // onRefresh: () {
+      //   _loadRecentNotes();
+      // },
     );
   }
 
@@ -75,6 +75,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
     return Card(
       margin: EdgeInsets.symmetric(horizontal: 16, vertical: isWide ? 8 : 4),
+      elevation: 0,
       child: Padding(
         padding: const EdgeInsets.all(20),
         child: Column(
@@ -144,6 +145,7 @@ class _HomeScreenState extends State<HomeScreen> {
     final fontSettings = Provider.of<FontSettingsProvider>(context);
 
     return Card(
+      elevation: 0,
       margin: EdgeInsets.symmetric(horizontal: 16, vertical: isWide ? 8 : 4),
       child: Padding(
         padding: const EdgeInsets.all(20),

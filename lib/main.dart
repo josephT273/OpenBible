@@ -11,6 +11,8 @@ import 'package:provider/provider.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:openbible/database/note_database.dart';
 import 'package:openbible/providers/verse_bookmark_provider.dart';
+import 'package:openbible/utils/daily_verse.dart';
+import 'package:openbible/utils/home_widget_updater.dart';
 
 class SupabaseConfig {
   static const String url =
@@ -46,6 +48,14 @@ void main() async {
     storageOptions: const StorageClientOptions(retryAttempts: 10),
   );
 
+  // Create DailyVerse instance and add listener for home widget updates
+  final dailyVerse = DailyVerse();
+  dailyVerse.addListener(() {
+    HomeWidgetUpdater.update(dailyVerse);
+  });
+  await dailyVerse.loadDailyVerse();
+
+
   runApp(
     MultiProvider(
       providers: [
@@ -53,6 +63,7 @@ void main() async {
         ChangeNotifierProvider(create: (_) => FontSettingsProvider()),
         ChangeNotifierProvider(create: (_) => VerseBookmarkProvider()..initialize()),
         ChangeNotifierProvider(create: (_) => SyncService()),
+        ChangeNotifierProvider.value(value: dailyVerse),
       ],
       child: MainPage(),
     ),

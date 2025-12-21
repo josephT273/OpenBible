@@ -1,23 +1,31 @@
+import 'dart:async';
 import 'dart:convert';
-
+import 'package:flutter/material.dart';
 import 'package:flutter/services.dart' show rootBundle;
 
-class DailyVerse {
-  static List<Map<String, String>> verses = [];
+class DailyVerse extends ChangeNotifier {
+  List<Map<String, String>> _verses = [];
+  Map<String, String> _todayVerse = {"verse": "", "text": ""};
 
-  static Future<void> loadDailyVerse() async{
+  Map<String, String> get todayVerse => _todayVerse;
+
+  Future<void> loadDailyVerse() async {
     final jsonString = await rootBundle.loadString("assets/verse/amharic_daily_verse.json");
     final List<dynamic> data = json.decode(jsonString);
-    verses = data.map((e) => {
+    _verses = data.map((e) => {
       "verse": e["verse"] as String,
       "text": e["text"] as String
     }).toList();
+    _updateTodayVerse();
+    notifyListeners();
   }
 
-  static Map<String, String> getTodayVerse(){
-    final today = DateTime.now();
-    final index = today.day % verses.length;
-    return verses[index];
+  void _updateTodayVerse() {
+    if (_verses.isNotEmpty) {
+      final today = DateTime.now();
+      final index = today.day % _verses.length;
+      _todayVerse = _verses[index];
+    }
   }
 
   /// Parse verse reference to extract book, chapter, and verse information

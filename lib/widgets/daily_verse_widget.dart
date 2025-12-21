@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:openbible/theme/font_settings_provider.dart';
 import 'package:openbible/utils/daily_verse.dart';
@@ -7,13 +8,12 @@ import 'package:provider/provider.dart';
 class DailyVerseWidget extends StatefulWidget {
   final bool showTimer;
   final bool showActions;
-  final VoidCallback? onRefresh;
+  // Removed onRefresh as Provider will handle changes
 
   const DailyVerseWidget({
     super.key,
     this.showTimer = true,
     this.showActions = true,
-    this.onRefresh,
   });
 
   @override
@@ -22,17 +22,17 @@ class DailyVerseWidget extends StatefulWidget {
 
 class _DailyVerseWidgetState extends State<DailyVerseWidget>
     with TickerProviderStateMixin {
-  Map<String, String> todayVerse = {"verse": "", "text": ""};
   late AnimationController _pulseController;
   late Animation<double> _pulseAnimation;
-  DateTime _currentTime = DateTime.now();
+
+  Timer? _timer;
+  Duration _timeUntilNextVerse = Duration.zero;
 
   @override
   void initState() {
     super.initState();
-    _loadVerse();
     _setupAnimations();
-    _updateTime();
+    _startTimer();
   }
 
   void _setupAnimations() {
@@ -48,30 +48,33 @@ class _DailyVerseWidgetState extends State<DailyVerseWidget>
     _pulseController.repeat(reverse: true);
   }
 
-  void _updateTime() {
-    setState(() {
-      _currentTime = DateTime.now();
+  void _startTimer() {
+    _calculateTimeUntilNextVerse();
+    _timer = Timer.periodic(const Duration(seconds: 1), (timer) {
+      _calculateTimeUntilNextVerse();
     });
   }
 
-  Future<void> _loadVerse() async {
-    await DailyVerse.loadDailyVerse();
+  void _calculateTimeUntilNextVerse() {
+    final now = DateTime.now();
+    final tomorrow = DateTime(now.year, now.month, now.day + 1);
     if (mounted) {
       setState(() {
-        todayVerse = DailyVerse.getTodayVerse();
+        _timeUntilNextVerse = tomorrow.difference(now);
       });
     }
   }
 
-  String _formatTime(DateTime time) {
-    final hours = time.hour;
-    final minutes = time.minute;
-    final seconds = time.second;
+  String _formatDuration(Duration duration) {
+    final hours = duration.inHours;
+    final minutes = duration.inMinutes.remainder(60);
+    final seconds = duration.inSeconds.remainder(60);
     return '${hours.toString().padLeft(2, '0')}:${minutes.toString().padLeft(2, '0')}:${seconds.toString().padLeft(2, '0')}';
   }
 
   @override
   void dispose() {
+    _timer?.cancel(); // Cancel the timer to avoid memory leaks
     _pulseController.dispose();
     super.dispose();
   }
@@ -79,6 +82,7 @@ class _DailyVerseWidgetState extends State<DailyVerseWidget>
   @override
   Widget build(BuildContext context) {
     final fontSettings = Provider.of<FontSettingsProvider>(context);
+    final dailyVerse = Provider.of<DailyVerse>(context);
 
     return LayoutBuilder(
       builder: (context, constraints) {
@@ -97,9 +101,11 @@ class _DailyVerseWidgetState extends State<DailyVerseWidget>
                 ),
                 child: Padding(
                   padding: const EdgeInsets.all(20),
-                  child: isCompact
-                      ? _buildCompactLayout(fontSettings)
-                      : _buildFullLayout(fontSettings),
+                  child: dailyVerse.todayVerse["text"]!.isEmpty
+                      ? const Center(child: CircularProgressIndicator()) // Show loading indicator
+                      : isCompact
+                          ? _buildCompactLayout(fontSettings, dailyVerse.todayVerse)
+                          : _buildFullLayout(fontSettings, dailyVerse.todayVerse),
                 ),
               ),
             );
@@ -109,7 +115,7 @@ class _DailyVerseWidgetState extends State<DailyVerseWidget>
     );
   }
 
-  Widget _buildCompactLayout(FontSettingsProvider fontSettings) {
+  Widget _buildCompactLayout(FontSettingsProvider fontSettings, Map<String, String> verseData) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -141,7 +147,7 @@ class _DailyVerseWidgetState extends State<DailyVerseWidget>
                   borderRadius: BorderRadius.circular(12),
                 ),
                 child: Text(
-                  _formatTime(_currentTime),
+                  _formatDuration(_timeUntilNextVerse), // Use countdown
                   style: TextStyle(
                     fontFamily: fontSettings.fontFamily,
                     fontSize: fontSettings.fontSize - 4,
@@ -154,7 +160,7 @@ class _DailyVerseWidgetState extends State<DailyVerseWidget>
         ),
         const SizedBox(height: 12),
         Text(
-          todayVerse["text"]!,
+          verseData["text"]!,
           style: TextStyle(
             fontFamily: fontSettings.fontFamily,
             fontSize: fontSettings.fontSize,
@@ -170,7 +176,7 @@ class _DailyVerseWidgetState extends State<DailyVerseWidget>
           children: [
             Expanded(
               child: Text(
-                todayVerse["verse"]!,
+                verseData["verse"]!,
                 style: TextStyle(
                   fontFamily: fontSettings.fontFamily,
                   fontSize: fontSettings.fontSize - 3,
@@ -185,15 +191,18 @@ class _DailyVerseWidgetState extends State<DailyVerseWidget>
               Builder(
                 builder: (context) {
                   final parsedRef = DailyVerse.parseVerseReference(
-                    todayVerse["verse"]!,
+                    verseData["verse"]!,
                   );
                   return VerseActionsNotes(
-                    verseText: todayVerse["text"]!,
-                    verseReference: todayVerse["verse"]!,
+                    verseText: verseData["text"]!,
+                    verseReference: verseData["verse"]!,
                     book: parsedRef['book'] as String,
                     chapter: parsedRef['chapter'] as int,
                     verse: parsedRef['verse'].toString(),
-                    onBookmarkChanged: widget.onRefresh,
+                    onBookmarkChanged: () {
+                      // Optionally trigger a rebuild or specific action if needed after bookmarking
+                      // e.g., Provider.of<DailyVerse>(context, listen: false).loadDailyVerse();
+                    },
                   );
                 },
               ),
@@ -204,7 +213,7 @@ class _DailyVerseWidgetState extends State<DailyVerseWidget>
     );
   }
 
-  Widget _buildFullLayout(FontSettingsProvider fontSettings) {
+  Widget _buildFullLayout(FontSettingsProvider fontSettings, Map<String, String> verseData) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -249,7 +258,7 @@ class _DailyVerseWidgetState extends State<DailyVerseWidget>
                       ),
                     ),
                     Text(
-                      _formatTime(_currentTime),
+                      _formatDuration(_timeUntilNextVerse), // Use countdown
                       style: TextStyle(
                         fontFamily: fontSettings.fontFamily,
                         fontSize: fontSettings.fontSize - 1,
@@ -264,7 +273,7 @@ class _DailyVerseWidgetState extends State<DailyVerseWidget>
         ),
         const SizedBox(height: 20),
         Text(
-          todayVerse["text"]!,
+          verseData["text"]!,
           style: TextStyle(
             fontFamily: fontSettings.fontFamily,
             fontSize: fontSettings.fontSize + 6,
@@ -285,7 +294,7 @@ class _DailyVerseWidgetState extends State<DailyVerseWidget>
                 borderRadius: BorderRadius.circular(20),
               ),
               child: Text(
-                todayVerse["verse"]!,
+                verseData["verse"]!,
                 style: TextStyle(
                   fontFamily: fontSettings.fontFamily,
                   fontSize: fontSettings.fontSize - 1,
@@ -299,15 +308,17 @@ class _DailyVerseWidgetState extends State<DailyVerseWidget>
               Builder(
                 builder: (context) {
                   final parsedRef = DailyVerse.parseVerseReference(
-                    todayVerse["verse"]!,
+                    verseData["verse"]!,
                   );
                   return VerseActionsNotes(
-                    verseText: todayVerse["text"]!,
-                    verseReference: todayVerse["verse"]!,
+                    verseText: verseData["text"]!,
+                    verseReference: verseData["verse"]!,
                     book: parsedRef['book'] as String,
                     chapter: parsedRef['chapter'] as int,
                     verse: parsedRef['verse'].toString(),
-                    onBookmarkChanged: widget.onRefresh,
+                    onBookmarkChanged: () {
+                      // Optionally trigger a rebuild or specific action if needed after bookmarking
+                    },
                   );
                 },
               ),
@@ -335,7 +346,7 @@ class _DailyVerseWidgetState extends State<DailyVerseWidget>
                 ),
                 const SizedBox(width: 8),
                 Text(
-                  "Current time: ${_formatTime(_currentTime)}",
+                  "Next verse in: ${_formatDuration(_timeUntilNextVerse)}", // Use countdown
                   style: TextStyle(
                     fontFamily: fontSettings.fontFamily,
                     fontSize: fontSettings.fontSize - 2,
@@ -454,7 +465,6 @@ class _DailyVerseWidgetSettingsState extends State<DailyVerseWidgetSettings> {
               value: widget.showTimer,
 
               onChanged: widget.onShowTimerChanged,
-
             ),
 
             SwitchListTile(
@@ -474,11 +484,9 @@ class _DailyVerseWidgetSettingsState extends State<DailyVerseWidgetSettings> {
         ),
 
       ),
-
     );
-
   }
-
 }
+
 
 
