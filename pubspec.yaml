@@ -35,8 +35,5 @@ dev_dependencies:
 flutter:
   uses-material-design: true
   assets:
-    - assets/bible/AM/
-    - assets/bible/kjv/
     - assets/images/
     - assets/verse/
-    - .env

@@ -91,7 +91,7 @@ class _SearchScreenState extends State<SearchScreen> {
 
     setState(() => _loading = true);
 
-    final results = await searchBible(query, isAM);
+    final results = await searchBible(query);
 
     if (!mounted) return; // prevent setState after dispose
     setState(() {
@@ -134,27 +134,27 @@ class _SearchScreenState extends State<SearchScreen> {
                 ),
               ],
             ),
-          )
+          ),
         ],
       ),
       body: _loading
           ? const Center(child: CircularProgressIndicator())
           : _filtered.isEmpty
-              ? const Center(child: Text("Type to search verses..."))
-              : ListView.builder(
-                  itemCount: _filtered.length,
-                  itemBuilder: (context, index) {
-                    final verse = _filtered[index];
-                    return ListTile(
-                      title: _highlightText(
-                        verse["text"] ?? "",
-                        _controller.text,
-                        context,
-                      ),
-                      subtitle: Text(verse["reference"] ?? ""),
-                    );
-                  },
-                ),
+          ? const Center(child: Text("Type to search verses..."))
+          : ListView.builder(
+              itemCount: _filtered.length,
+              itemBuilder: (context, index) {
+                final verse = _filtered[index];
+                return ListTile(
+                  title: _highlightText(
+                    verse["text"] ?? "",
+                    _controller.text,
+                    context,
+                  ),
+                  subtitle: Text(verse["reference"] ?? ""),
+                );
+              },
+            ),
     );
   }
 }
