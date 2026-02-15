@@ -8,7 +8,6 @@ import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 import 'package:openbible/models/notes.dart';
 import 'package:openbible/pages/bookmarks_screen.dart';
-import 'package:openbible/services/sync_service.dart';
 import 'package:openbible/theme/font_settings_provider.dart';
 import 'package:openbible/utils/bible_class.dart';
 import 'package:openbible/utils/services.dart';
@@ -32,7 +31,6 @@ class _BibleScreenState extends State<BibleScreen> {
   final ScrollController _scrollController = ScrollController();
   bool _isVisible = true;
 
-  late SyncService _syncService;
   List<Note> _notes = [];
   bool _syncServiceInitialized = false;
 
@@ -71,7 +69,6 @@ class _BibleScreenState extends State<BibleScreen> {
     bibleFuture = loadBibleBook(currentFile, isAM ? "AM" : "kjv");
 
     loadBibleState();
-    _initServices();
 
     _scrollController.addListener(() {
       if (_scrollController.position.userScrollDirection ==
@@ -82,17 +79,6 @@ class _BibleScreenState extends State<BibleScreen> {
         if (!_isVisible) setState(() => _isVisible = true);
       }
     });
-  }
-
-  void _initServices() async {
-    _syncService = SyncService();
-    await _syncService.initialize();
-    if (mounted) {
-      setState(() {
-        _notes = _syncService.getNotes();
-        _syncServiceInitialized = true;
-      });
-    }
   }
 
   @override
@@ -261,81 +247,69 @@ class _BibleScreenState extends State<BibleScreen> {
   ) {
     showModalBottomSheet(
       context: context,
-      builder: (context) => ChangeNotifierProvider.value(
-        value: _syncService,
-        child: Container(
-          padding: const EdgeInsets.all(16),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Container(
-                width: double.infinity,
-                padding: const EdgeInsets.all(16),
-                decoration: BoxDecoration(
-                  color: Theme.of(context).colorScheme.surfaceContainerHighest,
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      verseReference,
-                      style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                        fontWeight: FontWeight.bold,
-
-                        color: Theme.of(context).colorScheme.primary,
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-
-                    Text(
-                      verseText,
-                      style: Theme.of(context).textTheme.bodyLarge,
-                    ),
-                  ],
-                ),
+      builder: (context) => Container(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(16),
+              decoration: BoxDecoration(
+                color: Theme.of(context).colorScheme.surfaceContainerHighest,
+                borderRadius: BorderRadius.circular(12),
               ),
-              const SizedBox(height: 16),
-              // Action buttons
-              VerseActionsNotes(
-                verseText: verseText,
-                verseReference: verseReference,
-                book: book,
-                chapter: chapter,
-                verse: verse,
-                onBookmarkChanged: () {
-                  if (mounted) {
-                    setState(() {
-                      _notes = _syncService.getNotes();
-                    });
-                  }
-                },
-              ),
-              const SizedBox(height: 16),
-              // Quick actions
-              Row(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Expanded(
-                    child: OutlinedButton.icon(
-                      onPressed: () =>
-                          _copyVerse(context, verseText, verseReference),
-                      icon: const Icon(Icons.copy),
-                      label: const Text('Copy'),
+                  Text(
+                    verseReference,
+                    style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                      fontWeight: FontWeight.bold,
+
+                      color: Theme.of(context).colorScheme.primary,
                     ),
                   ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: OutlinedButton.icon(
-                      onPressed: () =>
-                          _shareVerse(context, verseText, verseReference),
-                      icon: const Icon(Icons.share),
-                      label: const Text('Share'),
-                    ),
-                  ),
+                  const SizedBox(height: 8),
+
+                  Text(verseText, style: Theme.of(context).textTheme.bodyLarge),
                 ],
               ),
-            ],
-          ),
+            ),
+            const SizedBox(height: 16),
+            // Action buttons
+            VerseActionsNotes(
+              verseText: verseText,
+              verseReference: verseReference,
+              book: book,
+              chapter: chapter,
+              verse: verse,
+              onBookmarkChanged: () {},
+            ),
+            const SizedBox(height: 16),
+            // Quick actions
+            Row(
+              children: [
+                Expanded(
+                  child: OutlinedButton.icon(
+                    onPressed: () =>
+                        _copyVerse(context, verseText, verseReference),
+                    icon: const Icon(Icons.copy),
+                    label: const Text('Copy'),
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: OutlinedButton.icon(
+                    onPressed: () =>
+                        _shareVerse(context, verseText, verseReference),
+                    icon: const Icon(Icons.share),
+                    label: const Text('Share'),
+                  ),
+                ),
+              ],
+            ),
+          ],
         ),
       ),
     );

@@ -1,21 +1,21 @@
 import 'package:drift/drift.dart';
 
 class Note implements Insertable<Note> {
-  int? id; // Supabase ID
-  int? localId; // Drift local DB ID
+  int? id;
+  int? localId;
   String title;
   String content;
   String? verse;
-  String? verseReference; // Full verse reference like "John 3:16"
-  String? book; // Book name
-  int? chapter; // Chapter number
-  String? verseNumber; // Verse number
-  String? userId; // UUID from Supabase
+  String? verseReference;
+  String? book;
+  int? chapter;
+  String? verseNumber;
+  String? userId;
   DateTime date;
   DateTime? createdAt;
   DateTime lastModified;
-  bool isLocalOnly; // True if note exists only locally (not synced yet)
-  bool isBookmark; // True if this is a bookmarked verse
+  bool isLocalOnly;
+  bool isBookmark;
 
   Note({
     this.id,
@@ -56,29 +56,31 @@ class Note implements Insertable<Note> {
   }
 
   factory Note.fromJson(Map<String, dynamic> json) => Note(
-        id: json['id'],
-        localId: json['localId'],
-        title: json['title']?.toString() ?? '',
-        content: json['content']?.toString() ?? '',
-        verse: json['verse']?.toString(),
-        verseReference: json['verse_reference']?.toString(),
-        book: json['book']?.toString(),
-        chapter: json['chapter'] != null
-            ? int.tryParse(json['chapter'].toString())
-            : null,
-        verseNumber: json['verse_number']?.toString(),
-        userId: json['user_id']?.toString(),
-        date: DateTime.tryParse(json['created_at']?.toString() ?? '') ??
-            DateTime.now(),
-        createdAt: DateTime.tryParse(json['created_at']?.toString() ?? '') ??
-            DateTime.now(),
-        lastModified: json['last_modified'] != null
-            ? DateTime.tryParse(json['last_modified'].toString()) ??
-                DateTime.now()
-            : DateTime.now(),
-        isBookmark: json['is_bookmark'] == true ||
-            json['is_bookmark']?.toString() == 'true',
-      );
+    id: json['id'],
+    localId: json['localId'],
+    title: json['title']?.toString() ?? '',
+    content: json['content']?.toString() ?? '',
+    verse: json['verse']?.toString(),
+    verseReference: json['verse_reference']?.toString(),
+    book: json['book']?.toString(),
+    chapter: json['chapter'] != null
+        ? int.tryParse(json['chapter'].toString())
+        : null,
+    verseNumber: json['verse_number']?.toString(),
+    userId: json['user_id']?.toString(),
+    date:
+        DateTime.tryParse(json['created_at']?.toString() ?? '') ??
+        DateTime.now(),
+    createdAt:
+        DateTime.tryParse(json['created_at']?.toString() ?? '') ??
+        DateTime.now(),
+    lastModified: json['last_modified'] != null
+        ? DateTime.tryParse(json['last_modified'].toString()) ?? DateTime.now()
+        : DateTime.now(),
+    isBookmark:
+        json['is_bookmark'] == true ||
+        json['is_bookmark']?.toString() == 'true',
+  );
 
   Note copyWith({
     int? id,

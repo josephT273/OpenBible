@@ -1,15 +1,15 @@
 import 'package:drift/drift.dart';
 
 class VerseBookmark implements Insertable<VerseBookmark> {
-  int? id; // Local DB ID
-  int? remoteId; // Supabase ID
+  int? id;
+  int? remoteId;
   String verseText;
   String verseReference;
   String book;
   int chapter;
   int verse;
   DateTime dateAdded;
-  String? note; // Optional personal note
+  String? note;
   bool isFavorite;
 
   VerseBookmark({
@@ -26,29 +26,29 @@ class VerseBookmark implements Insertable<VerseBookmark> {
   });
 
   Map<String, dynamic> toJson() => {
-        'id': remoteId, // Send remoteId to Supabase
-        'verseText': verseText,
-        'verseReference': verseReference,
-        'book': book,
-        'chapter': chapter,
-        'verse': verse,
-        'dateAdded': dateAdded.toIso8601String(),
-        'note': note,
-        'isFavorite': isFavorite,
-      };
+    'id': remoteId,
+    'verseText': verseText,
+    'verseReference': verseReference,
+    'book': book,
+    'chapter': chapter,
+    'verse': verse,
+    'dateAdded': dateAdded.toIso8601String(),
+    'note': note,
+    'isFavorite': isFavorite,
+  };
 
   factory VerseBookmark.fromJson(Map<String, dynamic> json) => VerseBookmark(
-        id: json['localId'], // local id is not part of remote json
-        remoteId: json['id'],
-        verseText: json['verseText'],
-        verseReference: json['verseReference'],
-        book: json['book'],
-        chapter: json['chapter'],
-        verse: json['verse'],
-        dateAdded: DateTime.parse(json['dateAdded']),
-        note: json['note'],
-        isFavorite: json['isFavorite'] ?? false,
-      );
+    id: json['localId'],
+    remoteId: json['id'],
+    verseText: json['verseText'],
+    verseReference: json['verseReference'],
+    book: json['book'],
+    chapter: json['chapter'],
+    verse: json['verse'],
+    dateAdded: DateTime.parse(json['dateAdded']),
+    note: json['note'],
+    isFavorite: json['isFavorite'] ?? false,
+  );
 
   VerseBookmark copyWith({
     int? id,
@@ -86,7 +86,7 @@ class VerseBookmark implements Insertable<VerseBookmark> {
 
   @override
   int get hashCode => verseReference.hashCode ^ verseText.hashCode;
-  
+
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};

@@ -1,11 +1,9 @@
 import 'package:flutter/material.dart';
-import 'package:openbible/theme/open_bible_theme.dart';
-import 'package:openbible/theme/font_settings_provider.dart';
 import 'package:openbible/models/notes.dart';
-import 'package:openbible/services/sync_service.dart';
+import 'package:openbible/theme/font_settings_provider.dart';
+import 'package:openbible/theme/open_bible_theme.dart';
 import 'package:openbible/widgets/daily_verse_widget.dart';
 import 'package:provider/provider.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -15,8 +13,6 @@ class HomeScreen extends StatefulWidget {
 }
 
 class _HomeScreenState extends State<HomeScreen> {
-  User? user;
-  final supabase = Supabase.instance.client;
   String title = "Home";
   List<Note> _recentNotes = [];
   bool _isLoadingNotes = true;
@@ -24,41 +20,14 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   void initState() {
     super.initState();
-    user = supabase.auth.currentUser;
-    title = user?.userMetadata?["username"] ?? "Home";
     _loadRecentNotes();
   }
 
   Future<void> _loadRecentNotes() async {
-    if (user != null) {
-      final syncService = Provider.of<SyncService>(context, listen: false);
-      await syncService.initialize();
-      final allNotes = syncService.getNotes();
-
-      // Get both regular notes and bookmarked verses
-      final regularNotes = allNotes
-          .where((note) => !note.isBookmark)
-          .take(2)
-          .toList();
-      final bookmarkedVerses = allNotes
-          .where((note) => note.isBookmark)
-          .take(1)
-          .toList();
-
-     
-
-      if (mounted) {
-        setState(() {
-          _recentNotes = [...regularNotes, ...bookmarkedVerses];
-          _isLoadingNotes = false;
-        });
-      }
-    } else {
-      if (mounted) {
-        setState(() {
-          _isLoadingNotes = false;
-        });
-      }
+    if (mounted) {
+      setState(() {
+        _isLoadingNotes = false;
+      });
     }
   }
 
@@ -170,15 +139,6 @@ class _HomeScreenState extends State<HomeScreen> {
                   ),
                 ),
                 const Spacer(),
-                if (user != null)
-                  TextButton.icon(
-                    onPressed: () {
-                      // Navigate to notes screen - using bottom navigation
-                      // This will be handled by the parent widget
-                    },
-                    icon: const Icon(Icons.arrow_forward, size: 18),
-                    label: const Text("View All"),
-                  ),
               ],
             ),
             const SizedBox(height: 16),
@@ -206,9 +166,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     ),
                     const SizedBox(height: 12),
                     Text(
-                      user != null
-                          ? "No notes yet. Start writing your thoughts!"
-                          : "Sign in to view your notes",
+                      "No notes yet. Start writing your thoughts!",
                       style: TextStyle(
                         fontFamily: fontSettings.fontFamily,
                         fontSize: fontSettings.fontSize - 1,
@@ -216,17 +174,13 @@ class _HomeScreenState extends State<HomeScreen> {
                       ),
                       textAlign: TextAlign.center,
                     ),
-                    if (user != null) ...[
-                      const SizedBox(height: 16),
-                      FilledButton.icon(
-                        onPressed: () {
-                          // Navigate to notes screen - using bottom navigation
-                          // This will be handled by the parent widget
-                        },
-                        icon: const Icon(Icons.add, size: 18),
-                        label: const Text("Create Note"),
-                      ),
-                    ],
+
+                    const SizedBox(height: 16),
+                    FilledButton.icon(
+                      onPressed: () {},
+                      icon: const Icon(Icons.add, size: 18),
+                      label: const Text("Create Note"),
+                    ),
                   ],
                 ),
               )

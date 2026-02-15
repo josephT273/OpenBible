@@ -1,9 +1,8 @@
 import 'package:flutter/material.dart';
-import 'package:openbible/theme/open_bible_theme.dart';
 import 'package:openbible/theme/font_settings_provider.dart';
+import 'package:openbible/theme/open_bible_theme.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:provider/provider.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
 
 class SettingsScreen extends StatefulWidget {
   const SettingsScreen({super.key});
@@ -18,24 +17,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
   String version = '';
   String buildNumber = '';
   bool isLoggedIn = false;
-  User? user;
-
-  final supabase = Supabase.instance.client;
 
   @override
   void initState() {
     super.initState();
     _loadPackageInfo();
-    _checkAuthUser();
-  }
-
-  Future<void> _checkAuthUser() async {
-    user = supabase.auth.currentUser;
-    if (mounted) {
-      setState(() {
-        isLoggedIn = user != null;
-      });
-    }
   }
 
   Future<void> _loadPackageInfo() async {
@@ -68,72 +54,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
         child: const Text("Close"),
       ),
     ],
-  );
-
-  Widget _profileHeader() => Card(
-    margin: const EdgeInsets.all(16),
-    elevation: 0,
-    child: Padding(
-      padding: const EdgeInsets.all(20),
-      child: Column(
-        children: [
-          CircleAvatar(
-            radius: 50,
-            backgroundColor: Theme.of(context).colorScheme.primaryContainer,
-            child: const Icon(Icons.person, size: 50, color: Colors.white),
-          ),
-          const SizedBox(height: 16),
-          Text(
-            user?.userMetadata?["username"] ?? "Guest User",
-            style: Theme.of(
-              context,
-            ).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w600),
-          ),
-          const SizedBox(height: 8),
-          Text(
-            "Favorite Verse: John 3:16",
-            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-              color: Theme.of(context).colorScheme.onSurfaceVariant,
-            ),
-          ),
-          const SizedBox(height: 20),
-          Wrap(
-            spacing: 12,
-            runSpacing: 8,
-            alignment: WrapAlignment.center,
-            children: [
-              FilledButton.icon(
-                onPressed: () {},
-                icon: const Icon(Icons.edit, size: 18),
-                label: const Text("Edit Profile"),
-                style: FilledButton.styleFrom(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 16,
-                    vertical: 12,
-                  ),
-                ),
-              ),
-              OutlinedButton.icon(
-                onPressed: () async {
-                  await supabase.auth.signOut();
-                  if (mounted) {
-                    setState(() => isLoggedIn = false);
-                  }
-                },
-                icon: const Icon(Icons.logout, size: 18),
-                label: const Text("Logout"),
-                style: OutlinedButton.styleFrom(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 16,
-                    vertical: 12,
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ],
-      ),
-    ),
   );
 
   Widget _fontPreview() {
@@ -452,432 +372,210 @@ class _SettingsScreenState extends State<SettingsScreen> {
     );
   }
 
-    Widget _resetFontSettings() {
+  Widget _resetFontSettings() {
+    final fontSettings = Provider.of<FontSettingsProvider>(context);
 
-      final fontSettings = Provider.of<FontSettingsProvider>(context);
+    return Card(
+      margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
 
-      return Card(
+      elevation: 0,
 
-        margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+      child: ListTile(
+        leading: Icon(
+          Icons.restore,
 
-        elevation: 0,
-
-        child: ListTile(
-
-          leading: Icon(
-
-            Icons.restore,
-
-            color: Theme.of(context).colorScheme.error,
-
-          ),
-
-          title: const Text('Reset Font Settings'),
-
-          subtitle: const Text('Restore default font settings'),
-
-          trailing: const Icon(Icons.chevron_right),
-
-          onTap: () {
-
-            showDialog(
-
-              context: context,
-
-              builder: (context) => AlertDialog(
-
-                title: const Text('Reset Font Settings'),
-
-                content: const Text(
-
-                  'Are you sure you want to reset all font settings to default?',
-
-                ),
-
-  actions: [
-
-                  TextButton(
-
-                    onPressed: () => Navigator.pop(context),
-
-                    child: const Text('Cancel'),
-
-                  ),
-
-                  FilledButton(
-
-                    onPressed: () {
-
-                      fontSettings.resetToDefaults();
-
-                      Navigator.pop(context);
-
-                    },
-
-                    child: const Text('Reset'),
-
-                  ),
-
-                ],
-
-              ),
-
-            );
-
-          },
-
+          color: Theme.of(context).colorScheme.error,
         ),
 
-      );
+        title: const Text('Reset Font Settings'),
 
-    }
+        subtitle: const Text('Restore default font settings'),
 
-  
+        trailing: const Icon(Icons.chevron_right),
 
-    Widget _bookmarkColorSelector() {
+        onTap: () {
+          showDialog(
+            context: context,
 
-      final fontSettings = Provider.of<FontSettingsProvider>(context);
+            builder: (context) => AlertDialog(
+              title: const Text('Reset Font Settings'),
 
-      return Card(
-
-        margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-
-        elevation: 0,
-
-        child: Padding(
-
-          padding: const EdgeInsets.all(16),
-
-          child: Column(
-
-            crossAxisAlignment: CrossAxisAlignment.start,
-
-            children: [
-
-              Row(
-
-                children: [
-
-                  Icon(
-
-                    Icons.color_lens,
-
-                    color: Theme.of(context).colorScheme.primary,
-
-                  ),
-
-                  const SizedBox(width: 8),
-
-                  Text(
-
-                    'Bookmark Color',
-
-                    style: Theme.of(context).textTheme.titleMedium?.copyWith(
-
-                          fontWeight: FontWeight.w600,
-
-                        ),
-
-                  ),
-
-                ],
-
+              content: const Text(
+                'Are you sure you want to reset all font settings to default?',
               ),
 
-              const SizedBox(height: 16),
-
-              Wrap(
-
-                spacing: 8,
-
-                runSpacing: 8,
-
-                children: FontSettingsProvider.availableBookmarkColors.map((
-
-                  Color color,
-
-                ) {
-
-                  final isSelected = fontSettings.bookmarkColor == color;
-
-                  return GestureDetector(
-
-                    onTap: () {
-
-                      fontSettings.setBookmarkColor(color);
-
-                    },
-
-                    child: CircleAvatar(
-
-                      radius: 20,
-
-                      backgroundColor: color,
-
-                      child: isSelected
-
-                          ? const Icon(Icons.check, color: Colors.white)
-
-                          : null,
-
-                    ),
-
-                  );
-
-                }).toList(),
-
-              ),
-
-            ],
-
-          ),
-
-        ),
-
-      );
-
-    }
-
-  
-
-    @override
-
-    Widget build(BuildContext context) {
-
-      final wide = MediaQuery.of(context).size.width > 600;
-
-  
-
-      final profileOrLogin = isLoggedIn
-
-          ? _profileHeader()
-
-          : Card(
-
-              margin: const EdgeInsets.all(16),
-
-              child: Padding(
-
-                padding: const EdgeInsets.all(20),
-
-                child: Column(
-
-                  children: [
-
-                    Icon(
-
-                      Icons.person_add,
-
-                      size: 64,
-
-                      color: Theme.of(context).colorScheme.primary,
-
-                    ),
-
-                    const SizedBox(height: 16),
-
-                    Text(
-
-                      'Welcome to OpenBible',
-
-                      style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-
-                            fontWeight: FontWeight.w600,
-
-                          ),
-
-                    ),
-
-                    const SizedBox(height: 8),
-
-                    Text(
-
-                      'Sign in to sync your notes and preferences',
-
-                      style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-
-                            color: Theme.of(context).colorScheme.onSurfaceVariant,
-
-                          ),
-
-                      textAlign: TextAlign.center,
-
-                    ),
-
-                    const SizedBox(height: 20),
-
-                    FilledButton.icon(
-
-                      onPressed: () async {
-
-                        await Navigator.pushNamed(context, "/auth");
-
-                        _checkAuthUser();
-
-                      },
-
-                      icon: const Icon(Icons.login),
-
-                      label: const Text("Sign In"),
-
-                      style: FilledButton.styleFrom(
-
-                        padding: const EdgeInsets.symmetric(
-
-                          horizontal: 24,
-
-                          vertical: 12,
-
-                        ),
-
-                      ),
-
-                    ),
-
-                  ],
-
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.pop(context),
+
+                  child: const Text('Cancel'),
                 ),
 
-              ),
+                FilledButton(
+                  onPressed: () {
+                    fontSettings.resetToDefaults();
 
-            );
+                    Navigator.pop(context);
+                  },
 
-  
-
-      return Scaffold(
-
-        appBar: AppBar(
-
-          title: const Text("Settings"),
-
-          centerTitle: true,
-
-          actions: [
-
-            IconButton(
-
-              icon: const Icon(Icons.refresh),
-
-              onPressed: () {
-
-                _checkAuthUser();
-
-                _loadPackageInfo();
-
-              },
-
-              tooltip: 'Refresh',
-
+                  child: const Text('Reset'),
+                ),
+              ],
             ),
-
-          ],
-
-        ),
-
-        body: LayoutBuilder(
-
-          builder: (_, constraints) {
-
-            if (wide) {
-
-              return Row(
-
-                crossAxisAlignment: CrossAxisAlignment.start,
-
-                children: [
-
-                  Expanded(
-
-                    flex: 1,
-
-                    child: SingleChildScrollView(child: profileOrLogin),
-
-                  ),
-
-                  Expanded(
-
-                    flex: 2,
-
-                    child: SingleChildScrollView(
-
-                      child: Column(
-
-                        children: [
-
-                          _fontPreview(),
-
-                          _fontFamilySelector(),
-
-                          _fontSizeSelector(),
-
-                          _fontWeightSelector(),
-
-                          _bookmarkColorSelector(),
-
-                          _appearanceSettings(),
-
-                          _appSettings(),
-
-                          _resetFontSettings(),
-
-                          const SizedBox(height: 20),
-
-                        ],
-
-                      ),
-
-                    ),
-
-                  ),
-
-                ],
-
-              );
-
-            } else {
-
-              return SingleChildScrollView(
-
-                child: Column(
-
-                  children: [
-
-                    profileOrLogin,
-
-                    _fontPreview(),
-
-                    _fontFamilySelector(),
-
-                    _fontSizeSelector(),
-
-                    _fontWeightSelector(),
-
-                    _bookmarkColorSelector(),
-
-                    _appearanceSettings(),
-
-                    _appSettings(),
-
-                    _resetFontSettings(),
-
-                    const SizedBox(height: 20),
-
-                  ],
-
-                ),
-
-              );
-
-            }
-
-          },
-
-        ),
-
-      );
-
-    }
-
+          );
+        },
+      ),
+    );
   }
 
-  
+  Widget _bookmarkColorSelector() {
+    final fontSettings = Provider.of<FontSettingsProvider>(context);
+
+    return Card(
+      margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+
+      elevation: 0,
+
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+
+          children: [
+            Row(
+              children: [
+                Icon(
+                  Icons.color_lens,
+
+                  color: Theme.of(context).colorScheme.primary,
+                ),
+
+                const SizedBox(width: 8),
+
+                Text(
+                  'Bookmark Color',
+
+                  style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ],
+            ),
+
+            const SizedBox(height: 16),
+
+            Wrap(
+              spacing: 8,
+
+              runSpacing: 8,
+
+              children: FontSettingsProvider.availableBookmarkColors.map((
+                Color color,
+              ) {
+                final isSelected = fontSettings.bookmarkColor == color;
+
+                return GestureDetector(
+                  onTap: () {
+                    fontSettings.setBookmarkColor(color);
+                  },
+
+                  child: CircleAvatar(
+                    radius: 20,
+
+                    backgroundColor: color,
+
+                    child: isSelected
+                        ? const Icon(Icons.check, color: Colors.white)
+                        : null,
+                  ),
+                );
+              }).toList(),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final wide = MediaQuery.of(context).size.width > 600;
+
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text("Settings"),
+
+        centerTitle: true,
+
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.refresh),
+
+            onPressed: () {
+              _loadPackageInfo();
+            },
+
+            tooltip: 'Refresh',
+          ),
+        ],
+      ),
+
+      body: LayoutBuilder(
+        builder: (_, constraints) {
+          if (wide) {
+            return Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+
+              children: [
+                Expanded(
+                  flex: 2,
+
+                  child: SingleChildScrollView(
+                    child: Column(
+                      children: [
+                        _fontPreview(),
+
+                        _fontFamilySelector(),
+
+                        _fontSizeSelector(),
+
+                        _fontWeightSelector(),
+
+                        _bookmarkColorSelector(),
+
+                        _appearanceSettings(),
+
+                        _appSettings(),
+
+                        _resetFontSettings(),
+
+                        const SizedBox(height: 20),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
+            );
+          } else {
+            return SingleChildScrollView(
+              child: Column(
+                children: [
+                  _fontPreview(),
+                  _fontFamilySelector(),
+                  _fontSizeSelector(),
+                  _fontWeightSelector(),
+                  _bookmarkColorSelector(),
+                  _appearanceSettings(),
+                  _appSettings(),
+                  _resetFontSettings(),
+                  const SizedBox(height: 20),
+                ],
+              ),
+            );
+          }
+        },
+      ),
+    );
+  }
+}
