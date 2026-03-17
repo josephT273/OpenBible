@@ -57,12 +57,12 @@ class FontSettingsProvider extends ChangeNotifier {
     _fontSize = settings.get('fontSize', defaultValue: 16.0).toDouble();
     final weightValue = settings.get('fontWeight', defaultValue: 400);
     _fontWeight = FontWeight.values.firstWhere(
-      (w) => w.index == (weightValue - 100) ~/ 100,
+      (w) => w.value == weightValue - 100,
       orElse: () => FontWeight.normal,
     );
     final colorValue = settings.get(
       'bookmarkColor',
-      defaultValue: Colors.blue.value,
+      defaultValue: Colors.blue.toARGB32(),
     );
     _bookmarkColor = Color(colorValue);
     notifyListeners();
@@ -99,7 +99,7 @@ class FontSettingsProvider extends ChangeNotifier {
   void setFontWeight(FontWeight weight) {
     if (_fontWeight != weight) {
       _fontWeight = weight;
-      settings.put('fontWeight', weight.index * 100 + 100);
+      settings.put('fontWeight', weight.value + 100);
       notifyListeners();
     }
   }
@@ -107,7 +107,7 @@ class FontSettingsProvider extends ChangeNotifier {
   void setBookmarkColor(Color color) {
     if (_bookmarkColor != color) {
       _bookmarkColor = color;
-      settings.put('bookmarkColor', color.value);
+      settings.put('bookmarkColor', color.toARGB32());
       notifyListeners();
     }
   }

@@ -3,7 +3,6 @@ import 'dart:convert';
 import 'package:flutter/services.dart';
 import 'package:openbible/models/bible.dart';
 import 'package:openbible/utils/bible_versions.dart';
-import 'package:openbible/utils/services.dart';
 
 Future<List<BibleVersion>> loadBibleVersions() async {
   final jsonString = await rootBundle.loadString(

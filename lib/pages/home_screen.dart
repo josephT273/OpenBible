@@ -17,7 +17,6 @@ class _HomeScreenState extends State<HomeScreen> {
   List<Note> _recentNotes = [];
   bool _isLoadingNotes = true;
   int _streakCount = 0;
-  int _totalDaysRead = 0;
 
   @override
   void initState() {
@@ -44,7 +43,6 @@ class _HomeScreenState extends State<HomeScreen> {
   Future<void> _loadReadingStats() async {
     final settingsBox = await Hive.openBox("settings");
     final streak = settingsBox.get("readingStreak", defaultValue: 0) as int;
-    final totalDays = settingsBox.get("totalDaysRead", defaultValue: 0) as int;
 
     final lastReadDate = settingsBox.get("lastReadDate") as String?;
     if (lastReadDate != null) {
@@ -63,7 +61,6 @@ class _HomeScreenState extends State<HomeScreen> {
     if (mounted) {
       setState(() {
         _streakCount = streak;
-        _totalDaysRead = totalDays;
       });
     }
   }

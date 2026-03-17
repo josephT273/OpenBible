@@ -1,7 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:openbible/theme/colors.dart';
-import 'package:openbible/theme/font_settings_provider.dart';
-import 'package:provider/provider.dart';
 
 class SplashScreen extends StatefulWidget {
   const SplashScreen({super.key});
@@ -100,7 +98,6 @@ class _SplashScreenState extends State<SplashScreen>
 
   @override
   Widget build(BuildContext context) {
-    final fontSettings = Provider.of<FontSettingsProvider>(context);
     final isDarkMode = Theme.of(context).brightness == Brightness.dark;
     final colorScheme = isDarkMode ? darkColorScheme : lightColorScheme;
 

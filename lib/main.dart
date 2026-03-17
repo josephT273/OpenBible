@@ -57,7 +57,6 @@ class _MainPageState extends State<MainPage> {
   @override
   Widget build(BuildContext context) {
     final themeProvider = Provider.of<ThemeProvider>(context);
-    final fontSettingsProvider = Provider.of<FontSettingsProvider>(context);
 
     return MaterialApp(
       title: 'OpenBible',
