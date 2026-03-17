@@ -18,8 +18,12 @@ class HomePage extends StatefulWidget {
 class HomePageState extends State<HomePage> {
   int _currentIndex = 0;
 
-  static void navigateToBible() {
-    // Navigate to bible - handled by parent
+  static HomePageState? of(BuildContext context) {
+    return context.findAncestorStateOfType<HomePageState>();
+  }
+
+  void goToTab(int index) {
+    setState(() => _currentIndex = index);
   }
 
   void goToBible() {

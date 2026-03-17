@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:hive_flutter/hive_flutter.dart';
+import 'package:openbible/home_page.dart';
 import 'package:openbible/providers/bible_provider.dart';
 import 'package:openbible/utils/bible_helper.dart';
 import 'package:provider/provider.dart';
@@ -117,8 +118,7 @@ class _SearchScreenState extends State<SearchScreen> {
     await settingsBox.put("lastVerse", verseNum);
 
     if (mounted) {
-      // Pop back to home
-      Navigator.of(context).pop();
+      HomePageState.of(context)?.goToBible();
     }
   }
 
