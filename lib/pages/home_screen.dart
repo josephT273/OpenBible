@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:hive_flutter/hive_flutter.dart';
+import 'package:openbible/database/note_database.dart';
 import 'package:openbible/models/notes.dart';
 import 'package:openbible/theme/font_settings_provider.dart';
 import 'package:openbible/theme/open_bible_theme.dart';
@@ -13,101 +15,62 @@ class HomeScreen extends StatefulWidget {
 }
 
 class _HomeScreenState extends State<HomeScreen> {
-  String title = "Home";
   List<Note> _recentNotes = [];
   bool _isLoadingNotes = true;
+  int _streakCount = 0;
+  int _totalDaysRead = 0;
 
   @override
   void initState() {
     super.initState();
     _loadRecentNotes();
+    _loadReadingStats();
   }
 
   Future<void> _loadRecentNotes() async {
+    final noteDb = NoteDatabase();
+    final allNotes = noteDb.notes;
+
+    final sortedNotes = List<Note>.from(allNotes)
+      ..sort((a, b) => b.lastModified.compareTo(a.lastModified));
+
     if (mounted) {
       setState(() {
+        _recentNotes = sortedNotes.take(3).toList();
         _isLoadingNotes = false;
       });
     }
   }
 
-  Widget _buildVerseOfTheDay(BuildContext context) {
-    return const DailyVerseWidget(
-      // onRefresh: () {
-      //   _loadRecentNotes();
-      // },
-    );
+  Future<void> _loadReadingStats() async {
+    final settingsBox = await Hive.openBox("settings");
+    final streak = settingsBox.get("readingStreak", defaultValue: 0) as int;
+    final totalDays = settingsBox.get("totalDaysRead", defaultValue: 0) as int;
+
+    final lastReadDate = settingsBox.get("lastReadDate") as String?;
+    if (lastReadDate != null) {
+      final lastDate = DateTime.tryParse(lastReadDate);
+      if (lastDate != null) {
+        final now = DateTime.now();
+        final today = DateTime(now.year, now.month, now.day);
+        final lastRead = DateTime(lastDate.year, lastDate.month, lastDate.day);
+
+        if (today.difference(lastRead).inDays > 1) {
+          await settingsBox.put("readingStreak", 0);
+        }
+      }
+    }
+
+    if (mounted) {
+      setState(() {
+        _streakCount = streak;
+        _totalDaysRead = totalDays;
+      });
+    }
   }
 
-  Widget _buildReadingProgress(BuildContext context, bool isWide) {
-    final fontSettings = Provider.of<FontSettingsProvider>(context);
-
-    return Card(
-      margin: EdgeInsets.symmetric(horizontal: 16, vertical: isWide ? 8 : 4),
-      elevation: 0,
-      child: Padding(
-        padding: const EdgeInsets.all(20),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Icon(
-                  Icons.trending_up,
-                  color: Theme.of(context).colorScheme.primary,
-                  size: 24,
-                ),
-                const SizedBox(width: 12),
-                Text(
-                  "Reading Plan Progress",
-                  style: TextStyle(
-                    fontFamily: fontSettings.fontFamily,
-                    fontSize: fontSettings.fontSize + 2,
-                    fontWeight: FontWeight.w600,
-                    color: Theme.of(context).colorScheme.onSurface,
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 16),
-            LinearProgressIndicator(
-              value: 0.50,
-              borderRadius: BorderRadius.circular(10),
-              minHeight: 12,
-              backgroundColor: Theme.of(
-                context,
-              ).colorScheme.surfaceContainerHighest,
-              valueColor: AlwaysStoppedAnimation<Color>(
-                Theme.of(context).colorScheme.primary,
-              ),
-            ),
-            const SizedBox(height: 12),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Text(
-                  "50% Complete",
-                  style: TextStyle(
-                    fontFamily: fontSettings.fontFamily,
-                    fontSize: fontSettings.fontSize - 1,
-                    fontWeight: FontWeight.w500,
-                    color: Theme.of(context).colorScheme.primary,
-                  ),
-                ),
-                Text(
-                  "Day 15 of 30",
-                  style: TextStyle(
-                    fontFamily: fontSettings.fontFamily,
-                    fontSize: fontSettings.fontSize - 2,
-                    color: Theme.of(context).colorScheme.onSurfaceVariant,
-                  ),
-                ),
-              ],
-            ),
-          ],
-        ),
-      ),
-    );
+  Widget _buildVerseOfTheDay(BuildContext context) {
+    return const DailyVerseWidget();
   }
 
   Widget _buildRecentNotes(BuildContext context, bool isWide) {
@@ -166,20 +129,13 @@ class _HomeScreenState extends State<HomeScreen> {
                     ),
                     const SizedBox(height: 12),
                     Text(
-                      "No notes yet. Start writing your thoughts!",
+                      "No notes yet",
                       style: TextStyle(
                         fontFamily: fontSettings.fontFamily,
                         fontSize: fontSettings.fontSize - 1,
                         color: Theme.of(context).colorScheme.onSurfaceVariant,
                       ),
                       textAlign: TextAlign.center,
-                    ),
-
-                    const SizedBox(height: 16),
-                    FilledButton.icon(
-                      onPressed: () {},
-                      icon: const Icon(Icons.add, size: 18),
-                      label: const Text("Create Note"),
                     ),
                   ],
                 ),
@@ -188,17 +144,12 @@ class _HomeScreenState extends State<HomeScreen> {
               ...(_recentNotes.map(
                 (note) => Container(
                   margin: const EdgeInsets.only(bottom: 12),
-                  padding: const EdgeInsets.all(16),
+                  padding: const EdgeInsets.all(12),
                   decoration: BoxDecoration(
                     color: Theme.of(
                       context,
                     ).colorScheme.surfaceContainerHighest,
                     borderRadius: BorderRadius.circular(12),
-                    border: Border.all(
-                      color: Theme.of(
-                        context,
-                      ).colorScheme.outline.withValues(alpha: 0.2),
-                    ),
                   ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -218,40 +169,18 @@ class _HomeScreenState extends State<HomeScreen> {
                               overflow: TextOverflow.ellipsis,
                             ),
                           ),
-                          if (note.isLocalOnly)
+                          if (note.isBookmark)
                             Icon(
-                              Icons.cloud_off,
+                              Icons.bookmark,
                               size: 16,
                               color: Theme.of(context).colorScheme.primary,
                             ),
                         ],
                       ),
-                      if (note.isBookmark && note.verseReference != null) ...[
-                        const SizedBox(height: 4),
-                        Row(
-                          children: [
-                            Icon(
-                              Icons.bookmark,
-                              size: 14,
-                              color: Theme.of(context).colorScheme.primary,
-                            ),
-                            const SizedBox(width: 4),
-                            Text(
-                              note.verseReference!,
-                              style: TextStyle(
-                                fontFamily: fontSettings.fontFamily,
-                                fontSize: fontSettings.fontSize - 3,
-                                color: Theme.of(context).colorScheme.primary,
-                                fontStyle: FontStyle.italic,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ] else if (note.verse != null &&
-                          note.verse!.isNotEmpty) ...[
+                      if (note.verseReference != null) ...[
                         const SizedBox(height: 4),
                         Text(
-                          note.verse!,
+                          note.verseReference!,
                           style: TextStyle(
                             fontFamily: fontSettings.fontFamily,
                             fontSize: fontSettings.fontSize - 3,
@@ -260,28 +189,16 @@ class _HomeScreenState extends State<HomeScreen> {
                           ),
                         ),
                       ],
-                      const SizedBox(height: 8),
+                      const SizedBox(height: 4),
                       Text(
                         note.content,
                         style: TextStyle(
                           fontFamily: fontSettings.fontFamily,
                           fontSize: fontSettings.fontSize - 2,
                           color: Theme.of(context).colorScheme.onSurfaceVariant,
-                          height: 1.3,
                         ),
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
-                      ),
-                      const SizedBox(height: 8),
-                      Text(
-                        _formatDate(note.lastModified),
-                        style: TextStyle(
-                          fontFamily: fontSettings.fontFamily,
-                          fontSize: fontSettings.fontSize - 3,
-                          color: Theme.of(
-                            context,
-                          ).colorScheme.onSurfaceVariant.withValues(alpha: 0.7),
-                        ),
                       ),
                     ],
                   ),
@@ -293,21 +210,6 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  String _formatDate(DateTime date) {
-    final now = DateTime.now();
-    final difference = now.difference(date);
-
-    if (difference.inDays == 0) {
-      return "Today";
-    } else if (difference.inDays == 1) {
-      return "Yesterday";
-    } else if (difference.inDays < 7) {
-      return "${difference.inDays} days ago";
-    } else {
-      return "${date.day}/${date.month}/${date.year}";
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
     final themeProvider = Provider.of<ThemeProvider>(context);
@@ -315,9 +217,35 @@ class _HomeScreenState extends State<HomeScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: Text("Welcome, $title"),
+        title: Text("Welcome"),
         centerTitle: false,
         actions: [
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+            decoration: BoxDecoration(
+              color: Theme.of(context).colorScheme.surfaceContainerHighest,
+              borderRadius: BorderRadius.circular(20),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(
+                  Icons.local_fire_department,
+                  color: Colors.orange,
+                  size: 20,
+                ),
+                const SizedBox(width: 4),
+                Text(
+                  '$_streakCount',
+                  style: TextStyle(
+                    fontWeight: FontWeight.bold,
+                    color: Colors.orange,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 8),
           IconButton(
             onPressed: () {
               themeProvider.toggleTheme(!themeProvider.isDarkMode);
@@ -332,6 +260,7 @@ class _HomeScreenState extends State<HomeScreen> {
           IconButton(
             onPressed: () {
               _loadRecentNotes();
+              _loadReadingStats();
             },
             icon: const Icon(Icons.refresh),
             tooltip: 'Refresh',
@@ -341,38 +270,27 @@ class _HomeScreenState extends State<HomeScreen> {
       body: LayoutBuilder(
         builder: (context, constraints) {
           if (isWide) {
-            // Desktop layout
             return SingleChildScrollView(
               child: Padding(
                 padding: const EdgeInsets.all(16),
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    // Left column - Verse of the day
-                    Expanded(
+                    const Expanded(
                       flex: 2,
-                      child: Column(
-                        children: [
-                          _buildVerseOfTheDay(context),
-                          const SizedBox(height: 16),
-                          _buildReadingProgress(context, true),
-                        ],
-                      ),
+                      child: Column(children: [DailyVerseWidget()]),
                     ),
                     const SizedBox(width: 16),
-                    // Right column - Recent notes
                     Expanded(flex: 1, child: _buildRecentNotes(context, true)),
                   ],
                 ),
               ),
             );
           } else {
-            // Mobile layout
             return SingleChildScrollView(
               child: Column(
                 children: [
-                  _buildVerseOfTheDay(context),
-                  _buildReadingProgress(context, false),
+                  const DailyVerseWidget(),
                   _buildRecentNotes(context, false),
                   const SizedBox(height: 20),
                 ],
