@@ -323,17 +323,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
               onChanged: themeProvider.toggleTheme,
             ),
           ),
-          const Divider(height: 1),
-          ListTile(
-            leading: Icon(
-              Icons.language,
-              color: Theme.of(context).colorScheme.primary,
-            ),
-            title: const Text('Language'),
-            subtitle: const Text('Select app language'),
-            trailing: const Icon(Icons.chevron_right),
-            onTap: () {},
-          ),
         ],
       ),
     );
