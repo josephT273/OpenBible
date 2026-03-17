@@ -180,7 +180,7 @@ jobs:
     name: Create Release
     needs: [build-android, build-ios, build-macos, build-linux, build-windows]
     runs-on: ubuntu-latest
-    if: startsWith(github.ref, 'refs/tags/v')
+    if: github.ref == 'refs/heads/main'
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
@@ -221,27 +221,8 @@ jobs:
         with:
           files: release/*
           generate_release_notes: true
-          name: ${{ github.ref_name }}
-          body: |
-            ## Download OpenBible
-            
-            ### Android
-            - [APK](${{ env.GITHUB_SERVER_URL }}/${{ env.GITHUB_REPOSITORY }}/releases/download/${{ github.ref_name }}/OpenBible-android.apk)
-            - [AAB](${{ env.GITHUB_SERVER_URL }}/${{ env.GITHUB_REPOSITORY }}/releases/download/${{ github.ref_name }}/OpenBible-android.aab)
-            
-            ### iOS
-            - Build for simulator available in artifacts
-            
-            ### macOS
-            - Build available in artifacts
-            
-            ### Linux
-            - Build available in artifacts
-            
-            ### Windows
-            - Build available in artifacts
-            
-            ### Web
-            - Deploy the `web` folder to any static hosting service
+          name: OpenBible Release
+          draft: false
+          prerelease: false
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
