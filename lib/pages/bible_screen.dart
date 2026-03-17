@@ -145,18 +145,30 @@ class _BibleScreenState extends State<BibleScreen> with WidgetsBindingObserver {
     final bookBox = await Hive.openBox("settings");
     final savedVersion = bookBox.get("lastVersion") as String?;
     final savedVerse = bookBox.get("lastVerse") as String?;
+    final savedBook = bookBox.get("lastBook") as String?;
+    final savedChapter = bookBox.get("lastChapter") as int?;
 
     final provider = context.read<BibleProvider>();
     currentVersionId = savedVersion ?? provider.currentVersion?.id ?? "KJV";
 
-    // Try to get the last book for this specific version
+    // Check if this is a search navigation (has lastBook and lastChapter from search)
+    final isSearchNavigation = savedBook != null && savedChapter != null;
+
+    // Use search book if available, otherwise try version-specific book
     final versionBookKey = "lastBook_$currentVersionId";
-    String? savedBook = bookBox.get(versionBookKey) as String?;
+    String? lastReadBook = bookBox.get(versionBookKey) as String?;
+    currentBookKey = isSearchNavigation ? savedBook : (lastReadBook ?? '');
+    selectedChapter = isSearchNavigation ? savedChapter - 1 : 0;
+
+    // Clear search values after reading them
+    if (isSearchNavigation) {
+      await bookBox.delete("lastBook");
+      await bookBox.delete("lastChapter");
+      await bookBox.delete("lastVerse");
+    }
 
     if (mounted) {
       setState(() {
-        currentBookKey = savedBook ?? '';
-        selectedChapter = 0;
         bibleFuture = loadBibleBook(currentBookKey, currentVersionId).then((
           book,
         ) {

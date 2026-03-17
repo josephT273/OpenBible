@@ -1,7 +1,6 @@
 name: openbible
-description: "A new Flutter project."
+description: "OpenBible - A Flutter Bible application"
 publish_to: "none"
-
 version: 1.0.0+1
 
 environment:
@@ -32,6 +31,7 @@ dev_dependencies:
     sdk: flutter
   drift_dev: ^2.18.0
   build_runner: ^2.4.11
+
 flutter:
   uses-material-design: true
   fonts:
@@ -46,3 +46,6 @@ flutter:
     - assets/images/
     - assets/verse/
     - assets/bible/
+
+  # Enable these for release builds to optimize size
+  # Note: tree-shaking is enabled by default in release mode

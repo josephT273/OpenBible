@@ -113,6 +113,8 @@ class _SearchScreenState extends State<SearchScreen> {
     if (book == null || chapter == null) return;
 
     final settingsBox = await Hive.openBox("settings");
+    final provider = context.read<BibleProvider>();
+    await settingsBox.put("lastVersion", provider.currentVersion?.id ?? "KJV");
     await settingsBox.put("lastBook", book);
     await settingsBox.put("lastChapter", chapter);
     await settingsBox.put("lastVerse", verseNum);
