@@ -38,7 +38,7 @@ class _NotesScreenState extends State<NotesScreen>
     final noteDb = NoteDatabase();
     final allNotes = noteDb.notes;
 
-    final db = AppDatabase();
+    final db = AppDatabase.instance;
     final allBookmarks = await db.getAllBookmarks();
 
     setState(() {
@@ -84,7 +84,7 @@ class _NotesScreenState extends State<NotesScreen>
   }
 
   Future<void> _deleteBookmark(VerseBookmark bookmark) async {
-    final db = AppDatabase();
+    final db = AppDatabase.instance;
     await db.deleteBookmark(bookmark);
     await _loadData();
   }

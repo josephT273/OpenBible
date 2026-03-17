@@ -13,7 +13,7 @@ class NoteDatabase {
 
   Future<void> init() async {
     if (_isInitialized) return;
-    _db = drift_db.AppDatabase();
+    _db = drift_db.AppDatabase.instance;
     await loadNotes();
     await _loadDeletedIds();
     _isInitialized = true;
@@ -43,7 +43,9 @@ class NoteDatabase {
       await _db.addDeletedNote(drift_db.DeletedNote(noteId: remoteId));
       deletedNoteIds.add(remoteId);
     }
-    final noteToDelete = notes.firstWhere((n) => n.id == remoteId && n.localId == localId);
+    final noteToDelete = notes.firstWhere(
+      (n) => n.id == remoteId && n.localId == localId,
+    );
     await _db.deleteNote(noteToDelete);
     await loadNotes();
   }
@@ -59,4 +61,3 @@ class NoteDatabase {
 
   bool get hasData => notes.isNotEmpty;
 }
-

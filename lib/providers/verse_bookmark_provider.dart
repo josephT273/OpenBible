@@ -8,10 +8,11 @@ class VerseBookmarkProvider extends ChangeNotifier {
   bool _isInitialized = false;
 
   VerseBookmarkProvider() {
-    _db = drift_db.AppDatabase();
+    _db = drift_db.AppDatabase.instance;
   }
 
-  List<bookmark_model.VerseBookmark> get bookmarks => List.unmodifiable(_bookmarks);
+  List<bookmark_model.VerseBookmark> get bookmarks =>
+      List.unmodifiable(_bookmarks);
   bool get isInitialized => _isInitialized;
 
   Future<void> initialize() async {

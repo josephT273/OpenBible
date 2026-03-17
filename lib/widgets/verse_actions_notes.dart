@@ -36,7 +36,7 @@ class _VerseActionsNotesState extends State<VerseActionsNotes> {
   @override
   void initState() {
     super.initState();
-    _db = AppDatabase();
+    _db = AppDatabase.instance;
     _checkBookmark();
   }
 

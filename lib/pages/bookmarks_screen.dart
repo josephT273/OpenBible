@@ -21,7 +21,7 @@ class _BookmarksScreenState extends State<BookmarksScreen> {
 
   Future<void> _loadBookmarks() async {
     setState(() => _isLoading = true);
-    final db = AppDatabase();
+    final db = AppDatabase.instance;
     final bookmarks = await db.getAllBookmarks();
     if (mounted) {
       setState(() {
@@ -33,7 +33,7 @@ class _BookmarksScreenState extends State<BookmarksScreen> {
   }
 
   Future<void> _deleteBookmark(VerseBookmark bookmark) async {
-    final db = AppDatabase();
+    final db = AppDatabase.instance;
     await db.deleteBookmark(bookmark);
     await _loadBookmarks();
   }

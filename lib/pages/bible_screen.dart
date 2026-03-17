@@ -21,7 +21,7 @@ class BibleScreen extends StatefulWidget {
   State<BibleScreen> createState() => _BibleScreenState();
 }
 
-class _BibleScreenState extends State<BibleScreen> {
+class _BibleScreenState extends State<BibleScreen> with WidgetsBindingObserver {
   late Future<BibleBook> bibleFuture;
   String currentBookKey = "Genesis";
   String currentVersionId = "KJV";
@@ -36,7 +36,8 @@ class _BibleScreenState extends State<BibleScreen> {
   @override
   void initState() {
     super.initState();
-    _db = AppDatabase();
+    WidgetsBinding.instance.addObserver(this);
+    _db = AppDatabase.instance;
     _loadBookmarks();
 
     final provider = context.read<BibleProvider>();
@@ -54,6 +55,39 @@ class _BibleScreenState extends State<BibleScreen> {
         if (!_isVisible) setState(() => _isVisible = true);
       }
     });
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      _checkForSearchVerse();
+    }
+  }
+
+  Future<void> _checkForSearchVerse() async {
+    final bookBox = await Hive.openBox("settings");
+    final savedBook = bookBox.get("lastBook") as String?;
+    final savedChapter = bookBox.get("lastChapter") as int?;
+    final savedVerse = bookBox.get("lastVerse") as String?;
+
+    if (savedBook != null && savedChapter != null && mounted) {
+      // Clear the saved verse to prevent reloading on every resume
+      await bookBox.delete("lastVerse");
+
+      // Reload to the searched verse
+      setState(() {
+        currentBookKey = savedBook;
+        selectedChapter = savedChapter - 1;
+        bibleFuture = loadBibleBook(savedBook, currentVersionId).then((book) {
+          if (savedVerse != null) {
+            Future.delayed(const Duration(milliseconds: 500), () {
+              _scrollToVerse(savedVerse);
+            });
+          }
+          return book;
+        });
+      });
+    }
   }
 
   Future<void> _loadBookmarks() async {
@@ -193,6 +227,7 @@ class _BibleScreenState extends State<BibleScreen> {
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _scrollController.dispose();
     super.dispose();
   }
@@ -293,6 +328,7 @@ class _BibleScreenState extends State<BibleScreen> {
                                   ? fontSettings.bookmarkColor
                                   : Theme.of(context).colorScheme.primary,
                               fontSize: fontSettings.fontSize,
+                              fontFamily: fontSettings.getFontFamily(),
                               height: 1.4,
                             ),
                           ),
@@ -305,6 +341,7 @@ class _BibleScreenState extends State<BibleScreen> {
                                   ? fontSettings.bookmarkColor
                                   : null,
                               fontSize: fontSettings.fontSize,
+                              fontFamily: fontSettings.getFontFamily(),
                               height: 1.4,
                             ),
                           ),
