@@ -1,25 +1,22 @@
 import 'package:flutter/material.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 import 'package:openbible/theme/colors.dart';
-import 'package:openbible/theme/font_settings_provider.dart';
 
 class OpenBibleTheme {
-  static ThemeData getTheme({
-    required bool isDarkMode,
-    required FontSettingsProvider fontSettings,
-  }) {
+  static ThemeData getTheme({required bool isDarkMode}) {
     final colorScheme = isDarkMode ? darkColorScheme : lightColorScheme;
-    
+
     return ThemeData(
       brightness: isDarkMode ? Brightness.dark : Brightness.light,
       colorScheme: colorScheme,
       scaffoldBackgroundColor: colorScheme.surface,
       useMaterial3: true,
-      textTheme: _buildTextTheme(colorScheme, fontSettings),
+      textTheme: _buildTextTheme(colorScheme),
       bottomNavigationBarTheme: BottomNavigationBarThemeData(
         backgroundColor: colorScheme.surface,
         selectedItemColor: colorScheme.primary,
         unselectedItemColor: colorScheme.onSurfaceVariant,
+        type: BottomNavigationBarType.fixed,
       ),
       appBarTheme: AppBarTheme(
         backgroundColor: colorScheme.surface,
@@ -27,24 +24,19 @@ class OpenBibleTheme {
         elevation: 0,
         centerTitle: true,
         titleTextStyle: TextStyle(
-          fontFamily: fontSettings.fontFamily,
-          fontSize: fontSettings.fontSize + 2,
+          fontSize: 18,
           fontWeight: FontWeight.w600,
           color: colorScheme.onSurface,
         ),
       ),
       cardTheme: CardThemeData(
         elevation: 2,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(12),
-        ),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
         color: colorScheme.surface,
         surfaceTintColor: colorScheme.surfaceTint,
       ),
       listTileTheme: ListTileThemeData(
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(8),
-        ),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
         contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
       ),
       switchTheme: SwitchThemeData(
@@ -63,90 +55,104 @@ class OpenBibleTheme {
       ),
     );
   }
-  
-  static TextTheme _buildTextTheme(ColorScheme colorScheme, FontSettingsProvider fontSettings) {
-    final baseTextStyle = TextStyle(
-      fontFamily: fontSettings.fontFamily,
-      fontSize: fontSettings.fontSize,
-      fontWeight: fontSettings.fontWeight,
-      color: colorScheme.onSurface,
+
+  static TextTheme _buildTextTheme(ColorScheme colorScheme) {
+    const baseTextStyle = TextStyle(
+      fontSize: 16,
+      fontWeight: FontWeight.normal,
+      color: Colors.black,
     );
-    
+
     return TextTheme(
       displayLarge: baseTextStyle.copyWith(
-        fontSize: fontSettings.fontSize + 20,
+        fontSize: 36,
         fontWeight: FontWeight.w300,
         letterSpacing: -0.5,
+        color: colorScheme.onSurface,
       ),
       displayMedium: baseTextStyle.copyWith(
-        fontSize: fontSettings.fontSize + 16,
+        fontSize: 32,
         fontWeight: FontWeight.w400,
         letterSpacing: 0,
+        color: colorScheme.onSurface,
       ),
       displaySmall: baseTextStyle.copyWith(
-        fontSize: fontSettings.fontSize + 12,
+        fontSize: 28,
         fontWeight: FontWeight.w400,
         letterSpacing: 0,
+        color: colorScheme.onSurface,
       ),
       headlineLarge: baseTextStyle.copyWith(
-        fontSize: fontSettings.fontSize + 10,
+        fontSize: 26,
         fontWeight: FontWeight.w600,
         letterSpacing: 0,
+        color: colorScheme.onSurface,
       ),
       headlineMedium: baseTextStyle.copyWith(
-        fontSize: fontSettings.fontSize + 8,
+        fontSize: 24,
         fontWeight: FontWeight.w600,
         letterSpacing: 0,
+        color: colorScheme.onSurface,
       ),
       headlineSmall: baseTextStyle.copyWith(
-        fontSize: fontSettings.fontSize + 6,
+        fontSize: 22,
         fontWeight: FontWeight.w600,
         letterSpacing: 0,
+        color: colorScheme.onSurface,
       ),
       titleLarge: baseTextStyle.copyWith(
-        fontSize: fontSettings.fontSize + 4,
+        fontSize: 20,
         fontWeight: FontWeight.w500,
         letterSpacing: 0,
+        color: colorScheme.onSurface,
       ),
       titleMedium: baseTextStyle.copyWith(
-        fontSize: fontSettings.fontSize + 2,
+        fontSize: 18,
         fontWeight: FontWeight.w500,
         letterSpacing: 0.15,
+        color: colorScheme.onSurface,
       ),
       titleSmall: baseTextStyle.copyWith(
-        fontSize: fontSettings.fontSize,
+        fontSize: 16,
         fontWeight: FontWeight.w500,
         letterSpacing: 0.1,
+        color: colorScheme.onSurface,
       ),
       bodyLarge: baseTextStyle.copyWith(
-        fontSize: fontSettings.fontSize + 1,
+        fontSize: 17,
         fontWeight: FontWeight.w400,
         letterSpacing: 0.15,
+        color: colorScheme.onSurface,
       ),
       bodyMedium: baseTextStyle.copyWith(
-        fontSize: fontSettings.fontSize,
+        fontSize: 16,
         fontWeight: FontWeight.w400,
         letterSpacing: 0.25,
+        color: colorScheme.onSurface,
       ),
       bodySmall: baseTextStyle.copyWith(
-        fontSize: fontSettings.fontSize - 2,
+        fontSize: 14,
         fontWeight: FontWeight.w400,
         letterSpacing: 0.4,
+        color: colorScheme.onSurface,
       ),
       labelLarge: baseTextStyle.copyWith(
-        fontSize: fontSettings.fontSize - 1,
+        fontSize: 15,
         fontWeight: FontWeight.w500,
         letterSpacing: 0.1,
+        color: colorScheme.onSurface,
       ),
       labelMedium: baseTextStyle.copyWith(
-        fontSize: fontSettings.fontSize - 2,
+        fontSize: 14,
         fontWeight: FontWeight.w500,
         letterSpacing: 0.5,
+        color: colorScheme.onSurface,
       ),
       labelSmall: baseTextStyle.copyWith(
-        fontSize: fontSettings.fontSize - 3,
+        fontSize: 13,
         fontWeight: FontWeight.w500,
         letterSpacing: 0.5,
+        color: colorScheme.onSurface,
       ),
     );
   }

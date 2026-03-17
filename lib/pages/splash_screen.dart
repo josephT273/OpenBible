@@ -164,7 +164,7 @@ class _SplashScreenState extends State<SplashScreen>
                         Text(
                           'OpenBible',
                           style: TextStyle(
-                            fontFamily: fontSettings.fontFamily,
+                            fontFamily: null,
                             fontSize: 36,
                             fontWeight: FontWeight.bold,
                             color: colorScheme.onSurface,
@@ -175,7 +175,7 @@ class _SplashScreenState extends State<SplashScreen>
                         Text(
                           'Your Digital Bible Companion',
                           style: TextStyle(
-                            fontFamily: fontSettings.fontFamily,
+                            fontFamily: null,
                             fontSize: 16,
                             fontWeight: FontWeight.w300,
                             color: colorScheme.onSurfaceVariant,
@@ -208,7 +208,7 @@ class _SplashScreenState extends State<SplashScreen>
                       Text(
                         'Loading...',
                         style: TextStyle(
-                          fontFamily: fontSettings.fontFamily,
+                          fontFamily: null,
                           fontSize: 14,
                           color: colorScheme.onSurfaceVariant,
                         ),
@@ -225,7 +225,7 @@ class _SplashScreenState extends State<SplashScreen>
                   child: Text(
                     'Version 1.0.0',
                     style: TextStyle(
-                      fontFamily: fontSettings.fontFamily,
+                      fontFamily: null,
                       fontSize: 12,
                       color: colorScheme.onSurfaceVariant.withValues(
                         alpha: 0.7,

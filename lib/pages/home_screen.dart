@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 import 'package:openbible/database/note_database.dart';
 import 'package:openbible/models/notes.dart';
-import 'package:openbible/theme/font_settings_provider.dart';
 import 'package:openbible/theme/open_bible_theme.dart';
 import 'package:openbible/widgets/daily_verse_widget.dart';
 import 'package:provider/provider.dart';
@@ -69,13 +68,7 @@ class _HomeScreenState extends State<HomeScreen> {
     }
   }
 
-  Widget _buildVerseOfTheDay(BuildContext context) {
-    return const DailyVerseWidget();
-  }
-
   Widget _buildRecentNotes(BuildContext context, bool isWide) {
-    final fontSettings = Provider.of<FontSettingsProvider>(context);
-
     return Card(
       elevation: 0,
       margin: EdgeInsets.symmetric(horizontal: 16, vertical: isWide ? 8 : 4),
@@ -95,8 +88,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 Text(
                   "Recent Notes",
                   style: TextStyle(
-                    fontFamily: fontSettings.fontFamily,
-                    fontSize: fontSettings.fontSize + 2,
+                    fontSize: 18,
                     fontWeight: FontWeight.w600,
                     color: Theme.of(context).colorScheme.onSurface,
                   ),
@@ -131,8 +123,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     Text(
                       "No notes yet",
                       style: TextStyle(
-                        fontFamily: fontSettings.fontFamily,
-                        fontSize: fontSettings.fontSize - 1,
+                        fontSize: 15,
                         color: Theme.of(context).colorScheme.onSurfaceVariant,
                       ),
                       textAlign: TextAlign.center,
@@ -160,8 +151,7 @@ class _HomeScreenState extends State<HomeScreen> {
                             child: Text(
                               note.title,
                               style: TextStyle(
-                                fontFamily: fontSettings.fontFamily,
-                                fontSize: fontSettings.fontSize,
+                                fontSize: 16,
                                 fontWeight: FontWeight.w600,
                                 color: Theme.of(context).colorScheme.onSurface,
                               ),
@@ -182,8 +172,7 @@ class _HomeScreenState extends State<HomeScreen> {
                         Text(
                           note.verseReference!,
                           style: TextStyle(
-                            fontFamily: fontSettings.fontFamily,
-                            fontSize: fontSettings.fontSize - 3,
+                            fontSize: 13,
                             color: Theme.of(context).colorScheme.primary,
                             fontStyle: FontStyle.italic,
                           ),
@@ -193,8 +182,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       Text(
                         note.content,
                         style: TextStyle(
-                          fontFamily: fontSettings.fontFamily,
-                          fontSize: fontSettings.fontSize - 2,
+                          fontSize: 14,
                           color: Theme.of(context).colorScheme.onSurfaceVariant,
                         ),
                         maxLines: 2,
@@ -217,7 +205,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: Text("Welcome"),
+        title: const Text("Welcome"),
         centerTitle: false,
         actions: [
           Container(
@@ -229,7 +217,7 @@ class _HomeScreenState extends State<HomeScreen> {
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Icon(
+                const Icon(
                   Icons.local_fire_department,
                   color: Colors.orange,
                   size: 20,
@@ -237,7 +225,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 const SizedBox(width: 4),
                 Text(
                   '$_streakCount',
-                  style: TextStyle(
+                  style: const TextStyle(
                     fontWeight: FontWeight.bold,
                     color: Colors.orange,
                   ),

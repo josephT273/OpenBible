@@ -100,7 +100,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   Text(
                     'The Lord is my shepherd; I shall not want.',
                     style: TextStyle(
-                      fontFamily: fontSettings.fontFamily,
+                      fontFamily: null,
                       fontSize: fontSettings.fontSize + 2,
                       fontWeight: fontSettings.fontWeight,
                       color: Theme.of(context).colorScheme.onSurface,
@@ -110,7 +110,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   Text(
                     'Psalm 23:1',
                     style: TextStyle(
-                      fontFamily: fontSettings.fontFamily,
+                      fontFamily: null,
                       fontSize: fontSettings.fontSize - 2,
                       fontWeight: FontWeight.w400,
                       color: Theme.of(context).colorScheme.onSurfaceVariant,
@@ -163,12 +163,17 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   vertical: 8,
                 ),
               ),
-              items: FontSettingsProvider.availableFontFamilies.map((
-                String font,
-              ) {
+              items: FontSettingsProvider.availableFonts.map((font) {
                 return DropdownMenuItem<String>(
-                  value: font,
-                  child: Text(font, style: TextStyle(fontFamily: font)),
+                  value: font['name'],
+                  child: Text(
+                    font['name']!,
+                    style: TextStyle(
+                      fontFamily: font['name'] == 'System Default'
+                          ? null
+                          : font['name'],
+                    ),
+                  ),
                 );
               }).toList(),
               onChanged: (String? newValue) {

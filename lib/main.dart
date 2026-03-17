@@ -62,14 +62,8 @@ class _MainPageState extends State<MainPage> {
     return MaterialApp(
       title: 'OpenBible',
       themeMode: themeProvider.themeMode,
-      theme: OpenBibleTheme.getTheme(
-        isDarkMode: false,
-        fontSettings: fontSettingsProvider,
-      ),
-      darkTheme: OpenBibleTheme.getTheme(
-        isDarkMode: true,
-        fontSettings: fontSettingsProvider,
-      ),
+      theme: OpenBibleTheme.getTheme(isDarkMode: false),
+      darkTheme: OpenBibleTheme.getTheme(isDarkMode: true),
       debugShowCheckedModeBanner: false,
       initialRoute: "/splash",
       routes: {

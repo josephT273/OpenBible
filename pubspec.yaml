@@ -34,6 +34,14 @@ dev_dependencies:
   build_runner: ^2.4.11
 flutter:
   uses-material-design: true
+  fonts:
+    - family: Batangas
+      fonts:
+        - asset: assets/fonts/Batangas Bold 700.otf
+    - family: Benaiah
+      fonts:
+        - asset: assets/fonts/Benaiah.otf
+        - asset: assets/fonts/Benaiah.ttf
   assets:
     - assets/images/
     - assets/verse/
