@@ -120,7 +120,7 @@ jobs:
           path: build/macos/Release/Runner.app
 
   build-linux:
-    name: Build Linux (deb)
+    name: Build Linux
     needs: analyze
     runs-on: ubuntu-latest
     steps:
@@ -144,38 +144,11 @@ jobs:
       - name: Build Linux
         run: flutter build linux --release
 
-      - name: Create deb package
-        run: |
-          # Install dpkg-deb if not available
-          sudo apt-get install -y dpkg-dev
-          
-          # Get version from tag
-          VERSION="${{ github.ref_name }}"
-          if [[ "$VERSION" == v* ]]; then
-            VERSION="${VERSION:1}"
-          fi
-          
-          # Create deb package structure (copy bundle to new location)
-          mkdir -p deb-package/usr
-          cp -r build/linux/x64/release/bundle/* deb-package/usr/
-          
-          # Create DEBIAN folder
-          mkdir -p deb-package/DEBIAN
-          
-          # Create control file
-          printf 'Package: openbible\nVersion: 1.0.0\nSection: Utilities\nPriority: optional\nArchitecture: amd64\nDepends: libgtk-3-0, liblzma5, libstdc++6\nMaintainer: OpenBible\nDescription: OpenBible - A Flutter Bible application\n' > deb-package/DEBIAN/control
-          
-          # Create desktop file
-          printf '[Desktop Entry]\nName=OpenBible\nComment=Bible application\nExec=/usr/bin/openbible/openbible\nIcon=openbible\nTerminal=false\nType=Application\nCategories=Utility;Religion;\n' > deb-package/usr/share/applications/openbible.desktop
-          
-          # Build deb package
-          dpkg-deb --build deb-package openbible.deb
-
-      - name: Upload Linux deb
+      - name: Upload Linux build
         uses: actions/upload-artifact@v4
         with:
-          name: linux-deb
-          path: openbible.deb
+          name: linux-build
+          path: build/linux/x64/release/bundle
 
   build-windows:
     name: Build Windows
@@ -236,8 +209,8 @@ jobs:
           if [ -d "artifacts/macos-build" ]; then
             cp -r artifacts/macos-build release/OpenBible-macos
           fi
-          if [ -f "artifacts/linux-deb/openbible.deb" ]; then
-            cp artifacts/linux-deb/openbible.deb release/OpenBible-linux.deb
+          if [ -d "artifacts/linux-build" ]; then
+            cp -r artifacts/linux-build release/OpenBible-linux
           fi
           if [ -d "artifacts/windows-build" ]; then
             cp -r artifacts/windows-build release/OpenBible-windows
