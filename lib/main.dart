@@ -4,6 +4,7 @@ import 'package:openbible/database/note_database.dart';
 import 'package:openbible/home_page.dart';
 import 'package:openbible/pages/choose_book_screen.dart';
 import 'package:openbible/pages/splash_screen.dart';
+import 'package:openbible/providers/bible_provider.dart';
 import 'package:openbible/providers/verse_bookmark_provider.dart';
 import 'package:openbible/theme/font_settings_provider.dart';
 import 'package:openbible/theme/open_bible_theme.dart';
@@ -25,6 +26,10 @@ void main() async {
   });
   await dailyVerse.loadDailyVerse();
 
+  // Load Bible versions
+  final bibleProvider = BibleProvider();
+  await bibleProvider.loadVersions();
+
   runApp(
     MultiProvider(
       providers: [
@@ -34,6 +39,7 @@ void main() async {
           create: (_) => VerseBookmarkProvider()..initialize(),
         ),
         ChangeNotifierProvider.value(value: dailyVerse),
+        ChangeNotifierProvider.value(value: bibleProvider),
       ],
       child: MainPage(),
     ),
