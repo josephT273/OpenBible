@@ -3,10 +3,11 @@ import 'dart:convert';
 import 'package:flutter/services.dart';
 import 'package:openbible/models/bible.dart';
 import 'package:openbible/utils/bible_versions.dart';
+import 'package:openbible/utils/services.dart';
 
 Future<List<BibleVersion>> loadBibleVersions() async {
   final jsonString = await rootBundle.loadString(
-    'assets/version_manifest.json',
+    'assets/bible/version_manifest.json',
   );
 
   final Map<String, dynamic> data = json.decode(jsonString);
@@ -17,31 +18,50 @@ Future<List<BibleVersion>> loadBibleVersions() async {
 }
 
 Future<Bible> loadFullBible(String fileName) async {
-  final jsonString = await rootBundle.loadString('assets/bibles/$fileName');
+  final jsonString = await rootBundle.loadString('assets/bible/$fileName');
   final Map<String, dynamic> data = json.decode(jsonString);
 
   return Bible.fromJson(data);
 }
 
-Future<List<Map<String, String>>> searchBible(
+Future<List<Map<String, dynamic>>> searchBible(
   String query,
-  String versionId,
-) async {
-  List<Map<String, String>> results = [];
+  String versionId, {
+  String? bookName,
+}) async {
+  List<Map<String, dynamic>> results = [];
 
-  final versions = await loadBibleVersions();
+  final fileName = _getFileNameForVersion(versionId);
+  final jsonString = await rootBundle.loadString('assets/bible/$fileName');
+  final Map<String, dynamic> data = json.decode(jsonString);
 
-  final version = versions.firstWhere((v) => v.id == versionId);
+  final booksToSearch = bookName != null && data.containsKey(bookName)
+      ? {bookName: data[bookName]}
+      : data;
 
-  final bible = await loadFullBible(version.file);
+  for (var bookEntry in booksToSearch.entries) {
+    String bookTitle = bookEntry.key;
+    if (bookEntry.value is! Map<String, dynamic>) continue;
 
-  for (final book in bible.books) {
-    for (final chapter in book.chapters) {
-      for (final verse in chapter.verses) {
-        if (verse.text.toLowerCase().contains(query.toLowerCase())) {
+    var bookData = bookEntry.value as Map<String, dynamic>;
+
+    for (var chapterEntry in bookData.entries) {
+      String chapterNum = chapterEntry.key;
+      if (chapterEntry.value is! Map<String, dynamic>) continue;
+
+      var chapterData = chapterEntry.value as Map<String, dynamic>;
+
+      for (var verseEntry in chapterData.entries) {
+        String verseNum = verseEntry.key;
+        String verseText = verseEntry.value.toString();
+
+        if (verseText.toLowerCase().contains(query.toLowerCase())) {
           results.add({
-            "text": verse.text,
-            "reference": "${book.title} ${chapter.chapter}:${verse.verse}",
+            "text": verseText,
+            "reference": "$bookTitle $chapterNum:$verseNum",
+            "book": bookTitle,
+            "chapter": int.tryParse(chapterNum) ?? 1,
+            "verse": verseNum,
           });
         }
       }
@@ -49,4 +69,23 @@ Future<List<Map<String, String>>> searchBible(
   }
 
   return results;
+}
+
+String _getFileNameForVersion(String versionId) {
+  switch (versionId.toUpperCase()) {
+    case 'KJV':
+      return 'kjv.json';
+    case 'AMH':
+      return 'amh.json';
+    case 'NASV':
+      return 'nasv.json';
+    case 'NIV':
+      return 'niv.json';
+    case 'ORO':
+      return 'oro.json';
+    case 'TIG':
+      return 'tig.json';
+    default:
+      return 'kjv.json';
+  }
 }
