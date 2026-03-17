@@ -120,7 +120,7 @@ jobs:
           path: build/macos/Release/Runner.app
 
   build-linux:
-    name: Build Linux
+    name: Build Linux (deb)
     needs: analyze
     runs-on: ubuntu-latest
     steps:
@@ -144,37 +144,43 @@ jobs:
       - name: Build Linux
         run: flutter build linux --release
 
-      - name: Upload Linux build
+      - name: Create deb package
+        run: |
+          # Install dpkg-deb if not available
+          sudo apt-get install -y dpkg-dev
+          
+          # Get version from tag
+          VERSION="${{ github.ref_name }}"
+          if [[ "$VERSION" == v* ]]; then
+            VERSION="${VERSION:1}"
+          fi
+          
+          # Create deb package structure
+          mkdir -p build/linux/x64/release/bundle/DEBIAN
+          mkdir -p build/linux/x64/release/bundle/usr/bin/openbible
+          mkdir -p build/linux/x64/release/bundle/usr/share/applications
+          mkdir -p build/linux/x64/release/bundle/usr/share/icons/hicolor/256x256/apps
+          
+          # Copy files
+          cp -r build/linux/x64/release/bundle/* build/linux/x64/release/bundle/usr/bin/openbible/
+          
+          # Create control file
+          printf 'Package: openbible\nVersion: 1.0.0\nSection: Utilities\nPriority: optional\nArchitecture: amd64\nDepends: libgtk-3-0, liblzma5, libstdc++6\nMaintainer: OpenBible\nDescription: OpenBible - A Flutter Bible application\n' > build/linux/x64/release/bundle/DEBIAN/control
+          
+          # Create desktop file
+          printf '[Desktop Entry]\nName=OpenBible\nComment=Bible application\nExec=/usr/bin/openbible/openbible\nIcon=openbible\nTerminal=false\nType=Application\nCategories=Utility;Religion;\n' > build/linux/x64/release/bundle/usr/share/applications/openbible.desktop
+          
+          # Copy icon (placeholder)
+          touch build/linux/x64/release/bundle/usr/share/icons/hicolor/256x256/apps/openbible.png
+          
+          # Build deb package
+          dpkg-deb --build build/linux/x64/release/bundle openbible.deb
+
+      - name: Upload Linux deb
         uses: actions/upload-artifact@v4
         with:
-          name: linux-build
-          path: build/linux/x64/release/bundle
-
-  build-web:
-    name: Build Web
-    needs: analyze
-    runs-on: ubuntu-latest
-    steps:
-      - name: Checkout code
-        uses: actions/checkout@v4
-
-      - name: Setup Flutter
-        uses: subosito/flutter-action@v2
-        with:
-          flutter-version: ${{ env.flutter_version }}
-          channel: 'stable'
-
-      - name: Get dependencies
-        run: flutter pub get
-
-      - name: Build Web
-        run: flutter build web --release
-
-      - name: Upload Web build
-        uses: actions/upload-artifact@v4
-        with:
-          name: web-build
-          path: build/web
+          name: linux-deb
+          path: openbible.deb
 
   build-windows:
     name: Build Windows
@@ -204,7 +210,7 @@ jobs:
 
   release:
     name: Create Release
-    needs: [build-android, build-ios, build-macos, build-linux, build-web, build-windows]
+    needs: [build-android, build-ios, build-macos, build-linux, build-windows]
     runs-on: ubuntu-latest
     if: startsWith(github.ref, 'refs/tags/v')
     steps:
@@ -235,11 +241,8 @@ jobs:
           if [ -d "artifacts/macos-build" ]; then
             cp -r artifacts/macos-build release/OpenBible-macos
           fi
-          if [ -d "artifacts/linux-build" ]; then
-            cp -r artifacts/linux-build release/OpenBible-linux
-          fi
-          if [ -d "artifacts/web-build" ]; then
-            cp -r artifacts/web-build release/OpenBible-web
+          if [ -f "artifacts/linux-deb/openbible.deb" ]; then
+            cp artifacts/linux-deb/openbible.deb release/OpenBible-linux.deb
           fi
           if [ -d "artifacts/windows-build" ]; then
             cp -r artifacts/windows-build release/OpenBible-windows
