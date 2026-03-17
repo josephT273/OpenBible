@@ -155,26 +155,21 @@ jobs:
             VERSION="${VERSION:1}"
           fi
           
-          # Create deb package structure
-          mkdir -p build/linux/x64/release/bundle/DEBIAN
-          mkdir -p build/linux/x64/release/bundle/usr/bin/openbible
-          mkdir -p build/linux/x64/release/bundle/usr/share/applications
-          mkdir -p build/linux/x64/release/bundle/usr/share/icons/hicolor/256x256/apps
+          # Create deb package structure (copy bundle to new location)
+          mkdir -p deb-package/usr
+          cp -r build/linux/x64/release/bundle/* deb-package/usr/
           
-          # Copy files
-          cp -r build/linux/x64/release/bundle/* build/linux/x64/release/bundle/usr/bin/openbible/
+          # Create DEBIAN folder
+          mkdir -p deb-package/DEBIAN
           
           # Create control file
-          printf 'Package: openbible\nVersion: 1.0.0\nSection: Utilities\nPriority: optional\nArchitecture: amd64\nDepends: libgtk-3-0, liblzma5, libstdc++6\nMaintainer: OpenBible\nDescription: OpenBible - A Flutter Bible application\n' > build/linux/x64/release/bundle/DEBIAN/control
+          printf 'Package: openbible\nVersion: 1.0.0\nSection: Utilities\nPriority: optional\nArchitecture: amd64\nDepends: libgtk-3-0, liblzma5, libstdc++6\nMaintainer: OpenBible\nDescription: OpenBible - A Flutter Bible application\n' > deb-package/DEBIAN/control
           
           # Create desktop file
-          printf '[Desktop Entry]\nName=OpenBible\nComment=Bible application\nExec=/usr/bin/openbible/openbible\nIcon=openbible\nTerminal=false\nType=Application\nCategories=Utility;Religion;\n' > build/linux/x64/release/bundle/usr/share/applications/openbible.desktop
-          
-          # Copy icon (placeholder)
-          touch build/linux/x64/release/bundle/usr/share/icons/hicolor/256x256/apps/openbible.png
+          printf '[Desktop Entry]\nName=OpenBible\nComment=Bible application\nExec=/usr/bin/openbible/openbible\nIcon=openbible\nTerminal=false\nType=Application\nCategories=Utility;Religion;\n' > deb-package/usr/share/applications/openbible.desktop
           
           # Build deb package
-          dpkg-deb --build build/linux/x64/release/bundle openbible.deb
+          dpkg-deb --build deb-package openbible.deb
 
       - name: Upload Linux deb
         uses: actions/upload-artifact@v4
