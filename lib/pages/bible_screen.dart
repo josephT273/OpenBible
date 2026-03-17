@@ -1,17 +1,16 @@
-import 'dart:io';
-
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:fluttertoast/fluttertoast.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:hive_flutter/hive_flutter.dart';
-import 'package:openbible/models/notes.dart';
+import 'package:openbible/database/app_database.dart';
+import 'package:openbible/models/verse_bookmark.dart';
 import 'package:openbible/pages/bookmarks_screen.dart';
+import 'package:openbible/providers/bible_provider.dart';
 import 'package:openbible/theme/font_settings_provider.dart';
 import 'package:openbible/utils/bible_class.dart';
 import 'package:openbible/utils/services.dart';
-import 'package:openbible/widgets/verse_actions_notes.dart';
 import 'package:provider/provider.dart';
 import 'package:share_plus/share_plus.dart';
 
@@ -24,49 +23,25 @@ class BibleScreen extends StatefulWidget {
 
 class _BibleScreenState extends State<BibleScreen> {
   late Future<BibleBook> bibleFuture;
-  bool isAM = true;
-  String currentFile = "01_ኦሪት ዘፍጥረት.json";
+  String currentBookKey = "Genesis";
+  String currentVersionId = "KJV";
   int selectedChapter = 0;
 
   final ScrollController _scrollController = ScrollController();
   bool _isVisible = true;
 
-  List<Note> _notes = [];
-  bool _syncServiceInitialized = false;
-
-  void loadBibleState() async {
-    final bookBox = await Hive.openBox("settings");
-    final savedFile = bookBox.get("lastBook") as String?;
-    final savedChapter = bookBox.get("lastChapter") as int?;
-
-    final savedIsAM = bookBox.get("isAM") as bool?;
-
-    if (mounted) {
-      setState(() {
-        isAM = savedIsAM ?? true;
-
-        currentFile =
-            savedFile ?? (isAM ? "01_ኦሪት ዘፍጥረት.json" : "Genesis.json");
-
-        selectedChapter = (savedChapter ?? 1) - 1;
-
-        bibleFuture = loadBibleBook(currentFile, isAM ? "AM" : "kjv");
-      });
-    }
-  }
-
-  void saveBibleState(String fileName, int chapter, bool isAM) async {
-    final bookBox = await Hive.openBox("settings");
-    await bookBox.put("lastBook", fileName);
-    await bookBox.put("lastChapter", chapter);
-    await bookBox.put("isAM", isAM);
-  }
+  List<VerseBookmark> _bookmarks = [];
+  late AppDatabase _db;
 
   @override
   void initState() {
     super.initState();
+    _db = AppDatabase();
+    _loadBookmarks();
 
-    bibleFuture = loadBibleBook(currentFile, isAM ? "AM" : "kjv");
+    final provider = context.read<BibleProvider>();
+    currentVersionId = provider.currentVersion?.id ?? "KJV";
+    bibleFuture = loadBibleBook(currentBookKey, currentVersionId);
 
     loadBibleState();
 
@@ -79,6 +54,141 @@ class _BibleScreenState extends State<BibleScreen> {
         if (!_isVisible) setState(() => _isVisible = true);
       }
     });
+  }
+
+  Future<void> _loadBookmarks() async {
+    final bookmarks = await _db.getAllBookmarks();
+    if (mounted) {
+      setState(() {
+        _bookmarks = bookmarks;
+      });
+    }
+  }
+
+  Future<void> _toggleBookmark(
+    String verseText,
+    String verseReference,
+    String book,
+    int chapter,
+    String verse,
+  ) async {
+    final existingIndex = _bookmarks.indexWhere(
+      (b) => b.verseReference == verseReference,
+    );
+
+    if (existingIndex >= 0) {
+      // Remove bookmark
+      await _db.deleteBookmark(_bookmarks[existingIndex]);
+    } else {
+      // Add bookmark
+      await _db.addBookmark(
+        VerseBookmark(
+          verseText: verseText,
+          verseReference: verseReference,
+          book: book,
+          chapter: chapter,
+          verse: int.tryParse(verse) ?? 1,
+          dateAdded: DateTime.now(),
+        ),
+      );
+    }
+
+    await _loadBookmarks();
+
+    if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            existingIndex >= 0 ? 'Bookmark removed' : 'Verse bookmarked',
+          ),
+          duration: const Duration(seconds: 1),
+        ),
+      );
+    }
+  }
+
+  void loadBibleState() async {
+    final bookBox = await Hive.openBox("settings");
+    final savedVersion = bookBox.get("lastVersion") as String?;
+    final savedVerse = bookBox.get("lastVerse") as String?;
+
+    final provider = context.read<BibleProvider>();
+    currentVersionId = savedVersion ?? provider.currentVersion?.id ?? "KJV";
+
+    // Try to get the last book for this specific version
+    final versionBookKey = "lastBook_$currentVersionId";
+    String? savedBook = bookBox.get(versionBookKey) as String?;
+
+    if (mounted) {
+      setState(() {
+        currentBookKey = savedBook ?? '';
+        selectedChapter = 0;
+        bibleFuture = loadBibleBook(currentBookKey, currentVersionId).then((
+          book,
+        ) {
+          // Update the saved book to the actual loaded book
+          bookBox.put(versionBookKey, book.title);
+          if (savedVerse != null) {
+            Future.delayed(const Duration(milliseconds: 500), () {
+              _scrollToVerse(savedVerse);
+            });
+          }
+          _updateReadingStreak();
+          return book;
+        });
+      });
+    }
+  }
+
+  void _scrollToVerse(String verseNum) {
+    final index = int.tryParse(verseNum);
+    if (index != null &&
+        index > 0 &&
+        index <= _scrollController.position.maxScrollExtent) {
+      _scrollController.jumpTo((index - 1) * 50);
+    }
+  }
+
+  Future<void> _updateReadingStreak() async {
+    final bookBox = await Hive.openBox("settings");
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day).toIso8601String();
+    final lastReadDate = bookBox.get("lastReadDate") as String?;
+
+    int streak = bookBox.get("readingStreak", defaultValue: 0) as int;
+    int totalDays = bookBox.get("totalDaysRead", defaultValue: 0) as int;
+
+    if (lastReadDate != today) {
+      final lastDate = lastReadDate != null
+          ? DateTime.tryParse(lastReadDate)
+          : null;
+      if (lastDate != null) {
+        final lastRead = DateTime(lastDate.year, lastDate.month, lastDate.day);
+        final todayDate = DateTime(now.year, now.month, now.day);
+        final diff = todayDate.difference(lastRead).inDays;
+
+        if (diff == 1) {
+          streak++;
+        } else if (diff > 1) {
+          streak = 1;
+        }
+      } else {
+        streak = 1;
+      }
+
+      totalDays++;
+
+      await bookBox.put("readingStreak", streak);
+      await bookBox.put("totalDaysRead", totalDays);
+      await bookBox.put("lastReadDate", today);
+    }
+  }
+
+  void saveBibleState(String bookKey, int chapter, String versionId) async {
+    final bookBox = await Hive.openBox("settings");
+    await bookBox.put("lastBook", bookKey);
+    await bookBox.put("lastChapter", chapter);
+    await bookBox.put("lastVersion", versionId);
   }
 
   @override
@@ -140,33 +250,67 @@ class _BibleScreenState extends State<BibleScreen> {
                 final verseText = chapter.verses[index];
                 final verseReference =
                     "${book.title} ${selectedChapter + 1}:${verseText.verse}";
-                final isBookmarked = _syncServiceInitialized
-                    ? _notes.any(
-                        (note) =>
-                            note.isBookmark &&
-                            note.verseReference == verseReference,
-                      )
-                    : false;
+                final isBookmarked = _bookmarks.any(
+                  (b) => b.verseReference == verseReference,
+                );
 
                 return GestureDetector(
-                  onLongPress: () => _showVerseOptions(
-                    context,
-                    verseText.text,
-                    verseReference,
-                    book.title,
-                    selectedChapter + 1,
-                    verseText.verse,
-                  ),
-                  child: ListTile(
-                    title: Text(
-                      "${verseText.verse} ${verseText.text}",
-                      style: TextStyle(
-                        color: isBookmarked ? fontSettings.bookmarkColor : null,
-                      ),
+                  onLongPress: () {
+                    _showVerseOptions(
+                      context,
+                      verseText.text,
+                      verseReference,
+                      book.title,
+                      selectedChapter + 1,
+                      verseText.verse,
+                    );
+                  },
+                  child: Container(
+                    decoration: BoxDecoration(
+                      border: isBookmarked
+                          ? Border(
+                              left: BorderSide(
+                                color: fontSettings.bookmarkColor,
+                                width: 4,
+                              ),
+                            )
+                          : null,
                     ),
-                    onTap: () {
-                      // Optional: Add tap functionality if needed
-                    },
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 4,
+                    ),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        SizedBox(
+                          width: 30,
+                          child: Text(
+                            "${verseText.verse} ",
+                            style: TextStyle(
+                              fontWeight: FontWeight.bold,
+                              color: isBookmarked
+                                  ? fontSettings.bookmarkColor
+                                  : Theme.of(context).colorScheme.primary,
+                              fontSize: fontSettings.fontSize,
+                              height: 1.4,
+                            ),
+                          ),
+                        ),
+                        Expanded(
+                          child: Text(
+                            verseText.text,
+                            style: TextStyle(
+                              color: isBookmarked
+                                  ? fontSettings.bookmarkColor
+                                  : null,
+                              fontSize: fontSettings.fontSize,
+                              height: 1.4,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                 );
               },
@@ -191,23 +335,19 @@ class _BibleScreenState extends State<BibleScreen> {
                         final result = await Navigator.pushNamed(
                           context,
                           "/books",
-                          arguments: {'isAM': isAM},
                         );
                         if (result != null && result is Map) {
-                          final fileName = result["bookFile"] as String;
+                          final bookKey = result["bookFile"] as String;
                           final chap = result["chapter"] as int;
-                          final newIsAM = result["isAM"] as bool;
+                          final versionId = result["versionId"] as String;
                           setState(() {
-                            isAM = newIsAM;
-                            currentFile = fileName;
+                            currentBookKey = bookKey;
+                            currentVersionId = versionId;
                             selectedChapter = chap - 1;
-                            bibleFuture = loadBibleBook(
-                              fileName,
-                              isAM ? "AM" : "kjv",
-                            );
+                            bibleFuture = loadBibleBook(bookKey, versionId);
                           });
 
-                          saveBibleState(fileName, chap, isAM);
+                          saveBibleState(bookKey, chap, versionId);
                         }
                       },
                       child: Padding(
@@ -245,97 +385,107 @@ class _BibleScreenState extends State<BibleScreen> {
     int chapter,
     String verse,
   ) {
+    final isBookmarked = _bookmarks.any(
+      (b) => b.verseReference == verseReference,
+    );
+
     showModalBottomSheet(
       context: context,
-      builder: (context) => Container(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Container(
-              width: double.infinity,
-              padding: const EdgeInsets.all(16),
-              decoration: BoxDecoration(
-                color: Theme.of(context).colorScheme.surfaceContainerHighest,
-                borderRadius: BorderRadius.circular(12),
+      builder: (ctx) => StatefulBuilder(
+        builder: (context, setModalState) => Container(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(16),
+                decoration: BoxDecoration(
+                  color: Theme.of(context).colorScheme.surfaceContainerHighest,
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      verseReference,
+                      style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                        fontWeight: FontWeight.bold,
+                        color: Theme.of(context).colorScheme.primary,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      verseText,
+                      style: Theme.of(context).textTheme.bodyLarge,
+                    ),
+                  ],
+                ),
               ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+              const SizedBox(height: 16),
+              Row(
                 children: [
-                  Text(
-                    verseReference,
-                    style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                      fontWeight: FontWeight.bold,
-
-                      color: Theme.of(context).colorScheme.primary,
+                  Expanded(
+                    child: OutlinedButton.icon(
+                      onPressed: () {
+                        Clipboard.setData(
+                          ClipboardData(text: '$verseText\n\n$verseReference'),
+                        );
+                        Navigator.pop(ctx);
+                        Fluttertoast.showToast(
+                          msg: 'Verse copied to clipboard',
+                        );
+                      },
+                      icon: const Icon(Icons.copy),
+                      label: const Text('Copy'),
                     ),
                   ),
-                  const SizedBox(height: 8),
-
-                  Text(verseText, style: Theme.of(context).textTheme.bodyLarge),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: FilledButton.icon(
+                      onPressed: () {
+                        Share.share(
+                          '$verseText\n\n$verseReference',
+                          subject: 'Bible Verse: $verseReference',
+                        );
+                        Navigator.pop(ctx);
+                      },
+                      icon: const Icon(Icons.share),
+                      label: const Text('Share'),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  IconButton.filled(
+                    onPressed: () async {
+                      await _toggleBookmark(
+                        verseText,
+                        verseReference,
+                        book,
+                        chapter,
+                        verse,
+                      );
+                      Navigator.pop(ctx);
+                    },
+                    icon: Icon(
+                      isBookmarked ? Icons.bookmark : Icons.bookmark_border,
+                    ),
+                    style: IconButton.styleFrom(
+                      backgroundColor: isBookmarked
+                          ? Theme.of(context).colorScheme.primary
+                          : Theme.of(
+                              context,
+                            ).colorScheme.surfaceContainerHighest,
+                      foregroundColor: isBookmarked
+                          ? Theme.of(context).colorScheme.onPrimary
+                          : Theme.of(context).colorScheme.onSurfaceVariant,
+                    ),
+                  ),
                 ],
               ),
-            ),
-            const SizedBox(height: 16),
-            // Action buttons
-            VerseActionsNotes(
-              verseText: verseText,
-              verseReference: verseReference,
-              book: book,
-              chapter: chapter,
-              verse: verse,
-              onBookmarkChanged: () {},
-            ),
-            const SizedBox(height: 16),
-            // Quick actions
-            Row(
-              children: [
-                Expanded(
-                  child: OutlinedButton.icon(
-                    onPressed: () =>
-                        _copyVerse(context, verseText, verseReference),
-                    icon: const Icon(Icons.copy),
-                    label: const Text('Copy'),
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: OutlinedButton.icon(
-                    onPressed: () =>
-                        _shareVerse(context, verseText, verseReference),
-                    icon: const Icon(Icons.share),
-                    label: const Text('Share'),
-                  ),
-                ),
-              ],
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
-  }
-
-  void _copyVerse(
-    BuildContext context,
-    String verseText,
-    String verseReference,
-  ) {
-    final text = '$verseText\n\n$verseReference';
-    Clipboard.setData(ClipboardData(text: text));
-
-    Platform.isAndroid && Platform.isIOS
-        ? Fluttertoast.showToast(msg: "Verse copied to clipboard")
-        : null;
-    Navigator.pop(context);
-  }
-
-  void _shareVerse(
-    BuildContext context,
-    String verseText,
-    String verseReference,
-  ) {
-    final text = '$verseText\n\n$verseReference';
-    Share.share(text, subject: 'Bible Verse: $verseReference');
-    Navigator.pop(context);
   }
 }

@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:hive_flutter/hive_flutter.dart';
+import 'package:openbible/providers/bible_provider.dart';
 import 'package:openbible/utils/bible_helper.dart';
+import 'package:provider/provider.dart';
 
 class SearchScreen extends StatefulWidget {
   const SearchScreen({super.key});
@@ -10,29 +12,25 @@ class SearchScreen extends StatefulWidget {
 }
 
 class _SearchScreenState extends State<SearchScreen> {
-  List<Map<String, String>> _filtered = [];
+  List<Map<String, dynamic>> _filtered = [];
   final TextEditingController _controller = TextEditingController();
   bool _loading = false;
-  bool isAM = true;
+  bool _searchCurrentBookOnly = false;
+  String? _currentBook;
 
   @override
   void initState() {
     super.initState();
-    _loadLanguagePreference();
+    _loadCurrentBook();
   }
 
-  void _loadLanguagePreference() async {
+  Future<void> _loadCurrentBook() async {
     final bookBox = await Hive.openBox("settings");
     if (mounted) {
       setState(() {
-        isAM = bookBox.get("isAM") as bool? ?? true;
+        _currentBook = bookBox.get("lastBook") as String?;
       });
     }
-  }
-
-  void _saveLanguagePreference(bool value) async {
-    final bookBox = await Hive.openBox("settings");
-    await bookBox.put("isAM", value);
   }
 
   Widget _highlightText(String text, String query, BuildContext context) {
@@ -81,7 +79,6 @@ class _SearchScreenState extends State<SearchScreen> {
 
   void _search(String query) async {
     if (query.isEmpty) {
-      // clear results when input is deleted
       setState(() {
         _filtered = [];
         _loading = false;
@@ -91,13 +88,38 @@ class _SearchScreenState extends State<SearchScreen> {
 
     setState(() => _loading = true);
 
-    final results = await searchBible(query);
+    final provider = context.read<BibleProvider>();
+    final versionId = provider.currentVersion?.id ?? 'KJV';
 
-    if (!mounted) return; // prevent setState after dispose
+    final results = await searchBible(
+      query,
+      versionId,
+      bookName: _searchCurrentBookOnly ? _currentBook : null,
+    );
+
+    if (!mounted) return;
     setState(() {
       _filtered = results;
       _loading = false;
     });
+  }
+
+  void _navigateToVerse(Map<String, dynamic> verse) async {
+    final book = verse['book'] as String?;
+    final chapter = verse['chapter'] as int?;
+    final verseNum = verse['verse'] as String?;
+
+    if (book == null || chapter == null) return;
+
+    final settingsBox = await Hive.openBox("settings");
+    await settingsBox.put("lastBook", book);
+    await settingsBox.put("lastChapter", chapter);
+    await settingsBox.put("lastVerse", verseNum);
+
+    if (mounted) {
+      // Pop back to home
+      Navigator.of(context).pop();
+    }
   }
 
   @override
@@ -114,44 +136,67 @@ class _SearchScreenState extends State<SearchScreen> {
           onChanged: _search,
         ),
         actions: [
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 8.0),
-            child: Row(
-              children: [
-                Text(isAM ? "AM" : "KJV"),
-                Switch(
-                  value: isAM,
-                  onChanged: (value) {
-                    setState(() {
-                      isAM = value;
-                      // Re-run search with the new language
-                      if (_controller.text.isNotEmpty) {
-                        _search(_controller.text);
-                      }
-                    });
-                    _saveLanguagePreference(value);
-                  },
-                ),
-              ],
+          if (_currentBook != null)
+            FilterChip(
+              label: Text(_searchCurrentBookOnly ? _currentBook! : "All Books"),
+              selected: _searchCurrentBookOnly,
+              onSelected: (selected) {
+                setState(() {
+                  _searchCurrentBookOnly = selected;
+                });
+                if (_controller.text.isNotEmpty) {
+                  _search(_controller.text);
+                }
+              },
             ),
-          ),
+          const SizedBox(width: 8),
         ],
       ),
       body: _loading
           ? const Center(child: CircularProgressIndicator())
           : _filtered.isEmpty
-          ? const Center(child: Text("Type to search verses..."))
+          ? Center(
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  const Icon(Icons.search, size: 64, color: Colors.grey),
+                  const SizedBox(height: 16),
+                  Text(
+                    _controller.text.isEmpty
+                        ? "Type to search verses..."
+                        : "No verses found",
+                    style: Theme.of(context).textTheme.titleMedium,
+                  ),
+                  if (_searchCurrentBookOnly && _currentBook != null) ...[
+                    const SizedBox(height: 8),
+                    Text(
+                      "Searching in: $_currentBook",
+                      style: Theme.of(context).textTheme.bodySmall,
+                    ),
+                  ],
+                ],
+              ),
+            )
           : ListView.builder(
               itemCount: _filtered.length,
               itemBuilder: (context, index) {
                 final verse = _filtered[index];
-                return ListTile(
-                  title: _highlightText(
-                    verse["text"] ?? "",
-                    _controller.text,
-                    context,
+                return Card(
+                  elevation: 0,
+                  margin: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 4,
                   ),
-                  subtitle: Text(verse["reference"] ?? ""),
+                  child: ListTile(
+                    title: _highlightText(
+                      verse["text"]?.toString() ?? "",
+                      _controller.text,
+                      context,
+                    ),
+                    subtitle: Text(verse["reference"]?.toString() ?? ""),
+                    trailing: const Icon(Icons.arrow_forward_ios, size: 16),
+                    onTap: () => _navigateToVerse(verse),
+                  ),
                 );
               },
             ),
