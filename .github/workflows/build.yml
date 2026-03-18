@@ -2,11 +2,11 @@ name: Build and Release
 
 on:
   push:
-    branches: [main, master]
+    branches: [release]
     tags:
       - "v*"
   pull_request:
-    branches: [main, master]
+    branches: [release]
   workflow_dispatch:
 
 env:
