@@ -46,9 +46,20 @@ class BibleChapter {
 class Verse {
   final String text;
   final String verse;
+  final String? title;
 
-  Verse({required this.text, required this.verse});
-  factory Verse.fromJson(Map<String, dynamic> json) {
-    return Verse(verse: json['verse'] ?? '', text: json['text'] ?? '');
+  Verse({required this.text, required this.verse, this.title});
+
+  factory Verse.fromJson(dynamic value, {String? verseNum}) {
+    if (value is String) {
+      return Verse(text: value, verse: verseNum ?? '');
+    } else if (value is Map<String, dynamic>) {
+      return Verse(
+        text: value['text'] ?? '',
+        verse: verseNum ?? value['verse']?.toString() ?? '',
+        title: value['title']?.toString(),
+      );
+    }
+    return Verse(text: value.toString(), verse: verseNum ?? '');
   }
 }

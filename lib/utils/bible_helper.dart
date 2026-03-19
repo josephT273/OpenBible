@@ -1,7 +1,6 @@
 import 'dart:convert';
 
 import 'package:flutter/services.dart';
-import 'package:openbible/models/bible.dart';
 import 'package:openbible/utils/bible_versions.dart';
 
 Future<List<BibleVersion>> loadBibleVersions() async {
@@ -14,13 +13,6 @@ Future<List<BibleVersion>> loadBibleVersions() async {
   final List versions = data['versions'];
 
   return versions.map((v) => BibleVersion.fromJson(v)).toList();
-}
-
-Future<Bible> loadFullBible(String fileName) async {
-  final jsonString = await rootBundle.loadString('assets/bible/$fileName');
-  final Map<String, dynamic> data = json.decode(jsonString);
-
-  return Bible.fromJson(data);
 }
 
 Future<List<Map<String, dynamic>>> searchBible(

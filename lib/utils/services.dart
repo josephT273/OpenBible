@@ -43,7 +43,7 @@ Future<BibleBook> loadBibleBook(String bookKey, String versionId) async {
       });
 
     for (var key in sortedKeys) {
-      verses.add(Verse(verse: key, text: chapterData[key].toString()));
+      verses.add(Verse.fromJson(chapterData[key], verseNum: key.toString()));
     }
 
     chapters.add(

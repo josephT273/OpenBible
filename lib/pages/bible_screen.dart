@@ -327,36 +327,56 @@ class _BibleScreenState extends State<BibleScreen> with WidgetsBindingObserver {
                       horizontal: 8,
                       vertical: 4,
                     ),
-                    child: Row(
+                    child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        SizedBox(
-                          width: 30,
-                          child: Text(
-                            "${verseText.verse} ",
-                            style: TextStyle(
-                              fontWeight: FontWeight.bold,
-                              color: isBookmarked
-                                  ? fontSettings.bookmarkColor
-                                  : Theme.of(context).colorScheme.primary,
-                              fontSize: fontSettings.fontSize,
-                              fontFamily: fontSettings.getFontFamily(),
-                              height: 1.4,
+                        if (verseText.title != null &&
+                            verseText.title!.isNotEmpty)
+                          Padding(
+                            padding: const EdgeInsets.only(bottom: 4),
+                            child: Text(
+                              verseText.title!,
+                              style: TextStyle(
+                                fontStyle: FontStyle.italic,
+                                color: Theme.of(context).colorScheme.secondary,
+                                fontSize: fontSettings.fontSize * 0.9,
+                                fontFamily: fontSettings.getFontFamily(),
+                                height: 1.4,
+                              ),
                             ),
                           ),
-                        ),
-                        Expanded(
-                          child: Text(
-                            verseText.text,
-                            style: TextStyle(
-                              color: isBookmarked
-                                  ? fontSettings.bookmarkColor
-                                  : null,
-                              fontSize: fontSettings.fontSize,
-                              fontFamily: fontSettings.getFontFamily(),
-                              height: 1.4,
+                        Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            SizedBox(
+                              width: 30,
+                              child: Text(
+                                "${verseText.verse} ",
+                                style: TextStyle(
+                                  fontWeight: FontWeight.bold,
+                                  color: isBookmarked
+                                      ? fontSettings.bookmarkColor
+                                      : Theme.of(context).colorScheme.primary,
+                                  fontSize: fontSettings.fontSize,
+                                  fontFamily: fontSettings.getFontFamily(),
+                                  height: 1.4,
+                                ),
+                              ),
                             ),
-                          ),
+                            Expanded(
+                              child: Text(
+                                verseText.text,
+                                style: TextStyle(
+                                  color: isBookmarked
+                                      ? fontSettings.bookmarkColor
+                                      : null,
+                                  fontSize: fontSettings.fontSize,
+                                  fontFamily: fontSettings.getFontFamily(),
+                                  height: 1.4,
+                                ),
+                              ),
+                            ),
+                          ],
                         ),
                       ],
                     ),
