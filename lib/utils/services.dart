@@ -37,8 +37,8 @@ Future<BibleBook> loadBibleBook(String bookKey, String versionId) async {
 
     var sortedKeys = chapterData.keys.toList()
       ..sort((a, b) {
-        int aNum = int.tryParse(a) ?? 0;
-        int bNum = int.tryParse(b) ?? 0;
+        int aNum = _parseVerseKey(a);
+        int bNum = _parseVerseKey(b);
         return aNum.compareTo(bNum);
       });
 
@@ -100,4 +100,19 @@ String _getFileNameForVersion(String versionId) {
     default:
       return 'kjv.json';
   }
+}
+
+int _parseVerseKey(String key) {
+  if (key.contains('-')) {
+    final parts = key.split('-');
+    if (parts.length == 2) {
+      final secondNum = int.tryParse(parts[1]) ?? 0;
+      return secondNum;
+    }
+  }
+  final match = RegExp(r'^\d+').firstMatch(key);
+  if (match != null) {
+    return int.tryParse(match.group(0)!) ?? 0;
+  }
+  return 0;
 }

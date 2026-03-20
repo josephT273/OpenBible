@@ -49,26 +49,34 @@ class ReadingHistoryData {
 
 class AppDatabase {
   static AppDatabase? _instance;
+  static bool _isInitializing = false;
 
   static AppDatabase get instance {
-    _instance ??= AppDatabase._internal();
+    _instance ??= AppDatabase._();
     return _instance!;
   }
 
-  AppDatabase._internal();
+  AppDatabase._();
 
-  late Box<Map> _notesBox;
-  late Box<Map> _bookmarksBox;
-  late Box<Map> _deletedNotesBox;
-  late Box<Map> _highlightsBox;
-  late Box<Map> _readingHistoryBox;
-  late Box<Map> _userSettingsBox;
-  late Box<int> _countersBox;
+  Box<Map>? _notesBox;
+  Box<Map>? _bookmarksBox;
+  Box<Map>? _deletedNotesBox;
+  Box<Map>? _highlightsBox;
+  Box<Map>? _readingHistoryBox;
+  Box<Map>? _userSettingsBox;
+  Box<int>? _countersBox;
 
   bool _isInitialized = false;
 
-  Future<void> init() async {
+  Future<void> _ensureInitialized() async {
     if (_isInitialized) return;
+    if (_isInitializing) {
+      while (!_isInitialized) {
+        await Future.delayed(const Duration(milliseconds: 10));
+      }
+      return;
+    }
+    _isInitializing = true;
     await Hive.initFlutter();
     _notesBox = await Hive.openBox<Map>('notes');
     _bookmarksBox = await Hive.openBox<Map>('bookmarks');
@@ -78,16 +86,22 @@ class AppDatabase {
     _userSettingsBox = await Hive.openBox<Map>('user_settings');
     _countersBox = await Hive.openBox<int>('counters');
     _isInitialized = true;
+    _isInitializing = false;
+  }
+
+  Future<void> init() async {
+    await _ensureInitialized();
   }
 
   int _nextId(String boxName) {
-    final counter = _countersBox.get(boxName, defaultValue: 1) ?? 1;
-    _countersBox.put(boxName, counter + 1);
+    final counter = _countersBox!.get(boxName, defaultValue: 1) ?? 1;
+    _countersBox!.put(boxName, counter + 1);
     return counter;
   }
 
   Future<List<Note>> getAllNotes() async {
-    final notes = _notesBox.values.map((map) {
+    await _ensureInitialized();
+    final notes = _notesBox!.values.map((map) {
       final data = Map<String, dynamic>.from(map);
       return Note.fromJson(data);
     }).toList();
@@ -95,30 +109,34 @@ class AppDatabase {
   }
 
   Future<int> addNote(Note note) async {
+    await _ensureInitialized();
     final localId = _nextId('notes');
     final noteWithLocalId = note.copyWith(localId: localId);
-    await _notesBox.put(localId, noteWithLocalId.toJson());
+    await _notesBox!.put(localId, noteWithLocalId.toJson());
     return localId;
   }
 
   Future<bool> updateNote(Note note) async {
+    await _ensureInitialized();
     if (note.localId != null) {
-      await _notesBox.put(note.localId, note.toJson());
+      await _notesBox!.put(note.localId, note.toJson());
       return true;
     }
     return false;
   }
 
   Future<int> deleteNote(Note note) async {
+    await _ensureInitialized();
     if (note.localId != null) {
-      await _notesBox.delete(note.localId);
+      await _notesBox!.delete(note.localId);
       return 1;
     }
     return 0;
   }
 
   Future<List<VerseBookmark>> getAllBookmarks() async {
-    final bookmarks = _bookmarksBox.values.map((map) {
+    await _ensureInitialized();
+    final bookmarks = _bookmarksBox!.values.map((map) {
       final data = Map<String, dynamic>.from(map);
       return VerseBookmark.fromJson(data);
     }).toList();
@@ -126,49 +144,57 @@ class AppDatabase {
   }
 
   Future<int> addBookmark(VerseBookmark bookmark) async {
+    await _ensureInitialized();
     final localId = _nextId('bookmarks');
     final bookmarkWithLocalId = bookmark.copyWith(id: localId);
-    await _bookmarksBox.put(localId, bookmarkWithLocalId.toJson());
+    await _bookmarksBox!.put(localId, bookmarkWithLocalId.toJson());
     return localId;
   }
 
   Future<bool> updateBookmark(VerseBookmark bookmark) async {
+    await _ensureInitialized();
     if (bookmark.id != null) {
-      await _bookmarksBox.put(bookmark.id, bookmark.toJson());
+      await _bookmarksBox!.put(bookmark.id, bookmark.toJson());
       return true;
     }
     return false;
   }
 
   Future<int> deleteBookmark(VerseBookmark bookmark) async {
+    await _ensureInitialized();
     if (bookmark.id != null) {
-      await _bookmarksBox.delete(bookmark.id);
+      await _bookmarksBox!.delete(bookmark.id);
       return 1;
     }
     return 0;
   }
 
   Future<void> clearAllBookmarks() async {
-    await _bookmarksBox.clear();
+    await _ensureInitialized();
+    await _bookmarksBox!.clear();
   }
 
   Future<List<DeletedNote>> getDeletedNotes() async {
-    return _deletedNotesBox.values.map((map) {
+    await _ensureInitialized();
+    return _deletedNotesBox!.values.map((map) {
       return DeletedNote(noteId: map['noteId'] as int);
     }).toList();
   }
 
   Future<int> addDeletedNote(DeletedNote deleted) async {
-    await _deletedNotesBox.put(deleted.noteId, {'noteId': deleted.noteId});
+    await _ensureInitialized();
+    await _deletedNotesBox!.put(deleted.noteId, {'noteId': deleted.noteId});
     return 1;
   }
 
   Future<void> clearDeletedNotes() async {
-    await _deletedNotesBox.clear();
+    await _ensureInitialized();
+    await _deletedNotesBox!.clear();
   }
 
   Future<List<Highlight>> getAllHighlights() async {
-    return _highlightsBox.values.map((map) {
+    await _ensureInitialized();
+    return _highlightsBox!.values.map((map) {
       final data = Map<String, dynamic>.from(map);
       return Highlight(
         id: data['id'] as int,
@@ -199,8 +225,9 @@ class AppDatabase {
     required String versionId,
     required DateTime dateCreated,
   }) async {
+    await _ensureInitialized();
     final id = _nextId('highlights');
-    await _highlightsBox.put(id, {
+    await _highlightsBox!.put(id, {
       'id': id,
       'verseReference': verseReference,
       'book': book,
@@ -215,12 +242,14 @@ class AppDatabase {
   }
 
   Future<int> deleteHighlight(int id) async {
-    await _highlightsBox.delete(id);
+    await _ensureInitialized();
+    await _highlightsBox!.delete(id);
     return 1;
   }
 
   Future<List<ReadingHistoryData>> getReadingHistory() async {
-    final history = _readingHistoryBox.values.map((map) {
+    await _ensureInitialized();
+    final history = _readingHistoryBox!.values.map((map) {
       final data = Map<String, dynamic>.from(map);
       return ReadingHistoryData(
         id: data['id'] as int,
@@ -258,9 +287,10 @@ class AppDatabase {
     required DateTime lastRead,
     required int versesRead,
   }) async {
+    await _ensureInitialized();
     final existing = await getLastRead(book, chapter, versionId);
     if (existing != null) {
-      await _readingHistoryBox.put(existing.id, {
+      await _readingHistoryBox!.put(existing.id, {
         'id': existing.id,
         'book': book,
         'chapter': chapter,
@@ -271,7 +301,7 @@ class AppDatabase {
       return existing.id;
     }
     final id = _nextId('reading_history');
-    await _readingHistoryBox.put(id, {
+    await _readingHistoryBox!.put(id, {
       'id': id,
       'book': book,
       'chapter': chapter,
@@ -283,7 +313,8 @@ class AppDatabase {
   }
 
   Future<String?> getSetting(String key) async {
-    final data = _userSettingsBox.get(key);
+    await _ensureInitialized();
+    final data = _userSettingsBox!.get(key);
     if (data != null) {
       return data['value'] as String?;
     }
@@ -291,7 +322,8 @@ class AppDatabase {
   }
 
   Future<int> setSetting(String key, String value) async {
-    await _userSettingsBox.put(key, {
+    await _ensureInitialized();
+    await _userSettingsBox!.put(key, {
       'key': key,
       'value': value,
       'lastModified': DateTime.now().toIso8601String(),

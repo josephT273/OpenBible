@@ -121,7 +121,7 @@ class _BibleScreenState extends State<BibleScreen> with WidgetsBindingObserver {
           verseReference: verseReference,
           book: book,
           chapter: chapter,
-          verse: int.tryParse(verse) ?? 1,
+          verse: _parseVerseNumber(verse),
           dateAdded: DateTime.now(),
         ),
       );
@@ -187,12 +187,24 @@ class _BibleScreenState extends State<BibleScreen> with WidgetsBindingObserver {
   }
 
   void _scrollToVerse(String verseNum) {
-    final index = int.tryParse(verseNum);
-    if (index != null &&
-        index > 0 &&
-        index <= _scrollController.position.maxScrollExtent) {
+    int index;
+    if (verseNum.contains('-')) {
+      final parts = verseNum.split('-');
+      index = int.tryParse(parts[0]) ?? 1;
+    } else {
+      index = int.tryParse(verseNum) ?? 1;
+    }
+    if (index > 0 && index <= _scrollController.position.maxScrollExtent) {
       _scrollController.jumpTo((index - 1) * 50);
     }
+  }
+
+  int _parseVerseNumber(String verse) {
+    if (verse.contains('-')) {
+      final parts = verse.split('-');
+      return int.tryParse(parts[0]) ?? 1;
+    }
+    return int.tryParse(verse) ?? 1;
   }
 
   Future<void> _updateReadingStreak() async {
