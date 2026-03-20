@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:openbible/models/verse_bookmark.dart' as bookmark_model;
-import 'package:openbible/database/app_database.dart' as drift_db;
+import 'package:openbible/database/app_database.dart'
+    if (dart.library.html) 'package:openbible/database/app_database_web.dart'
+    as drift_db;
 
 class VerseBookmarkProvider extends ChangeNotifier {
   late drift_db.AppDatabase _db;
@@ -80,7 +82,7 @@ class VerseBookmarkProvider extends ChangeNotifier {
   }
 
   Future<void> clearAllBookmarks() async {
-    await _db.delete(_db.verseBookmarks).go();
+    await _db.clearAllBookmarks();
     await _loadBookmarks();
   }
 }

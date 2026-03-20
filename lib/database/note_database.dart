@@ -1,5 +1,7 @@
 import 'package:openbible/models/notes.dart' as note_model;
-import 'app_database.dart' as drift_db;
+import 'app_database.dart'
+    if (dart.library.html) 'app_database_web.dart'
+    as drift_db;
 
 class NoteDatabase {
   static final NoteDatabase _instance = NoteDatabase._internal();

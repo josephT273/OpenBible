@@ -312,6 +312,16 @@ class _BibleScreenState extends State<BibleScreen> with WidgetsBindingObserver {
                       verseText.verse,
                     );
                   },
+                  onTap: () {
+                    _showVerseOptions(
+                      context,
+                      verseText.text,
+                      verseReference,
+                      book.title,
+                      selectedChapter + 1,
+                      verseText.verse,
+                    );
+                  },
                   child: Container(
                     decoration: BoxDecoration(
                       border: isBookmarked
