@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:openbible/pages/bible_screen.dart';
 import 'package:openbible/pages/home_screen.dart';
 import 'package:openbible/pages/notes_screen.dart';
 import 'package:openbible/pages/search_screen.dart';
 import 'package:openbible/pages/settings_screen.dart';
 import 'package:openbible/providers/bible_provider.dart';
-import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:provider/provider.dart';
 
 class HomePage extends StatefulWidget {
@@ -102,42 +102,22 @@ class HomePageState extends State<HomePage> {
                   destinations: [
                     NavigationRailDestination(
                       icon: const FaIcon(FontAwesomeIcons.house),
-                      selectedIcon: FaIcon(
-                        FontAwesomeIcons.house,
-                        color: Theme.of(context).colorScheme.primary,
-                      ),
                       label: const Text("Home"),
                     ),
                     NavigationRailDestination(
                       icon: const FaIcon(FontAwesomeIcons.bookBible),
-                      selectedIcon: FaIcon(
-                        FontAwesomeIcons.bookBible,
-                        color: Theme.of(context).colorScheme.primary,
-                      ),
                       label: const Text("Bible"),
                     ),
                     NavigationRailDestination(
                       icon: const FaIcon(FontAwesomeIcons.magnifyingGlass),
-                      selectedIcon: FaIcon(
-                        FontAwesomeIcons.magnifyingGlass,
-                        color: Theme.of(context).colorScheme.primary,
-                      ),
                       label: const Text("Search"),
                     ),
                     NavigationRailDestination(
                       icon: const FaIcon(FontAwesomeIcons.noteSticky),
-                      selectedIcon: FaIcon(
-                        FontAwesomeIcons.noteSticky,
-                        color: Theme.of(context).colorScheme.primary,
-                      ),
                       label: const Text("Notes"),
                     ),
                     NavigationRailDestination(
                       icon: const FaIcon(FontAwesomeIcons.gear),
-                      selectedIcon: FaIcon(
-                        FontAwesomeIcons.gear,
-                        color: Theme.of(context).colorScheme.primary,
-                      ),
                       label: const Text("Settings"),
                     ),
                   ],
@@ -158,27 +138,22 @@ class HomePageState extends State<HomePage> {
                   destinations: const [
                     NavigationDestination(
                       icon: FaIcon(FontAwesomeIcons.house),
-                      selectedIcon: Icon(Icons.home),
                       label: 'Home',
                     ),
                     NavigationDestination(
                       icon: FaIcon(FontAwesomeIcons.bookBible),
-                      selectedIcon: Icon(Icons.menu_book),
                       label: 'Bible',
                     ),
                     NavigationDestination(
                       icon: FaIcon(FontAwesomeIcons.magnifyingGlass),
-                      selectedIcon: Icon(Icons.search),
                       label: 'Search',
                     ),
                     NavigationDestination(
                       icon: FaIcon(FontAwesomeIcons.noteSticky),
-                      selectedIcon: Icon(Icons.note),
                       label: 'Notes',
                     ),
                     NavigationDestination(
                       icon: FaIcon(FontAwesomeIcons.gear),
-                      selectedIcon: Icon(Icons.settings),
                       label: 'Settings',
                     ),
                   ],

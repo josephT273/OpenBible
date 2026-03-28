@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 import 'package:openbible/database/note_database.dart';
 import 'package:openbible/home_page.dart';
+import 'package:openbible/pages/bible_manager_screen.dart';
 import 'package:openbible/pages/choose_book_screen.dart';
 import 'package:openbible/pages/splash_screen.dart';
 import 'package:openbible/providers/bible_provider.dart';
@@ -69,6 +70,7 @@ class _MainPageState extends State<MainPage> {
         "/splash": (context) => const SplashScreen(),
         "/": (context) => const HomePage(),
         "/books": (context) => const ChooseBookScreen(),
+        "/manager": (context) => const BibleManagerScreen(),
       },
     );
   }

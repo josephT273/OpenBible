@@ -279,13 +279,38 @@ class _BibleScreenState extends State<BibleScreen> with WidgetsBindingObserver {
         return SafeArea(
           child: Scaffold(
             appBar: PreferredSize(
-              preferredSize: Size.fromHeight(_isVisible ? kToolbarHeight : 0.0),
+              preferredSize: Size.fromHeight(kToolbarHeight),
               child: AnimatedContainer(
                 duration: const Duration(milliseconds: 200),
-                height: _isVisible ? kToolbarHeight : 0,
+                height: kToolbarHeight,
                 child: AppBar(
                   title: Text("${book.title} - ${selectedChapter + 1}"),
-                  centerTitle: true,
+                  leading: Row(
+                    children: [
+                      IconButton(
+                        icon: FaIcon(FontAwesomeIcons.bookBible),
+                        onPressed: () async {
+                          final result = await Navigator.pushNamed(
+                            context,
+                            "/books",
+                          );
+                          if (result != null && result is Map) {
+                            final bookKey = result["bookFile"] as String;
+                            final chap = result["chapter"] as int;
+                            final versionId = result["versionId"] as String;
+                            setState(() {
+                              currentBookKey = bookKey;
+                              currentVersionId = versionId;
+                              selectedChapter = chap - 1;
+                              bibleFuture = loadBibleBook(bookKey, versionId);
+                            });
+
+                            saveBibleState(bookKey, chap, versionId);
+                          }
+                        },
+                      ),
+                    ],
+                  ),
                   actions: [
                     IconButton(
                       onPressed: () {
@@ -408,58 +433,25 @@ class _BibleScreenState extends State<BibleScreen> with WidgetsBindingObserver {
             ),
             bottomNavigationBar: AnimatedContainer(
               duration: const Duration(milliseconds: 200),
-              height: _isVisible ? kBottomNavigationBarHeight : 0,
-              child: Card(
-                elevation: 0,
-                margin: EdgeInsets.zero,
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    IconButton(
-                      icon: const Icon(Icons.navigate_before),
-                      onPressed: selectedChapter > 0
-                          ? () => setState(() => selectedChapter--)
-                          : null,
-                    ),
-                    GestureDetector(
-                      onTap: () async {
-                        final result = await Navigator.pushNamed(
-                          context,
-                          "/books",
-                        );
-                        if (result != null && result is Map) {
-                          final bookKey = result["bookFile"] as String;
-                          final chap = result["chapter"] as int;
-                          final versionId = result["versionId"] as String;
-                          setState(() {
-                            currentBookKey = bookKey;
-                            currentVersionId = versionId;
-                            selectedChapter = chap - 1;
-                            bibleFuture = loadBibleBook(bookKey, versionId);
-                          });
+              height: kBottomNavigationBarHeight,
+              padding: EdgeInsetsDirectional.symmetric(horizontal: 10),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  IconButton(
+                    icon: const Icon(Icons.navigate_before),
+                    onPressed: selectedChapter > 0
+                        ? () => setState(() => selectedChapter--)
+                        : null,
+                  ),
 
-                          saveBibleState(bookKey, chap, versionId);
-                        }
-                      },
-                      child: Padding(
-                        padding: const EdgeInsets.all(12.0),
-                        child: Text(
-                          book.title,
-                          style: const TextStyle(
-                            fontWeight: FontWeight.bold,
-                            fontSize: 16,
-                          ),
-                        ),
-                      ),
-                    ),
-                    IconButton(
-                      icon: const Icon(Icons.navigate_next),
-                      onPressed: selectedChapter < book.chapters.length - 1
-                          ? () => setState(() => selectedChapter++)
-                          : null,
-                    ),
-                  ],
-                ),
+                  IconButton(
+                    icon: const Icon(Icons.navigate_next),
+                    onPressed: selectedChapter < book.chapters.length - 1
+                        ? () => setState(() => selectedChapter++)
+                        : null,
+                  ),
+                ],
               ),
             ),
           ),

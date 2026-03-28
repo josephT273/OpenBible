@@ -333,6 +333,27 @@ class _SettingsScreenState extends State<SettingsScreen> {
     );
   }
 
+  Widget _bibleManager() {
+    return Card(
+      margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+      elevation: 0,
+      child: Column(
+        children: [
+          ListTile(
+            leading: Icon(
+              Icons.book_sharp,
+              color: Theme.of(context).colorScheme.primary,
+            ),
+            title: const Text('Bible Manager'),
+            subtitle: const Text('Download and manage Bible versions'),
+            trailing: Icon(Icons.chevron_right),
+            onTap: () => Navigator.pushNamed(context, "/manager"),
+          ),
+        ],
+      ),
+    );
+  }
+
   Widget _appSettings() {
     return Card(
       margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
@@ -529,20 +550,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     child: Column(
                       children: [
                         _fontPreview(),
-
                         _fontFamilySelector(),
-
                         _fontSizeSelector(),
-
                         _fontWeightSelector(),
-
                         _bookmarkColorSelector(),
-
                         _appearanceSettings(),
-
                         _appSettings(),
-
                         _resetFontSettings(),
+                        _bibleManager(),
 
                         const SizedBox(height: 20),
                       ],
@@ -563,6 +578,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   _appearanceSettings(),
                   _appSettings(),
                   _resetFontSettings(),
+                  _bibleManager(),
                   const SizedBox(height: 20),
                 ],
               ),
