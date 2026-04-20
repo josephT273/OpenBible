@@ -23,7 +23,7 @@ class BibleScreen extends StatefulWidget {
 
 class _BibleScreenState extends State<BibleScreen> with WidgetsBindingObserver {
   late Future<BibleBook> bibleFuture;
-  String currentBookKey = "Genesis";
+  String currentBookKey = "";
   String currentVersionId = "KJV";
   int selectedChapter = 0;
 
@@ -41,7 +41,7 @@ class _BibleScreenState extends State<BibleScreen> with WidgetsBindingObserver {
     _loadBookmarks();
 
     final provider = context.read<BibleProvider>();
-    currentVersionId = provider.currentVersion?.id ?? "KJV";
+    currentVersionId = provider.currentVersion?.file ?? "KJV";
     bibleFuture = loadBibleBook(currentBookKey, currentVersionId);
 
     loadBibleState();
@@ -55,6 +55,21 @@ class _BibleScreenState extends State<BibleScreen> with WidgetsBindingObserver {
         if (!_isVisible) setState(() => _isVisible = true);
       }
     });
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    
+    // Check if version changed from outside (e.g. from BibleManager)
+    final provider = context.watch<BibleProvider>();
+    final newVersion = provider.currentVersion?.file ?? "KJV";
+    
+    if (newVersion != currentVersionId && mounted) {
+      currentVersionId = newVersion;
+      // Reload state which will also check for 'lastBook_$currentVersionId' which we set to the first book
+      loadBibleState();
+    }
   }
 
   @override
@@ -149,7 +164,7 @@ class _BibleScreenState extends State<BibleScreen> with WidgetsBindingObserver {
     final savedChapter = bookBox.get("lastChapter") as int?;
 
     final provider = context.read<BibleProvider>();
-    currentVersionId = savedVersion ?? provider.currentVersion?.id ?? "KJV";
+    currentVersionId = savedVersion ?? provider.currentVersion?.file ?? "KJV";
 
     // Check if this is a search navigation (has lastBook and lastChapter from search)
     final isSearchNavigation = savedBook != null && savedChapter != null;
@@ -274,6 +289,26 @@ class _BibleScreenState extends State<BibleScreen> with WidgetsBindingObserver {
         }
 
         final book = snapshot.data!;
+        
+        if (book.chapters.isEmpty) {
+          return Scaffold(
+            appBar: AppBar(title: const Text("Bible")),
+            body: Center(
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  const Text("No Bible downloaded."),
+                  const SizedBox(height: 16),
+                  ElevatedButton(
+                    onPressed: () => Navigator.pushNamed(context, '/manager'),
+                    child: const Text("Go to Manager"),
+                  ),
+                ],
+              ),
+            ),
+          );
+        }
+        
         final chapter = book.chapters[selectedChapter];
 
         return SafeArea(
@@ -338,6 +373,10 @@ class _BibleScreenState extends State<BibleScreen> with WidgetsBindingObserver {
                   (b) => b.verseReference == verseReference,
                 );
 
+                final bool showTitle = verseText.title != null &&
+                    verseText.title!.isNotEmpty &&
+                    (index == 0 || verseText.title != chapter.verses[index - 1].title);
+
                 return GestureDetector(
                   onLongPress: () {
                     _showVerseOptions(
@@ -377,8 +416,7 @@ class _BibleScreenState extends State<BibleScreen> with WidgetsBindingObserver {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        if (verseText.title != null &&
-                            verseText.title!.isNotEmpty)
+                        if (showTitle)
                           Padding(
                             padding: const EdgeInsets.only(bottom: 4),
                             child: Text(

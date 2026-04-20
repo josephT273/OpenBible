@@ -23,10 +23,10 @@ class _ChooseBookScreenState extends State<ChooseBookScreen> {
 
   Future<void> _loadBooks() async {
     final bibleProvider = context.read<BibleProvider>();
-    final versionId = bibleProvider.currentVersion?.id ?? 'KJV';
+    final versionFile = bibleProvider.currentVersion?.file ?? '';
 
     try {
-      final books = await getBooksList(versionId);
+      final books = await getBooksList(versionFile);
       if (mounted) {
         setState(() {
           _booksData = books;
@@ -52,12 +52,12 @@ class _ChooseBookScreenState extends State<ChooseBookScreen> {
 
   void _selectChapter(int chapter) {
     final bibleProvider = context.read<BibleProvider>();
-    final versionId = bibleProvider.currentVersion?.id ?? 'KJV';
+    final versionFile = bibleProvider.currentVersion?.file ?? '';
 
     Navigator.pop(context, {
       "bookFile": _selectedBook,
       "chapter": chapter,
-      "versionId": versionId,
+      "versionId": versionFile,
     });
   }
 
@@ -79,7 +79,11 @@ class _ChooseBookScreenState extends State<ChooseBookScreen> {
                     : null,
               ),
               title: Text(version.name),
-              subtitle: Text(version.description),
+              subtitle: Text(
+                version.description.replaceAll(RegExp(r'<[^>]*>|&[^;]+;'), ''),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
               onTap: () {
                 provider.setCurrentVersion(version);
                 Navigator.pop(context);

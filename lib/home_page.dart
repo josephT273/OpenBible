@@ -18,6 +18,17 @@ class HomePage extends StatefulWidget {
 class HomePageState extends State<HomePage> {
   int _currentIndex = 0;
 
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final provider = Provider.of<BibleProvider>(context, listen: false);
+      if (!provider.hasDownloadedBibles) {
+        Navigator.of(context).pushNamed('/manager');
+      }
+    });
+  }
+
   static HomePageState? of(BuildContext context) {
     return context.findAncestorStateOfType<HomePageState>();
   }
