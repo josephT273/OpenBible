@@ -205,44 +205,30 @@ class _HomeScreenState extends State<HomeScreen> {
     return CupertinoPageScaffold(
       backgroundColor: CupertinoColors.systemGroupedBackground.resolveFrom(context),
       navigationBar: CupertinoNavigationBar(
-        middle: const Text("Welcome"),
-        trailing: Row(
+        leading: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-              decoration: BoxDecoration(
-                color: CupertinoColors.systemOrange.withValues(alpha: 0.15),
-                borderRadius: BorderRadius.circular(20),
-              ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  const Icon(CupertinoIcons.flame_fill, color: CupertinoColors.systemOrange, size: 16),
-                  const SizedBox(width: 3),
-                  Text(
-                    '$_streakCount',
-                    style: const TextStyle(
-                      fontWeight: FontWeight.bold,
-                      color: CupertinoColors.systemOrange,
-                      decoration: TextDecoration.none,
-                      fontSize: 13,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            CupertinoButton(
-              padding: const EdgeInsets.only(left: 8),
-              minSize: 0,
-              onPressed: () => themeProvider.toggleTheme(!isDark),
-              child: Icon(
-                isDark ? CupertinoIcons.moon_fill : CupertinoIcons.sun_max_fill,
-                color: primary,
-                size: 20,
+            const Icon(CupertinoIcons.flame_fill, color: CupertinoColors.systemOrange, size: 16),
+            const SizedBox(width: 3),
+            Text(
+              '$_streakCount',
+              style: const TextStyle(
+                fontWeight: FontWeight.bold,
+                color: CupertinoColors.systemOrange,
+                decoration: TextDecoration.none,
+                fontSize: 13,
               ),
             ),
           ],
+        ),
+        middle: const Text("Welcome"),
+        trailing: GestureDetector(
+          onTap: () => themeProvider.toggleTheme(!isDark),
+          child: Icon(
+            isDark ? CupertinoIcons.moon_fill : CupertinoIcons.sun_max_fill,
+            color: primary,
+            size: 22,
+          ),
         ),
       ),
       child: SafeArea(
