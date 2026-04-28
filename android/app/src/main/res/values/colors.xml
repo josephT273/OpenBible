@@ -5,4 +5,5 @@
     <color name="text_secondary">#757575</color>
     <color name="background_light">#FFFFFF</color>
     <color name="background_dark">#121212</color>
+	<color name="ic_launcher_background">#1C2E4A</color>
 </resources>

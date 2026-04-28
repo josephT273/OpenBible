@@ -17,13 +17,13 @@ class HomePage extends StatefulWidget {
 
 class HomePageState extends State<HomePage> {
   int _currentIndex = 0;
-  bool _managerPushed = false;
+  static bool _managerPushed = false;
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (_managerPushed) return;
+      if (!mounted || _managerPushed) return;
       final provider = Provider.of<BibleProvider>(context, listen: false);
       if (!provider.hasDownloadedBibles) {
         _managerPushed = true;

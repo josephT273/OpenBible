@@ -8,7 +8,6 @@ import 'package:sqlite3/sqlite3.dart' as sqlite3;
 import 'package:flutter_html/flutter_html.dart';
 import 'package:provider/provider.dart';
 import '../providers/bible_provider.dart';
-import 'package:openbible/theme/open_bible_theme.dart';
 
 // --- MODELS ---
 
@@ -230,8 +229,7 @@ class _BibleManagerScreenState extends State<BibleManagerScreen> {
   }
 
   void _showToast(String message, {bool isError = false}) {
-    final themeProvider = Provider.of<ThemeProvider>(context, listen: false);
-        final overlay = Overlay.of(context);
+    final overlay = Overlay.of(context);
     final entry = OverlayEntry(
       builder: (_) => Positioned(
         bottom: 80,
@@ -241,7 +239,8 @@ class _BibleManagerScreenState extends State<BibleManagerScreen> {
           child: Container(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
             decoration: BoxDecoration(
-              color: CupertinoColors.secondarySystemGroupedBackground.resolveFrom(context),
+              color: CupertinoColors.secondarySystemGroupedBackground
+                  .resolveFrom(context),
               borderRadius: BorderRadius.circular(20),
               boxShadow: [
                 BoxShadow(
@@ -410,8 +409,7 @@ class _BibleManagerScreenState extends State<BibleManagerScreen> {
   }
 
   void _showBibleDetails(BibleManifestItem bible) {
-    final themeProvider = Provider.of<ThemeProvider>(context, listen: false);
-        final surface = CupertinoTheme.of(context).scaffoldBackgroundColor;
+    final surface = CupertinoTheme.of(context).scaffoldBackgroundColor;
     final label = CupertinoColors.label.resolveFrom(context);
     final secondaryLabel = CupertinoColors.secondaryLabel.resolveFrom(context);
 
@@ -466,11 +464,11 @@ class _BibleManagerScreenState extends State<BibleManagerScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final themeProvider = Provider.of<ThemeProvider>(context);
-        final primary = CupertinoTheme.of(context).primaryColor;
+    final primary = CupertinoTheme.of(context).primaryColor;
     final label = CupertinoColors.label.resolveFrom(context);
     final secondaryLabel = CupertinoColors.secondaryLabel.resolveFrom(context);
-    final fillColor = CupertinoColors.secondarySystemGroupedBackground.resolveFrom(context);
+    final fillColor = CupertinoColors.secondarySystemGroupedBackground
+        .resolveFrom(context);
 
     return CupertinoPageScaffold(
       navigationBar: CupertinoNavigationBar(

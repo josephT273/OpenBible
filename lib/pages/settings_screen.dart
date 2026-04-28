@@ -186,9 +186,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     );
   }
 
-  Widget _buildSectionCard({
-    required List<Widget> children,
-    required }) {
+  Widget _buildSectionCard({required List<Widget> children}) {
     final surface = CupertinoTheme.of(context).scaffoldBackgroundColor;
     return Container(
       margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
@@ -232,7 +230,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     title,
                     style: TextStyle(
                       fontSize: 16,
-                      color: isDestructive ? CupertinoColors.destructiveRed : label,
+                      color: isDestructive
+                          ? CupertinoColors.destructiveRed
+                          : label,
                       decoration: TextDecoration.none,
                     ),
                   ),
@@ -263,7 +263,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
   Widget _buildFontPreview(FontSettingsProvider fontSettings) {
     final surface = CupertinoTheme.of(context).scaffoldBackgroundColor;
-    final fillColor = CupertinoColors.secondarySystemGroupedBackground.resolveFrom(context);
+    final fillColor = CupertinoColors.secondarySystemGroupedBackground
+        .resolveFrom(context);
     final label = CupertinoColors.label.resolveFrom(context);
     final secondaryLabel = CupertinoColors.secondaryLabel.resolveFrom(context);
     final primary = CupertinoTheme.of(context).primaryColor;
@@ -420,9 +421,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     );
   }
 
-  Widget _buildFontWeightSelector(
-    FontSettingsProvider fontSettings,
-  ) {
+  Widget _buildFontWeightSelector(FontSettingsProvider fontSettings) {
     final surface = CupertinoTheme.of(context).scaffoldBackgroundColor;
     final label = CupertinoColors.label.resolveFrom(context);
     final primary = CupertinoTheme.of(context).primaryColor;
@@ -495,9 +494,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     );
   }
 
-  Widget _buildBookmarkColorSelector(
-    FontSettingsProvider fontSettings,
-  ) {
+  Widget _buildBookmarkColorSelector(FontSettingsProvider fontSettings) {
     final surface = CupertinoTheme.of(context).scaffoldBackgroundColor;
     final label = CupertinoColors.label.resolveFrom(context);
     final primary = CupertinoTheme.of(context).primaryColor;
@@ -579,7 +576,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   Widget build(BuildContext context) {
     final themeProvider = Provider.of<ThemeProvider>(context);
     final fontSettings = Provider.of<FontSettingsProvider>(context);
-        final primary = CupertinoTheme.of(context).primaryColor;
+    final primary = CupertinoTheme.of(context).primaryColor;
 
     final content = [
       _buildFontPreview(fontSettings),

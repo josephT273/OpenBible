@@ -30,6 +30,19 @@ dev_dependencies:
     sdk: flutter
   drift_dev: ^2.18.0
   build_runner: ^2.4.11
+  flutter_launcher_icons: ^0.14.3
+
+flutter_launcher_icons:
+  android: true
+  ios: true
+  image_path: "assets/images/app-icon-1024.png"
+  adaptive_icon_background: "#1C2E4A"
+  adaptive_icon_foreground: "assets/images/app-icon-transparent-1024.png"
+  web:
+    generate: false
+  macos:
+    generate: true
+    image_path: "assets/images/app-icon-1024.png"
 
 flutter:
   uses-material-design: false
@@ -43,6 +56,8 @@ flutter:
         - asset: assets/fonts/Benaiah.ttf
   assets:
     - assets/images/profile.png
+    - assets/images/app-icon.jpg
+    - assets/images/app-icon-transparent.png
     - assets/verse/amharic_daily_verse.json
   # Enable these for release builds to optimize size
   # Note: tree-shaking is enabled by default in release mode
