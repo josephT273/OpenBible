@@ -8,7 +8,6 @@ import 'package:sqlite3/sqlite3.dart' as sqlite3;
 import 'package:flutter_html/flutter_html.dart';
 import 'package:provider/provider.dart';
 import '../providers/bible_provider.dart';
-import 'package:openbible/theme/colors.dart';
 import 'package:openbible/theme/open_bible_theme.dart';
 
 // --- MODELS ---
@@ -232,8 +231,7 @@ class _BibleManagerScreenState extends State<BibleManagerScreen> {
 
   void _showToast(String message, {bool isError = false}) {
     final themeProvider = Provider.of<ThemeProvider>(context, listen: false);
-    final isDark = themeProvider.isDarkMode;
-    final overlay = Overlay.of(context);
+        final overlay = Overlay.of(context);
     final entry = OverlayEntry(
       builder: (_) => Positioned(
         bottom: 80,
@@ -243,7 +241,7 @@ class _BibleManagerScreenState extends State<BibleManagerScreen> {
           child: Container(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
             decoration: BoxDecoration(
-              color: isDark ? kDarkSurfaceVariant : kLightSurfaceVariant,
+              color: CupertinoColors.secondarySystemGroupedBackground.resolveFrom(context),
               borderRadius: BorderRadius.circular(20),
               boxShadow: [
                 BoxShadow(
@@ -257,7 +255,7 @@ class _BibleManagerScreenState extends State<BibleManagerScreen> {
               style: TextStyle(
                 color: isError
                     ? kLightError
-                    : (isDark ? kDarkOnSurface : kLightOnSurface),
+                    : (CupertinoColors.label.resolveFrom(context)),
                 fontSize: 14,
                 decoration: TextDecoration.none,
               ),
@@ -413,12 +411,9 @@ class _BibleManagerScreenState extends State<BibleManagerScreen> {
 
   void _showBibleDetails(BibleManifestItem bible) {
     final themeProvider = Provider.of<ThemeProvider>(context, listen: false);
-    final isDark = themeProvider.isDarkMode;
-    final surface = isDark ? kDarkSurface : kLightSurface;
-    final onSurface = isDark ? kDarkOnSurface : kLightOnSurface;
-    final onSurfaceVariant = isDark
-        ? kDarkOnSurfaceVariant
-        : kLightOnSurfaceVariant;
+        final surface = CupertinoTheme.of(context).scaffoldBackgroundColor;
+    final label = CupertinoColors.label.resolveFrom(context);
+    final secondaryLabel = CupertinoColors.secondaryLabel.resolveFrom(context);
 
     showCupertinoModalPopup(
       context: context,
@@ -434,7 +429,7 @@ class _BibleManagerScreenState extends State<BibleManagerScreen> {
                 style: TextStyle(
                   fontSize: 20,
                   fontWeight: FontWeight.w600,
-                  color: onSurface,
+                  color: label,
                   decoration: TextDecoration.none,
                 ),
               ),
@@ -443,7 +438,7 @@ class _BibleManagerScreenState extends State<BibleManagerScreen> {
                 bible.language,
                 style: TextStyle(
                   fontSize: 16,
-                  color: onSurfaceVariant,
+                  color: secondaryLabel,
                   decoration: TextDecoration.none,
                 ),
               ),
@@ -472,13 +467,10 @@ class _BibleManagerScreenState extends State<BibleManagerScreen> {
   @override
   Widget build(BuildContext context) {
     final themeProvider = Provider.of<ThemeProvider>(context);
-    final isDark = themeProvider.isDarkMode;
-    final primary = isDark ? kDarkPrimary : kLightPrimary;
-    final onSurface = isDark ? kDarkOnSurface : kLightOnSurface;
-    final onSurfaceVariant = isDark
-        ? kDarkOnSurfaceVariant
-        : kLightOnSurfaceVariant;
-    final surfaceVariant = isDark ? kDarkSurfaceVariant : kLightSurfaceVariant;
+        final primary = CupertinoTheme.of(context).primaryColor;
+    final label = CupertinoColors.label.resolveFrom(context);
+    final secondaryLabel = CupertinoColors.secondaryLabel.resolveFrom(context);
+    final fillColor = CupertinoColors.secondarySystemGroupedBackground.resolveFrom(context);
 
     return CupertinoPageScaffold(
       navigationBar: CupertinoNavigationBar(
@@ -487,7 +479,7 @@ class _BibleManagerScreenState extends State<BibleManagerScreen> {
           placeholder: 'Search by name or language...',
           decoration: null,
           onChanged: _filterBibles,
-          style: TextStyle(color: onSurface, decoration: TextDecoration.none),
+          style: TextStyle(color: label, decoration: TextDecoration.none),
         ),
       ),
       child: SafeArea(
@@ -526,7 +518,7 @@ class _BibleManagerScreenState extends State<BibleManagerScreen> {
                               shape: BoxShape.circle,
                               color: isDownloaded
                                   ? CupertinoColors.systemGreen
-                                  : surfaceVariant,
+                                  : fillColor,
                             ),
                             child: Icon(
                               isDownloaded
@@ -534,7 +526,7 @@ class _BibleManagerScreenState extends State<BibleManagerScreen> {
                                   : CupertinoIcons.globe,
                               color: isDownloaded
                                   ? CupertinoColors.white
-                                  : onSurfaceVariant,
+                                  : secondaryLabel,
                               size: 20,
                             ),
                           ),
@@ -551,7 +543,7 @@ class _BibleManagerScreenState extends State<BibleManagerScreen> {
                                     fontWeight: isDownloaded
                                         ? FontWeight.bold
                                         : FontWeight.normal,
-                                    color: onSurface,
+                                    color: label,
                                     decoration: TextDecoration.none,
                                   ),
                                 ),
@@ -561,7 +553,7 @@ class _BibleManagerScreenState extends State<BibleManagerScreen> {
                                   overflow: TextOverflow.ellipsis,
                                   style: TextStyle(
                                     fontSize: 13,
-                                    color: onSurfaceVariant,
+                                    color: secondaryLabel,
                                     decoration: TextDecoration.none,
                                   ),
                                 ),
@@ -572,7 +564,7 @@ class _BibleManagerScreenState extends State<BibleManagerScreen> {
                                     borderRadius: BorderRadius.circular(4),
                                     child: Container(
                                       height: 4,
-                                      color: surfaceVariant,
+                                      color: fillColor,
                                       child: FractionallySizedBox(
                                         alignment: Alignment.centerLeft,
                                         widthFactor: progress,
@@ -585,7 +577,7 @@ class _BibleManagerScreenState extends State<BibleManagerScreen> {
                                     "${(progress * 100).toStringAsFixed(1)}% downloaded",
                                     style: TextStyle(
                                       fontSize: 12,
-                                      color: onSurfaceVariant,
+                                      color: secondaryLabel,
                                       decoration: TextDecoration.none,
                                     ),
                                   ),

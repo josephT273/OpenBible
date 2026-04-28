@@ -1,5 +1,4 @@
 import 'package:flutter/cupertino.dart';
-import 'package:openbible/theme/colors.dart';
 import 'package:openbible/theme/font_settings_provider.dart';
 import 'package:openbible/theme/open_bible_theme.dart';
 import 'package:package_info_plus/package_info_plus.dart';
@@ -36,7 +35,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     }
   }
 
-  void _showAboutDialog(BuildContext context, bool isDark) {
+  void _showAboutDialog(BuildContext context) {
     showCupertinoDialog(
       context: context,
       builder: (_) => CupertinoAlertDialog(
@@ -106,14 +105,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
   void _showFontFamilyPicker(
     BuildContext context,
     FontSettingsProvider fontSettings,
-    bool isDark,
   ) {
-    final surface = isDark ? kDarkSurface : kLightSurface;
-    final onSurface = isDark ? kDarkOnSurface : kLightOnSurface;
-    final primary = isDark ? kDarkPrimary : kLightPrimary;
-    final onSurfaceVariant = isDark
-        ? kDarkOnSurfaceVariant
-        : kLightOnSurfaceVariant;
+    final surface = CupertinoTheme.of(context).scaffoldBackgroundColor;
+    final label = CupertinoColors.label.resolveFrom(context);
+    final primary = CupertinoTheme.of(context).primaryColor;
+    final secondaryLabel = CupertinoColors.secondaryLabel.resolveFrom(context);
 
     showCupertinoModalPopup(
       context: context,
@@ -130,7 +126,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   style: TextStyle(
                     fontSize: 17,
                     fontWeight: FontWeight.w600,
-                    color: onSurface,
+                    color: label,
                     decoration: TextDecoration.none,
                   ),
                 ),
@@ -162,7 +158,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                           isSelected
                               ? CupertinoIcons.checkmark_circle_fill
                               : CupertinoIcons.circle,
-                          color: isSelected ? primary : onSurfaceVariant,
+                          color: isSelected ? primary : secondaryLabel,
                           size: 20,
                         ),
                         const SizedBox(width: 12),
@@ -170,7 +166,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                           font['name']!,
                           style: TextStyle(
                             fontSize: 16,
-                            color: onSurface,
+                            color: label,
                             fontWeight: isSelected
                                 ? FontWeight.w600
                                 : FontWeight.normal,
@@ -192,9 +188,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
   Widget _buildSectionCard({
     required List<Widget> children,
-    required bool isDark,
-  }) {
-    final surface = isDark ? kDarkSurface : kLightSurface;
+    required }) {
+    final surface = CupertinoTheme.of(context).scaffoldBackgroundColor;
     return Container(
       margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
       decoration: BoxDecoration(
@@ -214,14 +209,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
     String? subtitle,
     Widget? trailing,
     VoidCallback? onTap,
-    required bool isDark,
-    bool isDestructive = false,
+    required bool isDestructive = false,
   }) {
-    final primary = isDark ? kDarkPrimary : kLightPrimary;
-    final onSurface = isDark ? kDarkOnSurface : kLightOnSurface;
-    final onSurfaceVariant = isDark
-        ? kDarkOnSurfaceVariant
-        : kLightOnSurfaceVariant;
+    final primary = CupertinoTheme.of(context).primaryColor;
+    final label = CupertinoColors.label.resolveFrom(context);
+    final secondaryLabel = CupertinoColors.secondaryLabel.resolveFrom(context);
     final iconColor = isDestructive ? kLightError : primary;
 
     return GestureDetector(
@@ -240,7 +232,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     title,
                     style: TextStyle(
                       fontSize: 16,
-                      color: isDestructive ? kLightError : onSurface,
+                      color: isDestructive ? kLightError : label,
                       decoration: TextDecoration.none,
                     ),
                   ),
@@ -249,7 +241,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       subtitle,
                       style: TextStyle(
                         fontSize: 13,
-                        color: onSurfaceVariant,
+                        color: secondaryLabel,
                         decoration: TextDecoration.none,
                       ),
                     ),
@@ -261,7 +253,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
               Icon(
                 CupertinoIcons.chevron_right,
                 size: 16,
-                color: onSurfaceVariant,
+                color: secondaryLabel,
               ),
           ],
         ),
@@ -269,14 +261,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
     );
   }
 
-  Widget _buildFontPreview(FontSettingsProvider fontSettings, bool isDark) {
-    final surface = isDark ? kDarkSurface : kLightSurface;
-    final surfaceVariant = isDark ? kDarkSurfaceVariant : kLightSurfaceVariant;
-    final onSurface = isDark ? kDarkOnSurface : kLightOnSurface;
-    final onSurfaceVariant = isDark
-        ? kDarkOnSurfaceVariant
-        : kLightOnSurfaceVariant;
-    final primary = isDark ? kDarkPrimary : kLightPrimary;
+  Widget _buildFontPreview(FontSettingsProvider fontSettings) {
+    final surface = CupertinoTheme.of(context).scaffoldBackgroundColor;
+    final fillColor = CupertinoColors.secondarySystemGroupedBackground.resolveFrom(context);
+    final label = CupertinoColors.label.resolveFrom(context);
+    final secondaryLabel = CupertinoColors.secondaryLabel.resolveFrom(context);
+    final primary = CupertinoTheme.of(context).primaryColor;
 
     return Container(
       margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
@@ -300,7 +290,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 style: TextStyle(
                   fontSize: 16,
                   fontWeight: FontWeight.w600,
-                  color: onSurface,
+                  color: label,
                   decoration: TextDecoration.none,
                 ),
               ),
@@ -311,7 +301,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
             width: double.infinity,
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
-              color: surfaceVariant,
+              color: fillColor,
               borderRadius: BorderRadius.circular(8),
               border: Border.all(
                 color: CupertinoColors.separator.withValues(alpha: 0.3),
@@ -325,7 +315,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   style: TextStyle(
                     fontSize: fontSettings.fontSize + 2,
                     fontWeight: fontSettings.fontWeight,
-                    color: onSurface,
+                    color: label,
                     decoration: TextDecoration.none,
                   ),
                 ),
@@ -335,7 +325,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   style: TextStyle(
                     fontSize: fontSettings.fontSize - 2,
                     fontWeight: FontWeight.w400,
-                    color: onSurfaceVariant,
+                    color: secondaryLabel,
                     decoration: TextDecoration.none,
                   ),
                 ),
@@ -347,13 +337,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
     );
   }
 
-  Widget _buildFontSizeSlider(FontSettingsProvider fontSettings, bool isDark) {
-    final surface = isDark ? kDarkSurface : kLightSurface;
-    final onSurface = isDark ? kDarkOnSurface : kLightOnSurface;
-    final onSurfaceVariant = isDark
-        ? kDarkOnSurfaceVariant
-        : kLightOnSurfaceVariant;
-    final primary = isDark ? kDarkPrimary : kLightPrimary;
+  Widget _buildFontSizeSlider(FontSettingsProvider fontSettings) {
+    final surface = CupertinoTheme.of(context).scaffoldBackgroundColor;
+    final label = CupertinoColors.label.resolveFrom(context);
+    final secondaryLabel = CupertinoColors.secondaryLabel.resolveFrom(context);
+    final primary = CupertinoTheme.of(context).primaryColor;
 
     return Container(
       margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
@@ -377,7 +365,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 style: TextStyle(
                   fontSize: 16,
                   fontWeight: FontWeight.w600,
-                  color: onSurface,
+                  color: label,
                   decoration: TextDecoration.none,
                 ),
               ),
@@ -413,7 +401,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 'Small',
                 style: TextStyle(
                   fontSize: 13,
-                  color: onSurfaceVariant,
+                  color: secondaryLabel,
                   decoration: TextDecoration.none,
                 ),
               ),
@@ -421,7 +409,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 'Large',
                 style: TextStyle(
                   fontSize: 13,
-                  color: onSurfaceVariant,
+                  color: secondaryLabel,
                   decoration: TextDecoration.none,
                 ),
               ),
@@ -434,12 +422,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
   Widget _buildFontWeightSelector(
     FontSettingsProvider fontSettings,
-    bool isDark,
   ) {
-    final surface = isDark ? kDarkSurface : kLightSurface;
-    final onSurface = isDark ? kDarkOnSurface : kLightOnSurface;
-    final primary = isDark ? kDarkPrimary : kLightPrimary;
-    final onPrimary = isDark ? kDarkOnPrimary : kLightOnPrimary;
+    final surface = CupertinoTheme.of(context).scaffoldBackgroundColor;
+    final label = CupertinoColors.label.resolveFrom(context);
+    final primary = CupertinoTheme.of(context).primaryColor;
+    final onPrimary = CupertinoTheme.of(context).primaryContrastingColor;
 
     return Container(
       margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
@@ -463,7 +450,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 style: TextStyle(
                   fontSize: 16,
                   fontWeight: FontWeight.w600,
-                  color: onSurface,
+                  color: label,
                   decoration: TextDecoration.none,
                 ),
               ),
@@ -494,7 +481,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     fontSettings.getFontWeightName(weight),
                     style: TextStyle(
                       fontWeight: weight,
-                      color: isSelected ? onPrimary : onSurface,
+                      color: isSelected ? onPrimary : label,
                       fontSize: 13,
                       decoration: TextDecoration.none,
                     ),
@@ -510,11 +497,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
   Widget _buildBookmarkColorSelector(
     FontSettingsProvider fontSettings,
-    bool isDark,
   ) {
-    final surface = isDark ? kDarkSurface : kLightSurface;
-    final onSurface = isDark ? kDarkOnSurface : kLightOnSurface;
-    final primary = isDark ? kDarkPrimary : kLightPrimary;
+    final surface = CupertinoTheme.of(context).scaffoldBackgroundColor;
+    final label = CupertinoColors.label.resolveFrom(context);
+    final primary = CupertinoTheme.of(context).primaryColor;
 
     return Container(
       margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
@@ -538,7 +524,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 style: TextStyle(
                   fontSize: 16,
                   fontWeight: FontWeight.w600,
-                  color: onSurface,
+                  color: label,
                   decoration: TextDecoration.none,
                 ),
               ),
@@ -593,30 +579,26 @@ class _SettingsScreenState extends State<SettingsScreen> {
   Widget build(BuildContext context) {
     final themeProvider = Provider.of<ThemeProvider>(context);
     final fontSettings = Provider.of<FontSettingsProvider>(context);
-    final isDark = themeProvider.isDarkMode;
-    final primary = isDark ? kDarkPrimary : kLightPrimary;
+        final primary = CupertinoTheme.of(context).primaryColor;
 
     final content = [
-      _buildFontPreview(fontSettings, isDark),
+      _buildFontPreview(fontSettings),
       // Font Family
       _buildSectionCard(
-        isDark: isDark,
         children: [
           _buildRow(
             icon: CupertinoIcons.textformat,
             title: 'Font Family',
             subtitle: fontSettings.fontFamily,
-            onTap: () => _showFontFamilyPicker(context, fontSettings, isDark),
-            isDark: isDark,
+            onTap: () => _showFontFamilyPicker(context, fontSettings),
           ),
         ],
       ),
-      _buildFontSizeSlider(fontSettings, isDark),
-      _buildFontWeightSelector(fontSettings, isDark),
-      _buildBookmarkColorSelector(fontSettings, isDark),
+      _buildFontSizeSlider(fontSettings),
+      _buildFontWeightSelector(fontSettings),
+      _buildBookmarkColorSelector(fontSettings),
       // Appearance
       _buildSectionCard(
-        isDark: isDark,
         children: [
           _buildRow(
             icon: CupertinoIcons.moon_fill,
@@ -627,33 +609,28 @@ class _SettingsScreenState extends State<SettingsScreen> {
               onChanged: themeProvider.toggleTheme,
               activeTrackColor: primary,
             ),
-            isDark: isDark,
           ),
         ],
       ),
       // Bible Manager
       _buildSectionCard(
-        isDark: isDark,
         children: [
           _buildRow(
             icon: CupertinoIcons.book_fill,
             title: 'Bible Manager',
             subtitle: 'Download and manage Bible versions',
             onTap: () => Navigator.pushNamed(context, "/manager"),
-            isDark: isDark,
           ),
         ],
       ),
       // App info
       _buildSectionCard(
-        isDark: isDark,
         children: [
           _buildRow(
             icon: CupertinoIcons.info_circle,
             title: 'About',
             subtitle: 'App version and information',
-            onTap: () => _showAboutDialog(context, isDark),
-            isDark: isDark,
+            onTap: () => _showAboutDialog(context),
           ),
           Container(height: 0.5, color: CupertinoColors.separator),
           _buildRow(
@@ -661,20 +638,17 @@ class _SettingsScreenState extends State<SettingsScreen> {
             title: 'Help & Support',
             subtitle: 'Get help and contact support',
             onTap: () {},
-            isDark: isDark,
           ),
         ],
       ),
       // Reset
       _buildSectionCard(
-        isDark: isDark,
         children: [
           _buildRow(
             icon: CupertinoIcons.arrow_counterclockwise,
             title: 'Reset Font Settings',
             subtitle: 'Restore default font settings',
             onTap: () => _showResetDialog(context, fontSettings),
-            isDark: isDark,
             isDestructive: true,
           ),
         ],

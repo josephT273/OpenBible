@@ -5,7 +5,6 @@ import 'package:openbible/pages/notes_screen.dart';
 import 'package:openbible/pages/search_screen.dart';
 import 'package:openbible/pages/settings_screen.dart';
 import 'package:openbible/providers/bible_provider.dart';
-import 'package:openbible/theme/colors.dart';
 import 'package:openbible/theme/open_bible_theme.dart';
 import 'package:provider/provider.dart';
 
@@ -61,11 +60,12 @@ class HomePageState extends State<HomePage> {
 
   @override
   Widget build(BuildContext context) {
-    final themeProvider = Provider.of<ThemeProvider>(context);
-    final isDark = themeProvider.isDarkMode;
-    final primary = isDark ? kDarkPrimary : kLightPrimary;
-    final surface = isDark ? kDarkSurface : kLightSurface;
-    final onSurfaceVariant = isDark ? kDarkOnSurfaceVariant : kLightOnSurfaceVariant;
+    // Consume ThemeProvider only to trigger rebuilds on theme change
+    Provider.of<ThemeProvider>(context);
+
+    final primary = CupertinoTheme.of(context).primaryColor;
+    final surface = CupertinoTheme.of(context).scaffoldBackgroundColor;
+    final secondaryLabel = CupertinoColors.secondaryLabel.resolveFrom(context);
     final isWide = MediaQuery.of(context).size.width >= 600;
 
     if (isWide) {
@@ -88,7 +88,7 @@ class HomePageState extends State<HomePage> {
                         margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                         decoration: BoxDecoration(
-                          color: isDark ? kDarkPrimaryContainer : kLightPrimaryContainer,
+                          color: CupertinoColors.tertiarySystemGroupedBackground.resolveFrom(context),
                           borderRadius: BorderRadius.circular(8),
                         ),
                         child: Row(
@@ -100,7 +100,7 @@ class HomePageState extends State<HomePage> {
                               provider.currentVersion?.id ?? 'Version',
                               style: TextStyle(
                                 fontWeight: FontWeight.bold,
-                                color: isDark ? kDarkOnPrimaryContainer : kLightOnPrimaryContainer,
+                                color: CupertinoColors.label.resolveFrom(context),
                                 decoration: TextDecoration.none,
                                 fontSize: 14,
                               ),
@@ -124,12 +124,12 @@ class HomePageState extends State<HomePage> {
                           ),
                           child: Row(
                             children: [
-                              Icon(_icons[i], size: 18, color: isSelected ? primary : onSurfaceVariant),
+                              Icon(_icons[i], size: 18, color: isSelected ? primary : secondaryLabel),
                               const SizedBox(width: 12),
                               Text(
                                 _labels[i],
                                 style: TextStyle(
-                                  color: isSelected ? primary : onSurfaceVariant,
+                                  color: isSelected ? primary : secondaryLabel,
                                   fontWeight: isSelected ? FontWeight.w600 : FontWeight.normal,
                                   fontSize: 15,
                                   decoration: TextDecoration.none,
@@ -151,7 +151,6 @@ class HomePageState extends State<HomePage> {
       );
     }
 
-    // Narrow layout
     final bottomBarHeight = 50.0 + MediaQuery.of(context).padding.bottom;
     return CupertinoPageScaffold(
       child: Stack(
@@ -186,12 +185,12 @@ class HomePageState extends State<HomePage> {
                             child: Column(
                               mainAxisAlignment: MainAxisAlignment.center,
                               children: [
-                                Icon(_icons[i], size: 22, color: isSelected ? primary : onSurfaceVariant),
+                                Icon(_icons[i], size: 22, color: isSelected ? primary : secondaryLabel),
                                 Text(
                                   _labels[i],
                                   style: TextStyle(
                                     fontSize: 10,
-                                    color: isSelected ? primary : onSurfaceVariant,
+                                    color: isSelected ? primary : secondaryLabel,
                                     decoration: TextDecoration.none,
                                   ),
                                 ),
