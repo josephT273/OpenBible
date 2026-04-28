@@ -9,7 +9,8 @@ class SplashScreen extends StatefulWidget {
   State<SplashScreen> createState() => _SplashScreenState();
 }
 
-class _SplashScreenState extends State<SplashScreen> with TickerProviderStateMixin {
+class _SplashScreenState extends State<SplashScreen>
+    with TickerProviderStateMixin {
   late AnimationController _logoController;
   late AnimationController _textController;
   late AnimationController _fadeController;
@@ -21,13 +22,32 @@ class _SplashScreenState extends State<SplashScreen> with TickerProviderStateMix
   @override
   void initState() {
     super.initState();
-    _logoController = AnimationController(duration: const Duration(milliseconds: 2000), vsync: this);
-    _textController = AnimationController(duration: const Duration(milliseconds: 1500), vsync: this);
-    _fadeController = AnimationController(duration: const Duration(milliseconds: 1000), vsync: this);
-    _logoScaleAnimation = Tween<double>(begin: 0.0, end: 1.0).animate(CurvedAnimation(parent: _logoController, curve: Curves.elasticOut));
-    _logoRotationAnimation = Tween<double>(begin: 0.0, end: 0.1).animate(CurvedAnimation(parent: _logoController, curve: Curves.easeInOut));
-    _textSlideAnimation = Tween<Offset>(begin: const Offset(0, 1), end: Offset.zero).animate(CurvedAnimation(parent: _textController, curve: Curves.easeOutCubic));
-    _fadeAnimation = Tween<double>(begin: 0.0, end: 1.0).animate(CurvedAnimation(parent: _fadeController, curve: Curves.easeIn));
+    _logoController = AnimationController(
+      duration: const Duration(milliseconds: 2000),
+      vsync: this,
+    );
+    _textController = AnimationController(
+      duration: const Duration(milliseconds: 1500),
+      vsync: this,
+    );
+    _fadeController = AnimationController(
+      duration: const Duration(milliseconds: 1000),
+      vsync: this,
+    );
+    _logoScaleAnimation = Tween<double>(begin: 0.0, end: 1.0).animate(
+      CurvedAnimation(parent: _logoController, curve: Curves.elasticOut),
+    );
+    _logoRotationAnimation = Tween<double>(begin: 0.0, end: 0.1).animate(
+      CurvedAnimation(parent: _logoController, curve: Curves.easeInOut),
+    );
+    _textSlideAnimation =
+        Tween<Offset>(begin: const Offset(0, 1), end: Offset.zero).animate(
+          CurvedAnimation(parent: _textController, curve: Curves.easeOutCubic),
+        );
+    _fadeAnimation = Tween<double>(
+      begin: 0.0,
+      end: 1.0,
+    ).animate(CurvedAnimation(parent: _fadeController, curve: Curves.easeIn));
     _startAnimations();
   }
 
@@ -73,14 +93,14 @@ class _SplashScreenState extends State<SplashScreen> with TickerProviderStateMix
                   child: Transform.rotate(
                     angle: _logoRotationAnimation.value,
                     child: Container(
-                      width: 120,
-                      height: 120,
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        gradient: RadialGradient(colors: [primary, primary.withValues(alpha: 0.8)]),
-                        boxShadow: [BoxShadow(color: primary.withValues(alpha: 0.3), blurRadius: 20, spreadRadius: 5)],
+                      width: 200,
+                      height: 200,
+                      child: ClipOval(
+                        child: Image.asset(
+                          "assets/images/app-icon-transparent.png",
+                          fit: BoxFit.contain,
+                        ),
                       ),
-                      child: Icon(CupertinoIcons.book_fill, size: 60, color: onPrimary),
                     ),
                   ),
                 ),
@@ -92,9 +112,27 @@ class _SplashScreenState extends State<SplashScreen> with TickerProviderStateMix
                   opacity: _fadeAnimation,
                   child: Column(
                     children: [
-                      Text('OpenBible', style: TextStyle(fontSize: 36, fontWeight: FontWeight.bold, color: label, letterSpacing: 2, decoration: TextDecoration.none)),
+                      Text(
+                        'OpenBible',
+                        style: TextStyle(
+                          fontSize: 36,
+                          fontWeight: FontWeight.bold,
+                          color: label,
+                          letterSpacing: 2,
+                          decoration: TextDecoration.none,
+                        ),
+                      ),
                       const SizedBox(height: 8),
-                      Text('Your Digital Bible Companion', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w300, color: secondaryLabel, letterSpacing: 1, decoration: TextDecoration.none)),
+                      Text(
+                        'Your Digital Bible Companion',
+                        style: TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.w300,
+                          color: secondaryLabel,
+                          letterSpacing: 1,
+                          decoration: TextDecoration.none,
+                        ),
+                      ),
                     ],
                   ),
                 ),
@@ -106,14 +144,28 @@ class _SplashScreenState extends State<SplashScreen> with TickerProviderStateMix
                   children: [
                     CupertinoActivityIndicator(color: primary, radius: 15),
                     const SizedBox(height: 16),
-                    Text('Loading...', style: TextStyle(fontSize: 14, color: secondaryLabel, decoration: TextDecoration.none)),
+                    Text(
+                      'Loading...',
+                      style: TextStyle(
+                        fontSize: 14,
+                        color: secondaryLabel,
+                        decoration: TextDecoration.none,
+                      ),
+                    ),
                   ],
                 ),
               ),
               const SizedBox(height: 40),
               FadeTransition(
                 opacity: _fadeAnimation,
-                child: Text('Version 1.0.0', style: TextStyle(fontSize: 12, color: secondaryLabel.withValues(alpha: 0.7), decoration: TextDecoration.none)),
+                child: Text(
+                  'Version 1.0.0',
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: secondaryLabel.withValues(alpha: 0.7),
+                    decoration: TextDecoration.none,
+                  ),
+                ),
               ),
             ],
           ),
