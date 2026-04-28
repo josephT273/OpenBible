@@ -209,12 +209,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
     String? subtitle,
     Widget? trailing,
     VoidCallback? onTap,
-    required bool isDestructive = false,
+    bool isDestructive = false,
   }) {
     final primary = CupertinoTheme.of(context).primaryColor;
     final label = CupertinoColors.label.resolveFrom(context);
     final secondaryLabel = CupertinoColors.secondaryLabel.resolveFrom(context);
-    final iconColor = isDestructive ? kLightError : primary;
+    final iconColor = isDestructive ? CupertinoColors.destructiveRed : primary;
 
     return GestureDetector(
       onTap: onTap,
@@ -232,7 +232,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     title,
                     style: TextStyle(
                       fontSize: 16,
-                      color: isDestructive ? kLightError : label,
+                      color: isDestructive ? CupertinoColors.destructiveRed : label,
                       decoration: TextDecoration.none,
                     ),
                   ),

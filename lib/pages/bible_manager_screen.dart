@@ -254,8 +254,8 @@ class _BibleManagerScreenState extends State<BibleManagerScreen> {
               message,
               style: TextStyle(
                 color: isError
-                    ? kLightError
-                    : (CupertinoColors.label.resolveFrom(context)),
+                    ? CupertinoColors.destructiveRed
+                    : CupertinoColors.label.resolveFrom(context),
                 fontSize: 14,
                 decoration: TextDecoration.none,
               ),
