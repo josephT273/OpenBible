@@ -63,7 +63,7 @@ if (-not $keytool) {
 storePassword=$StorePasswordPlain
 keyPassword=$KeyPasswordPlain
 keyAlias=$KeyAlias
-storeFile=app/release.keystore
+storeFile=release.keystore
 "@ | Set-Content -Path $KeyPropertiesFile -Encoding UTF8
 
 Write-Host ""

@@ -45,7 +45,7 @@ cat > "$KEY_PROPERTIES" <<EOF
 storePassword=$STORE_PASSWORD
 keyPassword=$KEY_PASSWORD
 keyAlias=$KEY_ALIAS
-storeFile=app/release.keystore
+storeFile=release.keystore
 EOF
 
 echo ""
