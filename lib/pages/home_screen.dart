@@ -200,7 +200,8 @@ class _HomeScreenState extends State<HomeScreen> {
     final primary = theme.primaryColor;
     final themeProvider = Provider.of<ThemeProvider>(context);
     final isDark = themeProvider.isDarkMode;
-    final isWide = MediaQuery.of(context).size.width > 800;
+    final screenWidth = MediaQuery.of(context).size.width;
+    final isWideContent = screenWidth > 800;
 
     return CupertinoPageScaffold(
       backgroundColor: CupertinoColors.systemGroupedBackground.resolveFrom(context),
@@ -232,14 +233,14 @@ class _HomeScreenState extends State<HomeScreen> {
         ),
       ),
       child: SafeArea(
-        child: isWide
+        child: isWideContent
             ? SingleChildScrollView(
                 child: Padding(
                   padding: const EdgeInsets.all(16),
                   child: Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Expanded(flex: 2, child: Column(children: [DailyVerseWidget()])),
+                      Expanded(flex: 2, child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [DailyVerseWidget()])),
                       const SizedBox(width: 16),
                       Expanded(flex: 1, child: _buildRecentNotes(context)),
                     ],
@@ -248,6 +249,7 @@ class _HomeScreenState extends State<HomeScreen> {
               )
             : SingleChildScrollView(
                 child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     const DailyVerseWidget(),
                     _buildRecentNotes(context),
