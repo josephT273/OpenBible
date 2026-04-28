@@ -1,10 +1,13 @@
 import 'dart:io';
 
-import 'package:flutter/material.dart';
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/services.dart';
 import 'package:fluttertoast/fluttertoast.dart';
 import 'package:openbible/database/app_database.dart';
 import 'package:openbible/models/verse_bookmark.dart';
+import 'package:openbible/theme/colors.dart';
+import 'package:openbible/theme/open_bible_theme.dart';
+import 'package:provider/provider.dart';
 import 'package:share_plus/share_plus.dart';
 
 class VerseActionsNotes extends StatefulWidget {
@@ -42,9 +45,7 @@ class _VerseActionsNotesState extends State<VerseActionsNotes> {
 
   Future<void> _checkBookmark() async {
     final bookmarks = await _db.getAllBookmarks();
-    final exists = bookmarks.any(
-      (b) => b.verseReference == widget.verseReference,
-    );
+    final exists = bookmarks.any((b) => b.verseReference == widget.verseReference);
     if (mounted) {
       setState(() => _isBookmarked = exists);
     }
@@ -69,51 +70,84 @@ class _VerseActionsNotesState extends State<VerseActionsNotes> {
       await _db.addBookmark(bookmark);
     }
 
+    final wasBookmarked = _isBookmarked;
     setState(() => _isBookmarked = !_isBookmarked);
     widget.onBookmarkChanged?.call();
 
     if (mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            _isBookmarked ? 'Verse bookmarked' : 'Bookmark removed',
-          ),
-          duration: const Duration(seconds: 1),
-        ),
-      );
+      _showToast(wasBookmarked ? 'Bookmark removed' : 'Verse bookmarked');
     }
+  }
+
+  void _showToast(String message) {
+    final themeProvider = Provider.of<ThemeProvider>(context, listen: false);
+    final isDark = themeProvider.isDarkMode;
+    final overlay = Overlay.of(context);
+    final entry = OverlayEntry(
+      builder: (_) => Positioned(
+        bottom: 80,
+        left: 0,
+        right: 0,
+        child: Center(
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+            decoration: BoxDecoration(
+              color: isDark ? kDarkSurfaceVariant : kLightSurfaceVariant,
+              borderRadius: BorderRadius.circular(20),
+              boxShadow: [
+                BoxShadow(
+                  color: CupertinoColors.black.withValues(alpha: 0.15),
+                  blurRadius: 8,
+                ),
+              ],
+            ),
+            child: Text(
+              message,
+              style: TextStyle(
+                color: isDark ? kDarkOnSurface : kLightOnSurface,
+                fontSize: 14,
+                decoration: TextDecoration.none,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    overlay.insert(entry);
+    Future.delayed(const Duration(seconds: 2), entry.remove);
   }
 
   @override
   Widget build(BuildContext context) {
+    final themeProvider = Provider.of<ThemeProvider>(context);
+    final isDark = themeProvider.isDarkMode;
+    final primary = isDark ? kDarkPrimary : kLightPrimary;
+    final onSurface = isDark ? kDarkOnSurface : kLightOnSurface;
+
     return Wrap(
       spacing: 4.0,
       runSpacing: 4.0,
       children: [
-        IconButton(
+        CupertinoButton(
+          padding: EdgeInsets.zero,
+          minSize: 0,
           onPressed: _copyVerse,
-          icon: const Icon(Icons.copy),
-          tooltip: 'Copy verse',
-          style: IconButton.styleFrom(
-            foregroundColor: Theme.of(context).colorScheme.primary,
-          ),
+          child: Icon(CupertinoIcons.doc_on_doc, color: primary, size: 22),
         ),
-        IconButton(
+        CupertinoButton(
+          padding: EdgeInsets.zero,
+          minSize: 0,
           onPressed: _shareVerse,
-          icon: const Icon(Icons.share),
-          tooltip: 'Share verse',
-          style: IconButton.styleFrom(
-            foregroundColor: Theme.of(context).colorScheme.primary,
-          ),
+          child: Icon(CupertinoIcons.share, color: primary, size: 22),
         ),
-        IconButton(
+        CupertinoButton(
+          padding: EdgeInsets.zero,
+          minSize: 0,
           onPressed: _toggleBookmark,
-          icon: Icon(_isBookmarked ? Icons.bookmark : Icons.bookmark_border),
-          tooltip: _isBookmarked ? 'Remove bookmark' : 'Add bookmark',
-          style: IconButton.styleFrom(
-            foregroundColor: _isBookmarked
-                ? Theme.of(context).colorScheme.primary
-                : Theme.of(context).colorScheme.onSurface,
+          child: Icon(
+            _isBookmarked ? CupertinoIcons.bookmark_fill : CupertinoIcons.bookmark,
+            color: _isBookmarked ? primary : onSurface,
+            size: 22,
           ),
         ),
       ],
@@ -123,9 +157,9 @@ class _VerseActionsNotesState extends State<VerseActionsNotes> {
   void _copyVerse() {
     final text = '${widget.verseText}\n\n${widget.verseReference}';
     Clipboard.setData(ClipboardData(text: text));
-    Platform.isAndroid && Platform.isIOS
-        ? Fluttertoast.showToast(msg: 'Verse copied to clipboard')
-        : null;
+    if (Platform.isAndroid || Platform.isIOS) {
+      Fluttertoast.showToast(msg: 'Verse copied to clipboard');
+    }
   }
 
   void _shareVerse() {

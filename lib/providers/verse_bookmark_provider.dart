@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart';
 import 'package:openbible/models/verse_bookmark.dart' as bookmark_model;
 import 'package:openbible/database/app_database.dart'
     if (dart.library.html) 'package:openbible/database/app_database_web.dart'

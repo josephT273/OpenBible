@@ -1,6 +1,6 @@
 import 'dart:io';
 import 'dart:convert';
-import 'package:flutter/material.dart';
+import 'package:flutter/cupertino.dart';
 import 'package:http/http.dart' as http;
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
@@ -8,6 +8,8 @@ import 'package:sqlite3/sqlite3.dart' as sqlite3;
 import 'package:flutter_html/flutter_html.dart';
 import 'package:provider/provider.dart';
 import '../providers/bible_provider.dart';
+import 'package:openbible/theme/colors.dart';
+import 'package:openbible/theme/open_bible_theme.dart';
 
 // --- MODELS ---
 
@@ -105,32 +107,26 @@ class BibleRepository {
     return await file.exists();
   }
 
-  // Download with progress callback using the direct URL
   Future<void> downloadBibleWithProgress(
     String dbName,
     String downloadUrl,
     Function(double) onProgress,
   ) async {
     final file = await _getLocalFile(dbName);
-
     if (await file.exists()) {
-      onProgress(1.0); // Already downloaded
+      onProgress(1.0);
       return;
     }
 
-    print("Downloading $dbName from $downloadUrl...");
     final request = http.Request('GET', Uri.parse(downloadUrl));
     final response = await http.Client().send(request);
 
     if (response.statusCode != 200) {
-      throw Exception(
-        "Failed to download database. Status Code: ${response.statusCode}",
-      );
+      throw Exception("Failed to download database. Status Code: ${response.statusCode}");
     }
 
     final contentLength = response.contentLength ?? 0;
     int downloadedBytes = 0;
-
     final sink = file.openWrite();
 
     await for (final chunk in response.stream) {
@@ -143,46 +139,27 @@ class BibleRepository {
 
     await sink.flush();
     await sink.close();
-    print("Download complete: $dbName");
   }
 
-  Future<void> downloadAndOpenBible(
-    String dbName, {
-    String? downloadUrl,
-  }) async {
+  Future<void> downloadAndOpenBible(String dbName, {String? downloadUrl}) async {
     final file = await _getLocalFile(dbName);
-
-    // Check if the database already exists
     if (!await file.exists()) {
       if (downloadUrl == null) {
-        throw Exception(
-          "Bible $dbName is not downloaded and no URL was provided to fetch it.",
-        );
+        throw Exception("Bible $dbName is not downloaded and no URL was provided.");
       }
-      print("Downloading $dbName from $downloadUrl...");
       final response = await http.get(Uri.parse(downloadUrl));
-
       if (response.statusCode == 200) {
         await file.writeAsBytes(response.bodyBytes);
-        print("Download complete.");
       } else {
-        throw Exception(
-          "Failed to download database. Status Code: ${response.statusCode}",
-        );
+        throw Exception("Failed to download database. Status Code: ${response.statusCode}");
       }
-    } else {
-      print("Database $dbName already exists locally.");
     }
-
-    // Open the SQLite database
     _db = sqlite3.sqlite3.open(file.path);
   }
 
   Future<List<Book>> getBooks() async {
     if (_db == null) throw Exception("Database not opened");
-    final sqlite3.ResultSet results = _db!.select(
-      'SELECT * FROM books ORDER BY id ASC',
-    );
+    final sqlite3.ResultSet results = _db!.select('SELECT * FROM books ORDER BY id ASC');
     return results.map((row) => Book.fromMap(row)).toList();
   }
 
@@ -197,9 +174,7 @@ class BibleRepository {
 
   Future<void> deleteBible(String dbName) async {
     final file = await _getLocalFile(dbName);
-    if (await file.exists()) {
-      await file.delete();
-    }
+    if (await file.exists()) await file.delete();
   }
 
   void close() async {
@@ -230,36 +205,69 @@ class _BibleManagerScreenState extends State<BibleManagerScreen> {
   bool isLoadingManifest = true;
   String searchQuery = "";
 
+  final TextEditingController _searchController = TextEditingController();
+
   @override
   void initState() {
     super.initState();
     _fetchManifest();
   }
 
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
+
+  void _showToast(String message, {bool isError = false}) {
+    final themeProvider = Provider.of<ThemeProvider>(context, listen: false);
+    final isDark = themeProvider.isDarkMode;
+    final overlay = Overlay.of(context);
+    final entry = OverlayEntry(
+      builder: (_) => Positioned(
+        bottom: 80,
+        left: 0,
+        right: 0,
+        child: Center(
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+            decoration: BoxDecoration(
+              color: isDark ? kDarkSurfaceVariant : kLightSurfaceVariant,
+              borderRadius: BorderRadius.circular(20),
+              boxShadow: [BoxShadow(color: CupertinoColors.black.withValues(alpha: 0.15), blurRadius: 8)],
+            ),
+            child: Text(
+              message,
+              style: TextStyle(
+                color: isError ? kLightError : (isDark ? kDarkOnSurface : kLightOnSurface),
+                fontSize: 14,
+                decoration: TextDecoration.none,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    overlay.insert(entry);
+    Future.delayed(const Duration(seconds: 2), entry.remove);
+  }
+
   Future<void> _fetchManifest() async {
     setState(() => isLoadingManifest = true);
     try {
       final response = await http.get(Uri.parse(manifestUrl));
-
       if (response.statusCode == 200) {
         final Map<String, dynamic> jsonData = jsonDecode(response.body);
         final List<dynamic> jsonList = jsonData['versions'];
-
-        allBibles = jsonList
-            .map((json) => BibleManifestItem.fromJson(json))
-            .toList();
+        allBibles = jsonList.map((json) => BibleManifestItem.fromJson(json)).toList();
         filteredBibles = allBibles;
-
-        await _checkDownloadedBibles(); // Note: Un-commented this so it checks status
+        await _checkDownloadedBibles();
       } else {
         throw Exception('Failed to load manifest: ${response.statusCode}');
       }
     } catch (e) {
-      print("Error fetching manifest: $e");
       if (mounted) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text('Error loading Bibles: $e')));
+        _showToast('Error loading Bibles: $e', isError: true);
       }
     } finally {
       setState(() => isLoadingManifest = false);
@@ -302,9 +310,7 @@ class _BibleManagerScreenState extends State<BibleManagerScreen> {
     });
 
     try {
-      await _repository.downloadBibleWithProgress(bible.file, bible.url, (
-        progress,
-      ) {
+      await _repository.downloadBibleWithProgress(bible.file, bible.url, (progress) {
         setState(() {
           downloadProgress[bible.file] = progress;
         });
@@ -318,39 +324,38 @@ class _BibleManagerScreenState extends State<BibleManagerScreen> {
 
       if (mounted) {
         final provider = Provider.of<BibleProvider>(context, listen: false);
-        // Reload versions to update the list of downloaded bibles
         await provider.loadVersions();
-
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text('${bible.name} downloaded!')));
+        _showToast('${bible.name} downloaded!');
       }
     } catch (e) {
       setState(() {
         downloadProgress.remove(bible.file);
       });
       if (mounted) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text('Download failed: $e')));
+        _showToast('Download failed: $e', isError: true);
       }
     }
   }
 
   Future<void> _deleteBible(BibleManifestItem bible) async {
-    final confirm = await showDialog<bool>(
+    final themeProvider = Provider.of<ThemeProvider>(context, listen: false);
+    final isDark = themeProvider.isDarkMode;
+    final surface = isDark ? kDarkSurface : kLightSurface;
+
+    final confirm = await showCupertinoDialog<bool>(
       context: context,
-      builder: (context) => AlertDialog(
+      builder: (context) => CupertinoAlertDialog(
         title: const Text('Delete Bible'),
         content: Text('Are you sure you want to delete ${bible.name}?'),
         actions: [
-          TextButton(
+          CupertinoDialogAction(
             onPressed: () => Navigator.pop(context, false),
             child: const Text('Cancel'),
           ),
-          TextButton(
+          CupertinoDialogAction(
+            isDestructiveAction: true,
             onPressed: () => Navigator.pop(context, true),
-            child: const Text('Delete', style: TextStyle(color: Colors.red)),
+            child: const Text('Delete'),
           ),
         ],
       ),
@@ -367,55 +372,67 @@ class _BibleManagerScreenState extends State<BibleManagerScreen> {
       if (mounted) {
         final provider = Provider.of<BibleProvider>(context, listen: false);
         await provider.loadVersions();
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text('${bible.name} deleted')));
+        _showToast('${bible.name} deleted');
       }
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text('Failed to delete: $e')));
+        _showToast('Failed to delete: $e', isError: true);
       }
     }
   }
 
   void _openBible(BibleManifestItem bible) {
     if (downloadStatus[bible.file] == true) {
-      // Set as active bible in BibleProvider
-      Provider.of<BibleProvider>(
-        context,
-        listen: false,
-      ).changeBibleVersion(bible.file);
-      Navigator.pop(context); // Go back
+      Provider.of<BibleProvider>(context, listen: false).changeBibleVersion(bible.file);
+      Navigator.pop(context);
     } else {
       _showBibleDetails(bible);
     }
   }
 
   void _showBibleDetails(BibleManifestItem bible) {
-    showModalBottomSheet(
+    final themeProvider = Provider.of<ThemeProvider>(context, listen: false);
+    final isDark = themeProvider.isDarkMode;
+    final surface = isDark ? kDarkSurface : kLightSurface;
+    final onSurface = isDark ? kDarkOnSurface : kLightOnSurface;
+    final onSurfaceVariant = isDark ? kDarkOnSurfaceVariant : kLightOnSurfaceVariant;
+
+    showCupertinoModalPopup(
       context: context,
-      builder: (context) {
-        return Padding(
-          padding: const EdgeInsets.all(16.0),
+      builder: (context) => Container(
+        color: surface,
+        padding: const EdgeInsets.all(16.0),
+        child: SafeArea(
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Text(bible.name, style: Theme.of(context).textTheme.titleLarge),
+              Text(
+                bible.name,
+                style: TextStyle(
+                  fontSize: 20,
+                  fontWeight: FontWeight.w600,
+                  color: onSurface,
+                  decoration: TextDecoration.none,
+                ),
+              ),
               const SizedBox(height: 8),
               Text(
                 bible.language,
-                style: Theme.of(context).textTheme.titleMedium,
+                style: TextStyle(
+                  fontSize: 16,
+                  color: onSurfaceVariant,
+                  decoration: TextDecoration.none,
+                ),
               ),
               const SizedBox(height: 8),
-              Expanded(
+              SizedBox(
+                height: 200,
                 child: SingleChildScrollView(
                   child: Html(data: bible.description),
                 ),
               ),
               const SizedBox(height: 16),
-              ElevatedButton(
+              CupertinoButton.filled(
                 onPressed: () {
                   Navigator.pop(context);
                   _downloadBible(bible);
@@ -424,93 +441,153 @@ class _BibleManagerScreenState extends State<BibleManagerScreen> {
               ),
             ],
           ),
-        );
-      },
+        ),
+      ),
     );
   }
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        title: PreferredSize(
-          preferredSize: const Size.fromHeight(60.0),
-          child: Padding(
-            padding: const EdgeInsets.all(8.0),
-            child: TextField(
-              decoration: InputDecoration(
-                hintText: 'Search by name or language...',
-              ),
-              onChanged: _filterBibles,
-            ),
+    final themeProvider = Provider.of<ThemeProvider>(context);
+    final isDark = themeProvider.isDarkMode;
+    final primary = isDark ? kDarkPrimary : kLightPrimary;
+    final surface = isDark ? kDarkSurface : kLightSurface;
+    final onSurface = isDark ? kDarkOnSurface : kLightOnSurface;
+    final onSurfaceVariant = isDark ? kDarkOnSurfaceVariant : kLightOnSurfaceVariant;
+    final surfaceVariant = isDark ? kDarkSurfaceVariant : kLightSurfaceVariant;
+
+    return CupertinoPageScaffold(
+      navigationBar: CupertinoNavigationBar(
+        middle: CupertinoTextField(
+          controller: _searchController,
+          placeholder: 'Search by name or language...',
+          decoration: null,
+          onChanged: _filterBibles,
+          style: TextStyle(
+            color: onSurface,
+            decoration: TextDecoration.none,
           ),
         ),
       ),
-      body: isLoadingManifest
-          ? const Center(child: CircularProgressIndicator())
-          : ListView.builder(
-              itemCount: filteredBibles.length,
-              itemBuilder: (context, index) {
-                final bible = filteredBibles[index];
-                final isDownloaded = downloadStatus[bible.file] ?? false;
-                final progress = downloadProgress[bible.file];
-                final isDownloading = progress != null;
+      child: SafeArea(
+        child: isLoadingManifest
+            ? const Center(child: CupertinoActivityIndicator())
+            : ListView.builder(
+                itemCount: filteredBibles.length,
+                itemBuilder: (context, index) {
+                  final bible = filteredBibles[index];
+                  final isDownloaded = downloadStatus[bible.file] ?? false;
+                  final progress = downloadProgress[bible.file];
+                  final isDownloading = progress != null;
 
-                return ListTile(
-                  leading: CircleAvatar(
-                    backgroundColor: isDownloaded
-                        ? Colors.green
-                        : Colors.grey[300],
-                    child: Icon(
-                      isDownloaded ? Icons.menu_book : Icons.language,
-                      color: isDownloaded ? Colors.white : Colors.black54,
-                    ),
-                  ),
-                  title: Text(
-                    bible.name,
-                    style: TextStyle(
-                      fontWeight: isDownloaded
-                          ? FontWeight.bold
-                          : FontWeight.normal,
-                    ),
-                  ),
-                  subtitle: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        "${bible.language} • ${bible.description.replaceAll(RegExp(r'<[^>]*>|&[^;]+;'), '')}",
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
+                  return GestureDetector(
+                    onTap: isDownloading ? null : () => _openBible(bible),
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                      decoration: const BoxDecoration(
+                        border: Border(
+                          bottom: BorderSide(color: CupertinoColors.separator, width: 0.5),
+                        ),
                       ),
-                      if (isDownloading) ...[
-                        const SizedBox(height: 8),
-                        LinearProgressIndicator(value: progress),
-                        const SizedBox(height: 4),
-                        Text(
-                          "${(progress * 100).toStringAsFixed(1)}% downloaded",
-                        ),
-                      ],
-                    ],
-                  ),
-                  trailing: isDownloading
-                      ? const SizedBox(
-                          width: 24,
-                          height: 24,
-                          child: CircularProgressIndicator(strokeWidth: 2),
-                        )
-                      : isDownloaded
-                      ? IconButton(
-                          icon: const Icon(Icons.delete, color: Colors.red),
-                          onPressed: () => _deleteBible(bible),
-                        )
-                      : IconButton(
-                          icon: const Icon(Icons.download),
-                          onPressed: () => _downloadBible(bible),
-                        ),
-                  onTap: isDownloading ? null : () => _openBible(bible),
-                );
-              },
-            ),
+                      child: Row(
+                        children: [
+                          // Leading avatar
+                          Container(
+                            width: 40,
+                            height: 40,
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              color: isDownloaded ? CupertinoColors.systemGreen : surfaceVariant,
+                            ),
+                            child: Icon(
+                              isDownloaded ? CupertinoIcons.book_fill : CupertinoIcons.globe,
+                              color: isDownloaded ? CupertinoColors.white : onSurfaceVariant,
+                              size: 20,
+                            ),
+                          ),
+                          const SizedBox(width: 12),
+                          // Content
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  bible.name,
+                                  style: TextStyle(
+                                    fontSize: 16,
+                                    fontWeight: isDownloaded ? FontWeight.bold : FontWeight.normal,
+                                    color: onSurface,
+                                    decoration: TextDecoration.none,
+                                  ),
+                                ),
+                                Text(
+                                  "${bible.language} • ${bible.description.replaceAll(RegExp(r'<[^>]*>|&[^;]+;'), '')}",
+                                  maxLines: 2,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    fontSize: 13,
+                                    color: onSurfaceVariant,
+                                    decoration: TextDecoration.none,
+                                  ),
+                                ),
+                                if (isDownloading) ...[
+                                  const SizedBox(height: 8),
+                                  // Custom linear progress indicator
+                                  ClipRRect(
+                                    borderRadius: BorderRadius.circular(4),
+                                    child: Container(
+                                      height: 4,
+                                      color: surfaceVariant,
+                                      child: FractionallySizedBox(
+                                        alignment: Alignment.centerLeft,
+                                        widthFactor: progress,
+                                        child: Container(color: primary),
+                                      ),
+                                    ),
+                                  ),
+                                  const SizedBox(height: 4),
+                                  Text(
+                                    "${(progress * 100).toStringAsFixed(1)}% downloaded",
+                                    style: TextStyle(
+                                      fontSize: 12,
+                                      color: onSurfaceVariant,
+                                      decoration: TextDecoration.none,
+                                    ),
+                                  ),
+                                ],
+                              ],
+                            ),
+                          ),
+                          // Trailing action
+                          if (isDownloading)
+                            const CupertinoActivityIndicator()
+                          else if (isDownloaded)
+                            CupertinoButton(
+                              padding: EdgeInsets.zero,
+                              onPressed: () => _deleteBible(bible),
+                              child: const Icon(
+                                CupertinoIcons.delete,
+                                color: CupertinoColors.destructiveRed,
+                                size: 22,
+                              ),
+                            )
+                          else
+                            CupertinoButton(
+                              padding: EdgeInsets.zero,
+                              onPressed: () => _downloadBible(bible),
+                              child: Icon(
+                                CupertinoIcons.cloud_download,
+                                color: primary,
+                                size: 22,
+                              ),
+                            ),
+                        ],
+                      ),
+                    ),
+                  );
+                },
+              ),
+      ),
     );
   }
 }

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/cupertino.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:openbible/pages/bible_screen.dart';
 import 'package:openbible/pages/home_screen.dart';
@@ -6,6 +6,8 @@ import 'package:openbible/pages/notes_screen.dart';
 import 'package:openbible/pages/search_screen.dart';
 import 'package:openbible/pages/settings_screen.dart';
 import 'package:openbible/providers/bible_provider.dart';
+import 'package:openbible/theme/colors.dart';
+import 'package:openbible/theme/open_bible_theme.dart';
 import 'package:provider/provider.dart';
 
 class HomePage extends StatefulWidget {
@@ -41,137 +43,167 @@ class HomePageState extends State<HomePage> {
     setState(() => _currentIndex = 1);
   }
 
-  @override
-  Widget build(BuildContext context) {
-    Widget pages = HomeScreen();
+  Widget _buildPage() {
     switch (_currentIndex) {
       case 0:
-        pages = HomeScreen();
-        break;
+        return HomeScreen();
       case 1:
-        pages = const BibleScreen();
-        break;
+        return const BibleScreen();
       case 2:
-        pages = const SearchScreen();
-        break;
+        return const SearchScreen();
       case 3:
-        pages = const NotesScreen();
-        break;
+        return const NotesScreen();
       case 4:
-        pages = const SettingsScreen();
-        break;
+        return const SettingsScreen();
       default:
-        pages = HomeScreen();
+        return HomeScreen();
     }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final themeProvider = Provider.of<ThemeProvider>(context);
+    final isDark = themeProvider.isDarkMode;
+    final primaryColor = isDark ? kDarkPrimary : kLightPrimary;
+    final surfaceColor = isDark ? kDarkSurface : kLightSurface;
+    final onSurfaceVariant = isDark ? kDarkOnSurfaceVariant : kLightOnSurfaceVariant;
+
     return LayoutBuilder(
       builder: (context, constraints) {
-        bool isLargeDevice = constraints.maxWidth >= 600;
-        return Scaffold(
-          body: Row(
-            children: [
-              if (isLargeDevice)
-                NavigationRail(
-                  extended: true,
-                  backgroundColor: Theme.of(context).colorScheme.surface,
-                  leading: Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 16),
-                    child: Consumer<BibleProvider>(
-                      builder: (context, provider, _) => Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 16,
-                          vertical: 8,
-                        ),
-                        decoration: BoxDecoration(
-                          color: Theme.of(context).colorScheme.primaryContainer,
-                          borderRadius: BorderRadius.circular(8),
-                        ),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Icon(
-                              Icons.menu_book,
-                              size: 18,
-                              color: Theme.of(
-                                context,
-                              ).colorScheme.onPrimaryContainer,
+        final isLargeDevice = constraints.maxWidth >= 600;
+
+        if (isLargeDevice) {
+          // Wide layout: side rail + content
+          return CupertinoPageScaffold(
+            child: SafeArea(
+              child: Row(
+                children: [
+                  // Custom side navigation rail
+                  Container(
+                    width: 200,
+                    color: surfaceColor,
+                    child: Column(
+                      children: [
+                        const SizedBox(height: 16),
+                        // Version badge
+                        Consumer<BibleProvider>(
+                          builder: (context, provider, _) => Container(
+                            margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                            decoration: BoxDecoration(
+                              color: isDark ? kDarkPrimaryContainer : kLightPrimaryContainer,
+                              borderRadius: BorderRadius.circular(8),
                             ),
-                            const SizedBox(width: 8),
-                            Text(
-                              provider.currentVersion?.id ?? 'Version',
-                              style: TextStyle(
-                                fontWeight: FontWeight.bold,
-                                color: Theme.of(
-                                  context,
-                                ).colorScheme.onPrimaryContainer,
-                              ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(CupertinoIcons.book, size: 18, color: primaryColor),
+                                const SizedBox(width: 8),
+                                Text(
+                                  provider.currentVersion?.id ?? 'Version',
+                                  style: TextStyle(
+                                    fontWeight: FontWeight.bold,
+                                    color: isDark ? kDarkOnPrimaryContainer : kLightOnPrimaryContainer,
+                                    decoration: TextDecoration.none,
+                                    fontSize: 14,
+                                  ),
+                                ),
+                              ],
                             ),
-                          ],
+                          ),
                         ),
-                      ),
+                        const SizedBox(height: 8),
+                        ..._buildRailItems(primaryColor, onSurfaceVariant),
+                      ],
                     ),
                   ),
-                  destinations: [
-                    NavigationRailDestination(
-                      icon: const FaIcon(FontAwesomeIcons.house),
-                      label: const Text("Home"),
-                    ),
-                    NavigationRailDestination(
-                      icon: const FaIcon(FontAwesomeIcons.bookBible),
-                      label: const Text("Bible"),
-                    ),
-                    NavigationRailDestination(
-                      icon: const FaIcon(FontAwesomeIcons.magnifyingGlass),
-                      label: const Text("Search"),
-                    ),
-                    NavigationRailDestination(
-                      icon: const FaIcon(FontAwesomeIcons.noteSticky),
-                      label: const Text("Notes"),
-                    ),
-                    NavigationRailDestination(
-                      icon: const FaIcon(FontAwesomeIcons.gear),
-                      label: const Text("Settings"),
-                    ),
-                  ],
-                  selectedIndex: _currentIndex,
-                  onDestinationSelected: (value) {
-                    setState(() => _currentIndex = value);
-                  },
-                ),
-              Expanded(child: pages),
+                  Container(width: 0.5, color: CupertinoColors.separator),
+                  Expanded(child: _buildPage()),
+                ],
+              ),
+            ),
+          );
+        }
+
+        // Narrow layout: bottom tab bar
+        return CupertinoTabScaffold(
+          tabBar: CupertinoTabBar(
+            currentIndex: _currentIndex,
+            onTap: (i) => setState(() => _currentIndex = i),
+            activeColor: primaryColor,
+            inactiveColor: onSurfaceVariant,
+            backgroundColor: surfaceColor,
+            items: const [
+              BottomNavigationBarItem(
+                icon: FaIcon(FontAwesomeIcons.house, size: 20),
+                label: 'Home',
+              ),
+              BottomNavigationBarItem(
+                icon: FaIcon(FontAwesomeIcons.bookBible, size: 20),
+                label: 'Bible',
+              ),
+              BottomNavigationBarItem(
+                icon: FaIcon(FontAwesomeIcons.magnifyingGlass, size: 20),
+                label: 'Search',
+              ),
+              BottomNavigationBarItem(
+                icon: FaIcon(FontAwesomeIcons.noteSticky, size: 20),
+                label: 'Notes',
+              ),
+              BottomNavigationBarItem(
+                icon: FaIcon(FontAwesomeIcons.gear, size: 20),
+                label: 'Settings',
+              ),
             ],
           ),
-          bottomNavigationBar: !isLargeDevice
-              ? NavigationBar(
-                  selectedIndex: _currentIndex,
-                  onDestinationSelected: (value) {
-                    setState(() => _currentIndex = value);
-                  },
-                  destinations: const [
-                    NavigationDestination(
-                      icon: FaIcon(FontAwesomeIcons.house),
-                      label: 'Home',
-                    ),
-                    NavigationDestination(
-                      icon: FaIcon(FontAwesomeIcons.bookBible),
-                      label: 'Bible',
-                    ),
-                    NavigationDestination(
-                      icon: FaIcon(FontAwesomeIcons.magnifyingGlass),
-                      label: 'Search',
-                    ),
-                    NavigationDestination(
-                      icon: FaIcon(FontAwesomeIcons.noteSticky),
-                      label: 'Notes',
-                    ),
-                    NavigationDestination(
-                      icon: FaIcon(FontAwesomeIcons.gear),
-                      label: 'Settings',
-                    ),
-                  ],
-                )
-              : null,
+          tabBuilder: (context, index) {
+            // tabBuilder is called per-tab; we drive it from _currentIndex
+            return _buildPage();
+          },
         );
       },
     );
+  }
+
+  List<Widget> _buildRailItems(Color activeColor, Color inactiveColor) {
+    final labels = ['Home', 'Bible', 'Search', 'Notes', 'Settings'];
+    final icons = [
+      FontAwesomeIcons.house,
+      FontAwesomeIcons.bookBible,
+      FontAwesomeIcons.magnifyingGlass,
+      FontAwesomeIcons.noteSticky,
+      FontAwesomeIcons.gear,
+    ];
+
+    return List.generate(labels.length, (i) {
+      final isSelected = _currentIndex == i;
+      return GestureDetector(
+        onTap: () => setState(() => _currentIndex = i),
+        child: Container(
+          width: double.infinity,
+          margin: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+          decoration: BoxDecoration(
+            color: isSelected ? activeColor.withValues(alpha: 0.15) : null,
+            borderRadius: BorderRadius.circular(8),
+          ),
+          child: Row(
+            children: [
+              FaIcon(icons[i], size: 18, color: isSelected ? activeColor : inactiveColor),
+              const SizedBox(width: 12),
+              Text(
+                labels[i],
+                style: TextStyle(
+                  color: isSelected ? activeColor : inactiveColor,
+                  fontWeight: isSelected ? FontWeight.w600 : FontWeight.normal,
+                  fontSize: 15,
+                  decoration: TextDecoration.none,
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+    });
   }
 }

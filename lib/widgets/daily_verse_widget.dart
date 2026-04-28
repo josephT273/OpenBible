@@ -1,6 +1,8 @@
 import 'dart:async';
-import 'package:flutter/material.dart';
+import 'package:flutter/cupertino.dart';
+import 'package:openbible/theme/colors.dart';
 import 'package:openbible/theme/font_settings_provider.dart';
+import 'package:openbible/theme/open_bible_theme.dart';
 import 'package:openbible/utils/daily_verse.dart';
 import 'package:openbible/widgets/verse_actions_notes.dart';
 import 'package:provider/provider.dart';
@@ -8,7 +10,6 @@ import 'package:provider/provider.dart';
 class DailyVerseWidget extends StatefulWidget {
   final bool showTimer;
   final bool showActions;
-  // Removed onRefresh as Provider will handle changes
 
   const DailyVerseWidget({
     super.key,
@@ -40,11 +41,9 @@ class _DailyVerseWidgetState extends State<DailyVerseWidget>
       duration: const Duration(seconds: 2),
       vsync: this,
     );
-
     _pulseAnimation = Tween<double>(begin: 1.0, end: 1.05).animate(
       CurvedAnimation(parent: _pulseController, curve: Curves.easeInOut),
     );
-
     _pulseController.repeat(reverse: true);
   }
 
@@ -74,7 +73,7 @@ class _DailyVerseWidgetState extends State<DailyVerseWidget>
 
   @override
   void dispose() {
-    _timer?.cancel(); // Cancel the timer to avoid memory leaks
+    _timer?.cancel();
     _pulseController.dispose();
     super.dispose();
   }
@@ -83,6 +82,10 @@ class _DailyVerseWidgetState extends State<DailyVerseWidget>
   Widget build(BuildContext context) {
     final fontSettings = Provider.of<FontSettingsProvider>(context);
     final dailyVerse = Provider.of<DailyVerse>(context);
+    final themeProvider = Provider.of<ThemeProvider>(context);
+    final isDark = themeProvider.isDarkMode;
+    final primary = isDark ? kDarkPrimary : kLightPrimary;
+    final surface = isDark ? kDarkSurface : kLightSurface;
 
     return LayoutBuilder(
       builder: (context, constraints) {
@@ -93,22 +96,21 @@ class _DailyVerseWidgetState extends State<DailyVerseWidget>
           builder: (context, child) {
             return Transform.scale(
               scale: isCompact ? 1.0 : _pulseAnimation.value,
-              child: Card(
-                elevation: 0,
+              child: Container(
                 margin: const EdgeInsets.all(16),
-                shape: RoundedRectangleBorder(
+                padding: const EdgeInsets.all(20),
+                decoration: BoxDecoration(
+                  color: surface,
                   borderRadius: BorderRadius.circular(16),
+                  border: Border.all(
+                    color: CupertinoColors.separator.withValues(alpha: 0.5),
+                  ),
                 ),
-                child: Padding(
-                  padding: const EdgeInsets.all(20),
-                  child: dailyVerse.todayVerse["text"]!.isEmpty
-                      ? const Center(
-                          child: CircularProgressIndicator(),
-                        ) // Show loading indicator
-                      : isCompact
-                      ? _buildCompactLayout(fontSettings, dailyVerse.todayVerse)
-                      : _buildFullLayout(fontSettings, dailyVerse.todayVerse),
-                ),
+                child: dailyVerse.todayVerse["text"]!.isEmpty
+                    ? const Center(child: CupertinoActivityIndicator())
+                    : isCompact
+                    ? _buildCompactLayout(fontSettings, dailyVerse.todayVerse, isDark, primary)
+                    : _buildFullLayout(fontSettings, dailyVerse.todayVerse, isDark, primary),
               ),
             );
           },
@@ -120,25 +122,26 @@ class _DailyVerseWidgetState extends State<DailyVerseWidget>
   Widget _buildCompactLayout(
     FontSettingsProvider fontSettings,
     Map<String, String> verseData,
+    bool isDark,
+    Color primary,
   ) {
+    final onSurface = isDark ? kDarkOnSurface : kLightOnSurface;
+    final surfaceVariant = isDark ? kDarkSurfaceVariant : kLightSurfaceVariant;
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Row(
           children: [
-            Icon(
-              Icons.auto_stories,
-              color: Theme.of(context).colorScheme.primary,
-              size: 20,
-            ),
+            Icon(CupertinoIcons.book, color: primary, size: 20),
             const SizedBox(width: 8),
             Text(
               "Daily Verse",
               style: TextStyle(
-                fontFamily: null,
                 fontSize: 14,
                 fontWeight: FontWeight.w600,
-                color: Theme.of(context).colorScheme.primary,
+                color: primary,
+                decoration: TextDecoration.none,
               ),
             ),
             const Spacer(),
@@ -146,18 +149,16 @@ class _DailyVerseWidgetState extends State<DailyVerseWidget>
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                 decoration: BoxDecoration(
-                  color: Theme.of(
-                    context,
-                  ).colorScheme.primary.withValues(alpha: 0.1),
+                  color: primary.withValues(alpha: 0.1),
                   borderRadius: BorderRadius.circular(12),
                 ),
                 child: Text(
-                  _formatDuration(_timeUntilNextVerse), // Use countdown
+                  _formatDuration(_timeUntilNextVerse),
                   style: TextStyle(
-                    fontFamily: null,
                     fontSize: 12,
                     fontWeight: FontWeight.w500,
-                    color: Theme.of(context).colorScheme.primary,
+                    color: primary,
+                    decoration: TextDecoration.none,
                   ),
                 ),
               ),
@@ -167,11 +168,11 @@ class _DailyVerseWidgetState extends State<DailyVerseWidget>
         Text(
           verseData["text"]!,
           style: TextStyle(
-            fontFamily: null,
             fontSize: 16,
             fontWeight: FontWeight.w500,
             height: 1.3,
-            color: Theme.of(context).colorScheme.onSurface,
+            color: onSurface,
+            decoration: TextDecoration.none,
           ),
           maxLines: 3,
           overflow: TextOverflow.ellipsis,
@@ -183,11 +184,11 @@ class _DailyVerseWidgetState extends State<DailyVerseWidget>
               child: Text(
                 verseData["verse"]!,
                 style: TextStyle(
-                  fontFamily: null,
                   fontSize: 14,
                   fontWeight: FontWeight.w500,
-                  color: Theme.of(context).colorScheme.primary,
+                  color: primary,
                   fontStyle: FontStyle.italic,
+                  decoration: TextDecoration.none,
                 ),
                 overflow: TextOverflow.ellipsis,
               ),
@@ -195,19 +196,14 @@ class _DailyVerseWidgetState extends State<DailyVerseWidget>
             if (widget.showActions) ...[
               Builder(
                 builder: (context) {
-                  final parsedRef = DailyVerse.parseVerseReference(
-                    verseData["verse"]!,
-                  );
+                  final parsedRef = DailyVerse.parseVerseReference(verseData["verse"]!);
                   return VerseActionsNotes(
                     verseText: verseData["text"]!,
                     verseReference: verseData["verse"]!,
                     book: parsedRef['book'] as String,
                     chapter: parsedRef['chapter'] as int,
                     verse: parsedRef['verse'].toString(),
-                    onBookmarkChanged: () {
-                      // Optionally trigger a rebuild or specific action if needed after bookmarking
-                      // e.g., Provider.of<DailyVerse>(context, listen: false).loadDailyVerse();
-                    },
+                    onBookmarkChanged: () {},
                   );
                 },
               ),
@@ -221,38 +217,35 @@ class _DailyVerseWidgetState extends State<DailyVerseWidget>
   Widget _buildFullLayout(
     FontSettingsProvider fontSettings,
     Map<String, String> verseData,
+    bool isDark,
+    Color primary,
   ) {
+    final onSurface = isDark ? kDarkOnSurface : kLightOnSurface;
+    final onSurfaceVariant = isDark ? kDarkOnSurfaceVariant : kLightOnSurfaceVariant;
+    final surface = isDark ? kDarkSurface : kLightSurface;
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Row(
           children: [
-            Icon(
-              Icons.auto_stories,
-              color: Theme.of(context).colorScheme.primary,
-              size: 28,
-            ),
+            Icon(CupertinoIcons.book, color: primary, size: 28),
             const SizedBox(width: 12),
             Text(
               "Daily Verse",
               style: TextStyle(
-                fontFamily: null,
                 fontSize: 20,
                 fontWeight: FontWeight.w600,
-                color: Theme.of(context).colorScheme.primary,
+                color: primary,
+                decoration: TextDecoration.none,
               ),
             ),
             const Spacer(),
             if (widget.showTimer)
               Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 12,
-                  vertical: 6,
-                ),
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                 decoration: BoxDecoration(
-                  color: Theme.of(
-                    context,
-                  ).colorScheme.primary.withValues(alpha: 0.1),
+                  color: primary.withValues(alpha: 0.1),
                   borderRadius: BorderRadius.circular(16),
                 ),
                 child: Column(
@@ -260,18 +253,18 @@ class _DailyVerseWidgetState extends State<DailyVerseWidget>
                     Text(
                       "Next in",
                       style: TextStyle(
-                        fontFamily: null,
                         fontSize: 14,
-                        color: Theme.of(context).colorScheme.primary,
+                        color: primary,
+                        decoration: TextDecoration.none,
                       ),
                     ),
                     Text(
-                      _formatDuration(_timeUntilNextVerse), // Use countdown
+                      _formatDuration(_timeUntilNextVerse),
                       style: TextStyle(
-                        fontFamily: null,
                         fontSize: 13,
                         fontWeight: FontWeight.w600,
-                        color: Theme.of(context).colorScheme.primary,
+                        color: primary,
+                        decoration: TextDecoration.none,
                       ),
                     ),
                   ],
@@ -283,11 +276,11 @@ class _DailyVerseWidgetState extends State<DailyVerseWidget>
         Text(
           verseData["text"]!,
           style: TextStyle(
-            fontFamily: null,
             fontSize: 22,
             fontWeight: FontWeight.w500,
             height: 1.4,
-            color: Theme.of(context).colorScheme.onSurface,
+            color: onSurface,
+            decoration: TextDecoration.none,
           ),
         ),
         const SizedBox(height: 16),
@@ -296,18 +289,16 @@ class _DailyVerseWidgetState extends State<DailyVerseWidget>
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
               decoration: BoxDecoration(
-                color: Theme.of(
-                  context,
-                ).colorScheme.primary.withValues(alpha: 0.1),
+                color: primary.withValues(alpha: 0.1),
                 borderRadius: BorderRadius.circular(20),
               ),
               child: Text(
                 verseData["verse"]!,
                 style: TextStyle(
-                  fontFamily: null,
                   fontSize: 13,
                   fontWeight: FontWeight.w500,
-                  color: Theme.of(context).colorScheme.primary,
+                  color: primary,
+                  decoration: TextDecoration.none,
                 ),
               ),
             ),
@@ -315,18 +306,14 @@ class _DailyVerseWidgetState extends State<DailyVerseWidget>
             if (widget.showActions) ...[
               Builder(
                 builder: (context) {
-                  final parsedRef = DailyVerse.parseVerseReference(
-                    verseData["verse"]!,
-                  );
+                  final parsedRef = DailyVerse.parseVerseReference(verseData["verse"]!);
                   return VerseActionsNotes(
                     verseText: verseData["text"]!,
                     verseReference: verseData["verse"]!,
                     book: parsedRef['book'] as String,
                     chapter: parsedRef['chapter'] as int,
                     verse: parsedRef['verse'].toString(),
-                    onBookmarkChanged: () {
-                      // Optionally trigger a rebuild or specific action if needed after bookmarking
-                    },
+                    onBookmarkChanged: () {},
                   );
                 },
               ),
@@ -339,26 +326,20 @@ class _DailyVerseWidgetState extends State<DailyVerseWidget>
             width: double.infinity,
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
-              color: Theme.of(
-                context,
-              ).colorScheme.surface.withValues(alpha: 0.3),
+              color: surface.withValues(alpha: 0.3),
               borderRadius: BorderRadius.circular(12),
             ),
             child: Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                Icon(
-                  Icons.access_time,
-                  size: 16,
-                  color: Theme.of(context).colorScheme.onSurfaceVariant,
-                ),
+                Icon(CupertinoIcons.clock, size: 16, color: onSurfaceVariant),
                 const SizedBox(width: 8),
                 Text(
-                  "Next verse in: ${_formatDuration(_timeUntilNextVerse)}", // Use countdown
+                  "Next verse in: ${_formatDuration(_timeUntilNextVerse)}",
                   style: TextStyle(
-                    fontFamily: null,
                     fontSize: 14,
-                    color: Theme.of(context).colorScheme.onSurfaceVariant,
+                    color: onSurfaceVariant,
+                    decoration: TextDecoration.none,
                   ),
                 ),
               ],
@@ -372,90 +353,127 @@ class _DailyVerseWidgetState extends State<DailyVerseWidget>
 
 class DailyVerseWidgetSettings extends StatefulWidget {
   final bool showTimer;
-
   final bool showActions;
-
   final ValueChanged<bool>? onShowTimerChanged;
-
   final ValueChanged<bool>? onShowActionsChanged;
 
   const DailyVerseWidgetSettings({
     super.key,
-
     required this.showTimer,
-
     required this.showActions,
-
     this.onShowTimerChanged,
-
     this.onShowActionsChanged,
   });
 
   @override
-  State<DailyVerseWidgetSettings> createState() =>
-      _DailyVerseWidgetSettingsState();
+  State<DailyVerseWidgetSettings> createState() => _DailyVerseWidgetSettingsState();
 }
 
 class _DailyVerseWidgetSettingsState extends State<DailyVerseWidgetSettings> {
   @override
   Widget build(BuildContext context) {
-    return Card(
+    final themeProvider = Provider.of<ThemeProvider>(context);
+    final isDark = themeProvider.isDarkMode;
+    final primary = isDark ? kDarkPrimary : kLightPrimary;
+    final surface = isDark ? kDarkSurface : kLightSurface;
+    final onSurface = isDark ? kDarkOnSurface : kLightOnSurface;
+    final onSurfaceVariant = isDark ? kDarkOnSurfaceVariant : kLightOnSurfaceVariant;
+
+    return Container(
       margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-
-      elevation: 0,
-
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-
-          children: [
-            Row(
-              children: [
-                Icon(
-                  Icons.widgets,
-
-                  color: Theme.of(context).colorScheme.primary,
-
-                  size: 24,
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: surface,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: CupertinoColors.separator.withValues(alpha: 0.5)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(CupertinoIcons.square_grid_2x2, color: primary, size: 24),
+              const SizedBox(width: 12),
+              Text(
+                'Daily Verse Widget',
+                style: TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w600,
+                  color: onSurface,
+                  decoration: TextDecoration.none,
                 ),
-
-                const SizedBox(width: 12),
-
-                Text(
-                  'Daily Verse Widget',
-
-                  style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                    fontWeight: FontWeight.w600,
-                  ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 16),
+          // Show Timer row
+          Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Show Countdown Timer',
+                      style: TextStyle(
+                        fontSize: 15,
+                        color: onSurface,
+                        decoration: TextDecoration.none,
+                      ),
+                    ),
+                    Text(
+                      'Display time until next verse',
+                      style: TextStyle(
+                        fontSize: 13,
+                        color: onSurfaceVariant,
+                        decoration: TextDecoration.none,
+                      ),
+                    ),
+                  ],
                 ),
-              ],
-            ),
-
-            const SizedBox(height: 16),
-
-            SwitchListTile(
-              title: const Text('Show Countdown Timer'),
-
-              subtitle: const Text('Display time until next verse'),
-
-              value: widget.showTimer,
-
-              onChanged: widget.onShowTimerChanged,
-            ),
-
-            SwitchListTile(
-              title: const Text('Show Action Buttons'),
-
-              subtitle: const Text('Copy, share, and bookmark options'),
-
-              value: widget.showActions,
-
-              onChanged: widget.onShowActionsChanged,
-            ),
-          ],
-        ),
+              ),
+              CupertinoSwitch(
+                value: widget.showTimer,
+                onChanged: widget.onShowTimerChanged,
+                activeTrackColor: primary,
+              ),
+            ],
+          ),
+          Container(height: 0.5, color: CupertinoColors.separator, margin: const EdgeInsets.symmetric(vertical: 12)),
+          // Show Actions row
+          Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Show Action Buttons',
+                      style: TextStyle(
+                        fontSize: 15,
+                        color: onSurface,
+                        decoration: TextDecoration.none,
+                      ),
+                    ),
+                    Text(
+                      'Copy, share, and bookmark options',
+                      style: TextStyle(
+                        fontSize: 13,
+                        color: onSurfaceVariant,
+                        decoration: TextDecoration.none,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              CupertinoSwitch(
+                value: widget.showActions,
+                onChanged: widget.onShowActionsChanged,
+                activeTrackColor: primary,
+              ),
+            ],
+          ),
+        ],
       ),
     );
   }

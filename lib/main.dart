@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/cupertino.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 import 'package:openbible/database/note_database.dart';
 import 'package:openbible/home_page.dart';
@@ -20,14 +20,12 @@ void main() async {
 
   await NoteDatabase().init();
 
-  // Create DailyVerse instance and add listener for home widget updates
   final dailyVerse = DailyVerse();
   dailyVerse.addListener(() {
     HomeWidgetUpdater.update(dailyVerse);
   });
   await dailyVerse.loadDailyVerse();
 
-  // Load Bible versions
   final bibleProvider = BibleProvider();
   await bibleProvider.loadVersions();
 
@@ -42,7 +40,7 @@ void main() async {
         ChangeNotifierProvider.value(value: dailyVerse),
         ChangeNotifierProvider.value(value: bibleProvider),
       ],
-      child: MainPage(),
+      child: const MainPage(),
     ),
   );
 }
@@ -58,12 +56,11 @@ class _MainPageState extends State<MainPage> {
   @override
   Widget build(BuildContext context) {
     final themeProvider = Provider.of<ThemeProvider>(context);
+    final theme = OpenBibleTheme.getTheme(isDarkMode: themeProvider.isDarkMode);
 
-    return MaterialApp(
+    return CupertinoApp(
       title: 'OpenBible',
-      themeMode: themeProvider.themeMode,
-      theme: OpenBibleTheme.getTheme(isDarkMode: false),
-      darkTheme: OpenBibleTheme.getTheme(isDarkMode: true),
+      theme: theme,
       debugShowCheckedModeBanner: false,
       initialRoute: "/splash",
       routes: {
