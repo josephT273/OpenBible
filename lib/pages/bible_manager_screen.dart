@@ -122,7 +122,9 @@ class BibleRepository {
     final response = await http.Client().send(request);
 
     if (response.statusCode != 200) {
-      throw Exception("Failed to download database. Status Code: ${response.statusCode}");
+      throw Exception(
+        "Failed to download database. Status Code: ${response.statusCode}",
+      );
     }
 
     final contentLength = response.contentLength ?? 0;
@@ -141,17 +143,24 @@ class BibleRepository {
     await sink.close();
   }
 
-  Future<void> downloadAndOpenBible(String dbName, {String? downloadUrl}) async {
+  Future<void> downloadAndOpenBible(
+    String dbName, {
+    String? downloadUrl,
+  }) async {
     final file = await _getLocalFile(dbName);
     if (!await file.exists()) {
       if (downloadUrl == null) {
-        throw Exception("Bible $dbName is not downloaded and no URL was provided.");
+        throw Exception(
+          "Bible $dbName is not downloaded and no URL was provided.",
+        );
       }
       final response = await http.get(Uri.parse(downloadUrl));
       if (response.statusCode == 200) {
         await file.writeAsBytes(response.bodyBytes);
       } else {
-        throw Exception("Failed to download database. Status Code: ${response.statusCode}");
+        throw Exception(
+          "Failed to download database. Status Code: ${response.statusCode}",
+        );
       }
     }
     _db = sqlite3.sqlite3.open(file.path);
@@ -159,7 +168,9 @@ class BibleRepository {
 
   Future<List<Book>> getBooks() async {
     if (_db == null) throw Exception("Database not opened");
-    final sqlite3.ResultSet results = _db!.select('SELECT * FROM books ORDER BY id ASC');
+    final sqlite3.ResultSet results = _db!.select(
+      'SELECT * FROM books ORDER BY id ASC',
+    );
     return results.map((row) => Book.fromMap(row)).toList();
   }
 
@@ -178,7 +189,7 @@ class BibleRepository {
   }
 
   void close() async {
-    _db?.dispose();
+    _db?.close();
   }
 }
 
@@ -234,12 +245,19 @@ class _BibleManagerScreenState extends State<BibleManagerScreen> {
             decoration: BoxDecoration(
               color: isDark ? kDarkSurfaceVariant : kLightSurfaceVariant,
               borderRadius: BorderRadius.circular(20),
-              boxShadow: [BoxShadow(color: CupertinoColors.black.withValues(alpha: 0.15), blurRadius: 8)],
+              boxShadow: [
+                BoxShadow(
+                  color: CupertinoColors.black.withValues(alpha: 0.15),
+                  blurRadius: 8,
+                ),
+              ],
             ),
             child: Text(
               message,
               style: TextStyle(
-                color: isError ? kLightError : (isDark ? kDarkOnSurface : kLightOnSurface),
+                color: isError
+                    ? kLightError
+                    : (isDark ? kDarkOnSurface : kLightOnSurface),
                 fontSize: 14,
                 decoration: TextDecoration.none,
               ),
@@ -259,7 +277,9 @@ class _BibleManagerScreenState extends State<BibleManagerScreen> {
       if (response.statusCode == 200) {
         final Map<String, dynamic> jsonData = jsonDecode(response.body);
         final List<dynamic> jsonList = jsonData['versions'];
-        allBibles = jsonList.map((json) => BibleManifestItem.fromJson(json)).toList();
+        allBibles = jsonList
+            .map((json) => BibleManifestItem.fromJson(json))
+            .toList();
         filteredBibles = allBibles;
         await _checkDownloadedBibles();
       } else {
@@ -310,7 +330,9 @@ class _BibleManagerScreenState extends State<BibleManagerScreen> {
     });
 
     try {
-      await _repository.downloadBibleWithProgress(bible.file, bible.url, (progress) {
+      await _repository.downloadBibleWithProgress(bible.file, bible.url, (
+        progress,
+      ) {
         setState(() {
           downloadProgress[bible.file] = progress;
         });
@@ -338,10 +360,6 @@ class _BibleManagerScreenState extends State<BibleManagerScreen> {
   }
 
   Future<void> _deleteBible(BibleManifestItem bible) async {
-    final themeProvider = Provider.of<ThemeProvider>(context, listen: false);
-    final isDark = themeProvider.isDarkMode;
-    final surface = isDark ? kDarkSurface : kLightSurface;
-
     final confirm = await showCupertinoDialog<bool>(
       context: context,
       builder: (context) => CupertinoAlertDialog(
@@ -383,7 +401,10 @@ class _BibleManagerScreenState extends State<BibleManagerScreen> {
 
   void _openBible(BibleManifestItem bible) {
     if (downloadStatus[bible.file] == true) {
-      Provider.of<BibleProvider>(context, listen: false).changeBibleVersion(bible.file);
+      Provider.of<BibleProvider>(
+        context,
+        listen: false,
+      ).changeBibleVersion(bible.file);
       Navigator.pop(context);
     } else {
       _showBibleDetails(bible);
@@ -395,7 +416,9 @@ class _BibleManagerScreenState extends State<BibleManagerScreen> {
     final isDark = themeProvider.isDarkMode;
     final surface = isDark ? kDarkSurface : kLightSurface;
     final onSurface = isDark ? kDarkOnSurface : kLightOnSurface;
-    final onSurfaceVariant = isDark ? kDarkOnSurfaceVariant : kLightOnSurfaceVariant;
+    final onSurfaceVariant = isDark
+        ? kDarkOnSurfaceVariant
+        : kLightOnSurfaceVariant;
 
     showCupertinoModalPopup(
       context: context,
@@ -451,9 +474,10 @@ class _BibleManagerScreenState extends State<BibleManagerScreen> {
     final themeProvider = Provider.of<ThemeProvider>(context);
     final isDark = themeProvider.isDarkMode;
     final primary = isDark ? kDarkPrimary : kLightPrimary;
-    final surface = isDark ? kDarkSurface : kLightSurface;
     final onSurface = isDark ? kDarkOnSurface : kLightOnSurface;
-    final onSurfaceVariant = isDark ? kDarkOnSurfaceVariant : kLightOnSurfaceVariant;
+    final onSurfaceVariant = isDark
+        ? kDarkOnSurfaceVariant
+        : kLightOnSurfaceVariant;
     final surfaceVariant = isDark ? kDarkSurfaceVariant : kLightSurfaceVariant;
 
     return CupertinoPageScaffold(
@@ -463,10 +487,7 @@ class _BibleManagerScreenState extends State<BibleManagerScreen> {
           placeholder: 'Search by name or language...',
           decoration: null,
           onChanged: _filterBibles,
-          style: TextStyle(
-            color: onSurface,
-            decoration: TextDecoration.none,
-          ),
+          style: TextStyle(color: onSurface, decoration: TextDecoration.none),
         ),
       ),
       child: SafeArea(
@@ -483,10 +504,16 @@ class _BibleManagerScreenState extends State<BibleManagerScreen> {
                   return GestureDetector(
                     onTap: isDownloading ? null : () => _openBible(bible),
                     child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 16,
+                        vertical: 12,
+                      ),
                       decoration: const BoxDecoration(
                         border: Border(
-                          bottom: BorderSide(color: CupertinoColors.separator, width: 0.5),
+                          bottom: BorderSide(
+                            color: CupertinoColors.separator,
+                            width: 0.5,
+                          ),
                         ),
                       ),
                       child: Row(
@@ -497,11 +524,17 @@ class _BibleManagerScreenState extends State<BibleManagerScreen> {
                             height: 40,
                             decoration: BoxDecoration(
                               shape: BoxShape.circle,
-                              color: isDownloaded ? CupertinoColors.systemGreen : surfaceVariant,
+                              color: isDownloaded
+                                  ? CupertinoColors.systemGreen
+                                  : surfaceVariant,
                             ),
                             child: Icon(
-                              isDownloaded ? CupertinoIcons.book_fill : CupertinoIcons.globe,
-                              color: isDownloaded ? CupertinoColors.white : onSurfaceVariant,
+                              isDownloaded
+                                  ? CupertinoIcons.book_fill
+                                  : CupertinoIcons.globe,
+                              color: isDownloaded
+                                  ? CupertinoColors.white
+                                  : onSurfaceVariant,
                               size: 20,
                             ),
                           ),
@@ -515,7 +548,9 @@ class _BibleManagerScreenState extends State<BibleManagerScreen> {
                                   bible.name,
                                   style: TextStyle(
                                     fontSize: 16,
-                                    fontWeight: isDownloaded ? FontWeight.bold : FontWeight.normal,
+                                    fontWeight: isDownloaded
+                                        ? FontWeight.bold
+                                        : FontWeight.normal,
                                     color: onSurface,
                                     decoration: TextDecoration.none,
                                   ),

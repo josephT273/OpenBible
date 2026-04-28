@@ -21,6 +21,8 @@ dependencies:
   home_widget: ^0.9.0
   fluttertoast: ^9.0.0
   flutter_html: ^3.0.0
+  http: ^1.6.0
+  sqlite3: ^3.3.1
 
 dev_dependencies:
   flutter_lints: ^6.0.0
@@ -40,9 +42,7 @@ flutter:
         - asset: assets/fonts/Benaiah.otf
         - asset: assets/fonts/Benaiah.ttf
   assets:
-    - assets/images/
-    - assets/verse/
-    - assets/bible/
-
+    - assets/images/profile.png
+    - assets/verse/amharic_daily_verse.json
   # Enable these for release builds to optimize size
   # Note: tree-shaking is enabled by default in release mode

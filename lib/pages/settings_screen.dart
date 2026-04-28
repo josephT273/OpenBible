@@ -37,7 +37,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
   }
 
   void _showAboutDialog(BuildContext context, bool isDark) {
-    final onSurface = isDark ? kDarkOnSurface : kLightOnSurface;
     showCupertinoDialog(
       context: context,
       builder: (_) => CupertinoAlertDialog(
@@ -46,10 +45,22 @@ class _SettingsScreenState extends State<SettingsScreen> {
           crossAxisAlignment: CrossAxisAlignment.start,
           mainAxisSize: MainAxisSize.min,
           children: [
-            Text('App Name: $appName', style: TextStyle(decoration: TextDecoration.none)),
-            Text('Package: $packageName', style: TextStyle(decoration: TextDecoration.none)),
-            Text('Version: $version', style: TextStyle(decoration: TextDecoration.none)),
-            Text('Build: $buildNumber', style: TextStyle(decoration: TextDecoration.none)),
+            Text(
+              'App Name: $appName',
+              style: TextStyle(decoration: TextDecoration.none),
+            ),
+            Text(
+              'Package: $packageName',
+              style: TextStyle(decoration: TextDecoration.none),
+            ),
+            Text(
+              'Version: $version',
+              style: TextStyle(decoration: TextDecoration.none),
+            ),
+            Text(
+              'Build: $buildNumber',
+              style: TextStyle(decoration: TextDecoration.none),
+            ),
           ],
         ),
         actions: [
@@ -62,7 +73,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
     );
   }
 
-  void _showResetDialog(BuildContext context, FontSettingsProvider fontSettings) {
+  void _showResetDialog(
+    BuildContext context,
+    FontSettingsProvider fontSettings,
+  ) {
     showCupertinoDialog(
       context: context,
       builder: (_) => CupertinoAlertDialog(
@@ -89,11 +103,17 @@ class _SettingsScreenState extends State<SettingsScreen> {
     );
   }
 
-  void _showFontFamilyPicker(BuildContext context, FontSettingsProvider fontSettings, bool isDark) {
+  void _showFontFamilyPicker(
+    BuildContext context,
+    FontSettingsProvider fontSettings,
+    bool isDark,
+  ) {
     final surface = isDark ? kDarkSurface : kLightSurface;
     final onSurface = isDark ? kDarkOnSurface : kLightOnSurface;
     final primary = isDark ? kDarkPrimary : kLightPrimary;
-    final onSurfaceVariant = isDark ? kDarkOnSurfaceVariant : kLightOnSurfaceVariant;
+    final onSurfaceVariant = isDark
+        ? kDarkOnSurfaceVariant
+        : kLightOnSurfaceVariant;
 
     showCupertinoModalPopup(
       context: context,
@@ -124,14 +144,24 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     Navigator.pop(context);
                   },
                   child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 16,
+                      vertical: 14,
+                    ),
                     decoration: const BoxDecoration(
-                      border: Border(bottom: BorderSide(color: CupertinoColors.separator, width: 0.5)),
+                      border: Border(
+                        bottom: BorderSide(
+                          color: CupertinoColors.separator,
+                          width: 0.5,
+                        ),
+                      ),
                     ),
                     child: Row(
                       children: [
                         Icon(
-                          isSelected ? CupertinoIcons.checkmark_circle_fill : CupertinoIcons.circle,
+                          isSelected
+                              ? CupertinoIcons.checkmark_circle_fill
+                              : CupertinoIcons.circle,
                           color: isSelected ? primary : onSurfaceVariant,
                           size: 20,
                         ),
@@ -141,7 +171,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
                           style: TextStyle(
                             fontSize: 16,
                             color: onSurface,
-                            fontWeight: isSelected ? FontWeight.w600 : FontWeight.normal,
+                            fontWeight: isSelected
+                                ? FontWeight.w600
+                                : FontWeight.normal,
                             decoration: TextDecoration.none,
                           ),
                         ),
@@ -158,14 +190,19 @@ class _SettingsScreenState extends State<SettingsScreen> {
     );
   }
 
-  Widget _buildSectionCard({required List<Widget> children, required bool isDark}) {
+  Widget _buildSectionCard({
+    required List<Widget> children,
+    required bool isDark,
+  }) {
     final surface = isDark ? kDarkSurface : kLightSurface;
     return Container(
       margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
       decoration: BoxDecoration(
         color: surface,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: CupertinoColors.separator.withValues(alpha: 0.5)),
+        border: Border.all(
+          color: CupertinoColors.separator.withValues(alpha: 0.5),
+        ),
       ),
       child: Column(children: children),
     );
@@ -182,7 +219,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
   }) {
     final primary = isDark ? kDarkPrimary : kLightPrimary;
     final onSurface = isDark ? kDarkOnSurface : kLightOnSurface;
-    final onSurfaceVariant = isDark ? kDarkOnSurfaceVariant : kLightOnSurfaceVariant;
+    final onSurfaceVariant = isDark
+        ? kDarkOnSurfaceVariant
+        : kLightOnSurfaceVariant;
     final iconColor = isDestructive ? kLightError : primary;
 
     return GestureDetector(
@@ -219,7 +258,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
             ),
             if (trailing != null) trailing,
             if (onTap != null && trailing == null)
-              Icon(CupertinoIcons.chevron_right, size: 16, color: onSurfaceVariant),
+              Icon(
+                CupertinoIcons.chevron_right,
+                size: 16,
+                color: onSurfaceVariant,
+              ),
           ],
         ),
       ),
@@ -230,7 +273,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
     final surface = isDark ? kDarkSurface : kLightSurface;
     final surfaceVariant = isDark ? kDarkSurfaceVariant : kLightSurfaceVariant;
     final onSurface = isDark ? kDarkOnSurface : kLightOnSurface;
-    final onSurfaceVariant = isDark ? kDarkOnSurfaceVariant : kLightOnSurfaceVariant;
+    final onSurfaceVariant = isDark
+        ? kDarkOnSurfaceVariant
+        : kLightOnSurfaceVariant;
     final primary = isDark ? kDarkPrimary : kLightPrimary;
 
     return Container(
@@ -239,7 +284,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
       decoration: BoxDecoration(
         color: surface,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: CupertinoColors.separator.withValues(alpha: 0.5)),
+        border: Border.all(
+          color: CupertinoColors.separator.withValues(alpha: 0.5),
+        ),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -266,7 +313,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
             decoration: BoxDecoration(
               color: surfaceVariant,
               borderRadius: BorderRadius.circular(8),
-              border: Border.all(color: CupertinoColors.separator.withValues(alpha: 0.3)),
+              border: Border.all(
+                color: CupertinoColors.separator.withValues(alpha: 0.3),
+              ),
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -301,7 +350,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
   Widget _buildFontSizeSlider(FontSettingsProvider fontSettings, bool isDark) {
     final surface = isDark ? kDarkSurface : kLightSurface;
     final onSurface = isDark ? kDarkOnSurface : kLightOnSurface;
-    final onSurfaceVariant = isDark ? kDarkOnSurfaceVariant : kLightOnSurfaceVariant;
+    final onSurfaceVariant = isDark
+        ? kDarkOnSurfaceVariant
+        : kLightOnSurfaceVariant;
     final primary = isDark ? kDarkPrimary : kLightPrimary;
 
     return Container(
@@ -310,7 +361,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
       decoration: BoxDecoration(
         color: surface,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: CupertinoColors.separator.withValues(alpha: 0.5)),
+        border: Border.all(
+          color: CupertinoColors.separator.withValues(alpha: 0.5),
+        ),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -345,15 +398,33 @@ class _SettingsScreenState extends State<SettingsScreen> {
             value: fontSettings.fontSize,
             min: FontSettingsProvider.minFontSize,
             max: FontSettingsProvider.maxFontSize,
-            divisions: ((FontSettingsProvider.maxFontSize - FontSettingsProvider.minFontSize) / 0.5).round(),
+            divisions:
+                ((FontSettingsProvider.maxFontSize -
+                            FontSettingsProvider.minFontSize) /
+                        0.5)
+                    .round(),
             activeColor: primary,
             onChanged: (double value) => fontSettings.setFontSize(value),
           ),
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text('Small', style: TextStyle(fontSize: 13, color: onSurfaceVariant, decoration: TextDecoration.none)),
-              Text('Large', style: TextStyle(fontSize: 13, color: onSurfaceVariant, decoration: TextDecoration.none)),
+              Text(
+                'Small',
+                style: TextStyle(
+                  fontSize: 13,
+                  color: onSurfaceVariant,
+                  decoration: TextDecoration.none,
+                ),
+              ),
+              Text(
+                'Large',
+                style: TextStyle(
+                  fontSize: 13,
+                  color: onSurfaceVariant,
+                  decoration: TextDecoration.none,
+                ),
+              ),
             ],
           ),
         ],
@@ -361,7 +432,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
     );
   }
 
-  Widget _buildFontWeightSelector(FontSettingsProvider fontSettings, bool isDark) {
+  Widget _buildFontWeightSelector(
+    FontSettingsProvider fontSettings,
+    bool isDark,
+  ) {
     final surface = isDark ? kDarkSurface : kLightSurface;
     final onSurface = isDark ? kDarkOnSurface : kLightOnSurface;
     final primary = isDark ? kDarkPrimary : kLightPrimary;
@@ -373,7 +447,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
       decoration: BoxDecoration(
         color: surface,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: CupertinoColors.separator.withValues(alpha: 0.5)),
+        border: Border.all(
+          color: CupertinoColors.separator.withValues(alpha: 0.5),
+        ),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -397,14 +473,21 @@ class _SettingsScreenState extends State<SettingsScreen> {
           Wrap(
             spacing: 8,
             runSpacing: 8,
-            children: FontSettingsProvider.availableFontWeights.map((FontWeight weight) {
+            children: FontSettingsProvider.availableFontWeights.map((
+              FontWeight weight,
+            ) {
               final isSelected = fontSettings.fontWeight == weight;
               return GestureDetector(
                 onTap: () => fontSettings.setFontWeight(weight),
                 child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 6,
+                  ),
                   decoration: BoxDecoration(
-                    color: isSelected ? primary : CupertinoColors.separator.withValues(alpha: 0.3),
+                    color: isSelected
+                        ? primary
+                        : CupertinoColors.separator.withValues(alpha: 0.3),
                     borderRadius: BorderRadius.circular(16),
                   ),
                   child: Text(
@@ -425,7 +508,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
     );
   }
 
-  Widget _buildBookmarkColorSelector(FontSettingsProvider fontSettings, bool isDark) {
+  Widget _buildBookmarkColorSelector(
+    FontSettingsProvider fontSettings,
+    bool isDark,
+  ) {
     final surface = isDark ? kDarkSurface : kLightSurface;
     final onSurface = isDark ? kDarkOnSurface : kLightOnSurface;
     final primary = isDark ? kDarkPrimary : kLightPrimary;
@@ -436,7 +522,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
       decoration: BoxDecoration(
         color: surface,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: CupertinoColors.separator.withValues(alpha: 0.5)),
+        border: Border.all(
+          color: CupertinoColors.separator.withValues(alpha: 0.5),
+        ),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -460,7 +548,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
           Wrap(
             spacing: 8,
             runSpacing: 8,
-            children: FontSettingsProvider.availableBookmarkColors.map((Color color) {
+            children: FontSettingsProvider.availableBookmarkColors.map((
+              Color color,
+            ) {
               final isSelected = fontSettings.bookmarkColor == color;
               return GestureDetector(
                 onTap: () => fontSettings.setBookmarkColor(color),
@@ -474,11 +564,21 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         ? Border.all(color: CupertinoColors.white, width: 3)
                         : null,
                     boxShadow: isSelected
-                        ? [BoxShadow(color: color.withValues(alpha: 0.5), blurRadius: 6, spreadRadius: 1)]
+                        ? [
+                            BoxShadow(
+                              color: color.withValues(alpha: 0.5),
+                              blurRadius: 6,
+                              spreadRadius: 1,
+                            ),
+                          ]
                         : null,
                   ),
                   child: isSelected
-                      ? const Icon(CupertinoIcons.checkmark, color: CupertinoColors.white, size: 18)
+                      ? const Icon(
+                          CupertinoIcons.checkmark,
+                          color: CupertinoColors.white,
+                          size: 18,
+                        )
                       : null,
                 ),
               );
@@ -495,8 +595,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
     final fontSettings = Provider.of<FontSettingsProvider>(context);
     final isDark = themeProvider.isDarkMode;
     final primary = isDark ? kDarkPrimary : kLightPrimary;
-    final onSurface = isDark ? kDarkOnSurface : kLightOnSurface;
-    final onSurfaceVariant = isDark ? kDarkOnSurfaceVariant : kLightOnSurfaceVariant;
 
     final content = [
       _buildFontPreview(fontSettings, isDark),
@@ -585,10 +683,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     ];
 
     return CupertinoPageScaffold(
-      navigationBar: CupertinoNavigationBar(
-        middle: const Text("Settings"),
-        
-      ),
+      navigationBar: CupertinoNavigationBar(middle: const Text("Settings")),
       child: SafeArea(
         child: LayoutBuilder(
           builder: (_, constraints) {
@@ -605,9 +700,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 ],
               );
             }
-            return SingleChildScrollView(
-              child: Column(children: content),
-            );
+            return SingleChildScrollView(child: Column(children: content));
           },
         ),
       ),
