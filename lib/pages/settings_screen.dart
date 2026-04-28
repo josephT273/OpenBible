@@ -587,11 +587,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     return CupertinoPageScaffold(
       navigationBar: CupertinoNavigationBar(
         middle: const Text("Settings"),
-        trailing: CupertinoButton(
-          padding: EdgeInsets.zero,
-          onPressed: _loadPackageInfo,
-          child: Icon(CupertinoIcons.refresh, color: primary, size: 22),
-        ),
+        
       ),
       child: SafeArea(
         child: LayoutBuilder(
