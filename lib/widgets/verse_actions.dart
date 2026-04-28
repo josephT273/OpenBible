@@ -1,10 +1,12 @@
 import 'dart:io';
 
-import 'package:flutter/material.dart';
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/services.dart';
 import 'package:fluttertoast/fluttertoast.dart';
 import 'package:openbible/models/verse_bookmark.dart';
 import 'package:openbible/providers/verse_bookmark_provider.dart';
+import 'package:openbible/theme/colors.dart';
+import 'package:openbible/theme/open_bible_theme.dart';
 import 'package:provider/provider.dart';
 import 'package:share_plus/share_plus.dart';
 
@@ -28,109 +30,50 @@ class VerseActions extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final themeProvider = Provider.of<ThemeProvider>(context);
+    final isDark = themeProvider.isDarkMode;
+    final primary = isDark ? kDarkPrimary : kLightPrimary;
+    final onSurfaceVariant = isDark ? kDarkOnSurfaceVariant : kLightOnSurfaceVariant;
+
     return Consumer<VerseBookmarkProvider>(
       builder: (context, bookmarkProvider, child) {
         final isBookmarked = bookmarkProvider.isBookmarked(verseReference);
-        final bookmark = bookmarkProvider.getBookmarkByReference(
-          verseReference,
-        );
+        final bookmark = bookmarkProvider.getBookmarkByReference(verseReference);
 
         return Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            // Copy button
-            IconButton(
+            CupertinoButton(
+              padding: EdgeInsets.zero,
+              minSize: 0,
               onPressed: () => _copyVerse(context),
-              icon: const Icon(Icons.copy),
-              tooltip: 'Copy verse',
-              style: IconButton.styleFrom(
-                foregroundColor: Theme.of(context).colorScheme.primary,
-              ),
+              child: Icon(CupertinoIcons.doc_on_doc, color: primary, size: 22),
             ),
-
-            // Share button
-            IconButton(
+            CupertinoButton(
+              padding: EdgeInsets.zero,
+              minSize: 0,
               onPressed: () => _shareVerse(context),
-              icon: const Icon(Icons.share),
-              tooltip: 'Share verse',
-              style: IconButton.styleFrom(
-                foregroundColor: Theme.of(context).colorScheme.primary,
-              ),
+              child: Icon(CupertinoIcons.share, color: primary, size: 22),
             ),
-
-            // Bookmark button
-            IconButton(
-              onPressed: () =>
-                  _toggleBookmark(context, bookmarkProvider, bookmark),
-              icon: Icon(
+            CupertinoButton(
+              padding: EdgeInsets.zero,
+              minSize: 0,
+              onPressed: () => _toggleBookmark(context, bookmarkProvider, bookmark),
+              child: Icon(
                 isBookmarked
                     ? (bookmark?.isFavorite == true
-                          ? Icons.bookmark
-                          : Icons.bookmark_border)
-                    : Icons.bookmark_add_outlined,
-              ),
-              tooltip: isBookmarked ? 'Remove bookmark' : 'Bookmark verse',
-              style: IconButton.styleFrom(
-                foregroundColor: isBookmarked
-                    ? Theme.of(context).colorScheme.primary
-                    : Theme.of(context).colorScheme.onSurfaceVariant,
+                          ? CupertinoIcons.bookmark_fill
+                          : CupertinoIcons.bookmark)
+                    : CupertinoIcons.bookmark,
+                color: isBookmarked ? primary : onSurfaceVariant,
+                size: 22,
               ),
             ),
-
-            // More options button
-            PopupMenuButton<String>(
-              onSelected: (value) =>
-                  _handleMenuAction(context, value, bookmarkProvider, bookmark),
-              itemBuilder: (context) => [
-                PopupMenuItem(
-                  value: 'add_note',
-                  enabled: isBookmarked,
-                  child: Row(
-                    children: [
-                      const Icon(Icons.note_add),
-                      const SizedBox(width: 8),
-                      Text(bookmark?.note != null ? 'Edit Note' : 'Add Note'),
-                    ],
-                  ),
-                ),
-                PopupMenuItem(
-                  value: 'toggle_favorite',
-                  enabled: isBookmarked,
-                  child: Row(
-                    children: [
-                      Icon(
-                        bookmark?.isFavorite == true
-                            ? Icons.favorite
-                            : Icons.favorite_border,
-                      ),
-                      const SizedBox(width: 8),
-                      Text(
-                        bookmark?.isFavorite == true
-                            ? 'Remove from Favorites'
-                            : 'Add to Favorites',
-                      ),
-                    ],
-                  ),
-                ),
-                if (isBookmarked)
-                  const PopupMenuItem(
-                    value: 'remove_bookmark',
-                    child: Row(
-                      children: [
-                        Icon(Icons.delete, color: Colors.red),
-                        SizedBox(width: 8),
-                        Text(
-                          'Remove Bookmark',
-                          style: TextStyle(color: Colors.red),
-                        ),
-                      ],
-                    ),
-                  ),
-              ],
-              child: Icon(
-                Icons.more_vert,
-                color: Theme.of(context).colorScheme.onSurfaceVariant,
-              ),
+            CupertinoButton(
+              padding: EdgeInsets.zero,
+              minSize: 0,
+              onPressed: () => _showMoreOptions(context, bookmarkProvider, bookmark, isBookmarked, isDark),
+              child: Icon(CupertinoIcons.ellipsis_vertical, color: onSurfaceVariant, size: 22),
             ),
           ],
         );
@@ -141,10 +84,9 @@ class VerseActions extends StatelessWidget {
   void _copyVerse(BuildContext context) {
     final text = '$verseText\n\n$verseReference';
     Clipboard.setData(ClipboardData(text: text));
-
-    Platform.isAndroid && Platform.isIOS
-        ? Fluttertoast.showToast(msg: 'Verse copied to clipboard')
-        : null;
+    if (Platform.isAndroid || Platform.isIOS) {
+      Fluttertoast.showToast(msg: 'Verse copied to clipboard');
+    }
   }
 
   void _shareVerse(BuildContext context) {
@@ -159,10 +101,8 @@ class VerseActions extends StatelessWidget {
   ) async {
     if (existingBookmark != null) {
       await bookmarkProvider.removeBookmark(existingBookmark);
-      if (context.mounted) {
-        Platform.isAndroid && Platform.isIOS
-            ? Fluttertoast.showToast(msg: 'Bookmark removed')
-            : null;
+      if (context.mounted && (Platform.isAndroid || Platform.isIOS)) {
+        Fluttertoast.showToast(msg: 'Bookmark removed');
       }
     } else {
       final newBookmark = VerseBookmark(
@@ -173,57 +113,72 @@ class VerseActions extends StatelessWidget {
         verse: verse,
         dateAdded: DateTime.now(),
       );
-
       await bookmarkProvider.addBookmark(newBookmark);
-      if (context.mounted) {
-        Platform.isAndroid && Platform.isIOS
-            ? Fluttertoast.showToast(msg: 'Verse bookmarked')
-            : null;
+      if (context.mounted && (Platform.isAndroid || Platform.isIOS)) {
+        Fluttertoast.showToast(msg: 'Verse bookmarked');
       }
     }
-
     onBookmarkChanged?.call();
   }
 
-  Future<void> _handleMenuAction(
+  void _showMoreOptions(
     BuildContext context,
-    String action,
     VerseBookmarkProvider bookmarkProvider,
     VerseBookmark? bookmark,
-  ) async {
-    switch (action) {
-      case 'add_note':
-        if (bookmark != null) {
-          _showNoteDialog(context, bookmarkProvider, bookmark);
-        }
-        break;
-      case 'toggle_favorite':
-        if (bookmark != null) {
-          await bookmarkProvider.toggleFavorite(bookmark);
-          if (context.mounted) {
-            Platform.isAndroid && Platform.isIOS
-                ? Fluttertoast.showToast(
-                    msg: bookmark.isFavorite
-                        ? 'Removed from favorites'
-                        : 'Added to favorites',
-                  )
-                : null;
-          }
-        }
-        break;
-      case 'remove_bookmark':
-        if (bookmark != null) {
-          await bookmarkProvider.removeBookmark(bookmark);
-          if (context.mounted) {
-            Platform.isAndroid && Platform.isIOS
-                ? Fluttertoast.showToast(msg: 'Bookmark removed')
-                : null;
-          }
-        }
-        break;
-    }
-
-    onBookmarkChanged?.call();
+    bool isBookmarked,
+    bool isDark,
+  ) {
+    showCupertinoModalPopup(
+      context: context,
+      builder: (ctx) => CupertinoActionSheet(
+        actions: [
+          CupertinoActionSheetAction(
+            onPressed: isBookmarked && bookmark != null
+                ? () {
+                    Navigator.pop(ctx);
+                    _showNoteDialog(context, bookmarkProvider, bookmark);
+                  }
+                : () => Navigator.pop(ctx),
+            isDefaultAction: false,
+            child: Text(bookmark?.note != null ? 'Edit Note' : 'Add Note'),
+          ),
+          CupertinoActionSheetAction(
+            onPressed: isBookmarked && bookmark != null
+                ? () async {
+                    Navigator.pop(ctx);
+                    await bookmarkProvider.toggleFavorite(bookmark);
+                    if (context.mounted && (Platform.isAndroid || Platform.isIOS)) {
+                      Fluttertoast.showToast(
+                        msg: bookmark.isFavorite ? 'Removed from favorites' : 'Added to favorites',
+                      );
+                    }
+                    onBookmarkChanged?.call();
+                  }
+                : () => Navigator.pop(ctx),
+            child: Text(
+              bookmark?.isFavorite == true ? 'Remove from Favorites' : 'Add to Favorites',
+            ),
+          ),
+          if (isBookmarked && bookmark != null)
+            CupertinoActionSheetAction(
+              isDestructiveAction: true,
+              onPressed: () async {
+                Navigator.pop(ctx);
+                await bookmarkProvider.removeBookmark(bookmark);
+                if (context.mounted && (Platform.isAndroid || Platform.isIOS)) {
+                  Fluttertoast.showToast(msg: 'Bookmark removed');
+                }
+                onBookmarkChanged?.call();
+              },
+              child: const Text('Remove Bookmark'),
+            ),
+        ],
+        cancelButton: CupertinoActionSheetAction(
+          onPressed: () => Navigator.pop(ctx),
+          child: const Text('Cancel'),
+        ),
+      ),
+    );
   }
 
   void _showNoteDialog(
@@ -232,35 +187,46 @@ class VerseActions extends StatelessWidget {
     VerseBookmark bookmark,
   ) {
     final controller = TextEditingController(text: bookmark.note ?? '');
+    final themeProvider = Provider.of<ThemeProvider>(context, listen: false);
+    final isDark = themeProvider.isDarkMode;
+    final onSurface = isDark ? kDarkOnSurface : kLightOnSurface;
+    final onSurfaceVariant = isDark ? kDarkOnSurfaceVariant : kLightOnSurfaceVariant;
 
-    showDialog(
+    showCupertinoDialog(
       context: context,
-      builder: (context) => AlertDialog(
+      builder: (ctx) => CupertinoAlertDialog(
         title: Text('Note for ${bookmark.verseReference}'),
-        content: TextField(
-          controller: controller,
-          maxLines: 3,
-          decoration: const InputDecoration(
-            hintText: 'Add a personal note...',
-            border: OutlineInputBorder(),
+        content: Padding(
+          padding: const EdgeInsets.only(top: 8),
+          child: CupertinoTextField(
+            controller: controller,
+            maxLines: 3,
+            placeholder: 'Add a personal note...',
+            style: TextStyle(
+              color: onSurface,
+              decoration: TextDecoration.none,
+            ),
+            placeholderStyle: TextStyle(
+              color: onSurfaceVariant,
+              decoration: TextDecoration.none,
+            ),
           ),
         ),
         actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
+          CupertinoDialogAction(
+            onPressed: () => Navigator.pop(ctx),
             child: const Text('Cancel'),
           ),
-          FilledButton(
+          CupertinoDialogAction(
+            isDefaultAction: true,
             onPressed: () async {
-              final updatedBookmark = bookmark.copyWith(
-                note: controller.text.trim(),
-              );
+              final updatedBookmark = bookmark.copyWith(note: controller.text.trim());
               await bookmarkProvider.updateBookmark(updatedBookmark);
-              if (context.mounted) {
-                Navigator.pop(context);
-                Platform.isAndroid && Platform.isIOS
-                    ? Fluttertoast.showToast(msg: 'Note saved')
-                    : null;
+              if (ctx.mounted) {
+                Navigator.pop(ctx);
+                if (Platform.isAndroid || Platform.isIOS) {
+                  Fluttertoast.showToast(msg: 'Note saved');
+                }
               }
             },
             child: const Text('Save'),

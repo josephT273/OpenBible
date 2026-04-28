@@ -1,7 +1,9 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/cupertino.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 import 'package:openbible/home_page.dart';
 import 'package:openbible/providers/bible_provider.dart';
+import 'package:openbible/theme/colors.dart';
+import 'package:openbible/theme/open_bible_theme.dart';
 import 'package:openbible/utils/bible_helper.dart';
 import 'package:provider/provider.dart';
 
@@ -34,45 +36,62 @@ class _SearchScreenState extends State<SearchScreen> {
     }
   }
 
-  Widget _highlightText(String text, String query, BuildContext context) {
-    if (query.isEmpty) return Text(text);
+  Widget _highlightText(String text, String query, bool isDark) {
+    if (query.isEmpty) {
+      return Text(
+        text,
+        style: TextStyle(
+          color: isDark ? kDarkOnSurface : kLightOnSurface,
+          fontSize: 16,
+          decoration: TextDecoration.none,
+        ),
+      );
+    }
 
-    final matches = RegExp(
-      RegExp.escape(query),
-      caseSensitive: false,
-    ).allMatches(text);
-
-    if (matches.isEmpty) return Text(text);
+    final matches = RegExp(RegExp.escape(query), caseSensitive: false).allMatches(text);
+    if (matches.isEmpty) {
+      return Text(
+        text,
+        style: TextStyle(
+          color: isDark ? kDarkOnSurface : kLightOnSurface,
+          fontSize: 16,
+          decoration: TextDecoration.none,
+        ),
+      );
+    }
 
     List<TextSpan> spans = [];
     int lastMatchEnd = 0;
+    final baseColor = isDark ? kDarkOnSurface : kLightOnSurface;
 
     for (final match in matches) {
       if (match.start > lastMatchEnd) {
-        spans.add(TextSpan(text: text.substring(lastMatchEnd, match.start)));
+        spans.add(TextSpan(
+          text: text.substring(lastMatchEnd, match.start),
+          style: TextStyle(color: baseColor, decoration: TextDecoration.none),
+        ));
       }
-      spans.add(
-        TextSpan(
-          text: text.substring(match.start, match.end),
-          style: const TextStyle(
-            backgroundColor: Colors.yellow,
-            fontWeight: FontWeight.bold,
-          ),
+      spans.add(TextSpan(
+        text: text.substring(match.start, match.end),
+        style: const TextStyle(
+          backgroundColor: CupertinoColors.systemYellow,
+          fontWeight: FontWeight.bold,
+          decoration: TextDecoration.none,
         ),
-      );
+      ));
       lastMatchEnd = match.end;
     }
 
     if (lastMatchEnd < text.length) {
-      spans.add(TextSpan(text: text.substring(lastMatchEnd)));
+      spans.add(TextSpan(
+        text: text.substring(lastMatchEnd),
+        style: TextStyle(color: baseColor, decoration: TextDecoration.none),
+      ));
     }
 
     return RichText(
       text: TextSpan(
-        style: TextStyle(
-          fontSize: 16,
-          color: Theme.of(context).textTheme.bodyMedium?.color,
-        ),
+        style: TextStyle(fontSize: 16, color: baseColor, decoration: TextDecoration.none),
         children: spans,
       ),
     );
@@ -126,82 +145,141 @@ class _SearchScreenState extends State<SearchScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        leading: const Icon(Icons.search),
-        title: TextField(
+    final themeProvider = Provider.of<ThemeProvider>(context);
+    final isDark = themeProvider.isDarkMode;
+    final primary = isDark ? kDarkPrimary : kLightPrimary;
+    final surface = isDark ? kDarkSurface : kLightSurface;
+    final surfaceVariant = isDark ? kDarkSurfaceVariant : kLightSurfaceVariant;
+    final onSurface = isDark ? kDarkOnSurface : kLightOnSurface;
+    final onSurfaceVariant = isDark ? kDarkOnSurfaceVariant : kLightOnSurfaceVariant;
+
+    return CupertinoPageScaffold(
+      navigationBar: CupertinoNavigationBar(
+        leading: const Icon(CupertinoIcons.search),
+        middle: CupertinoTextField(
           controller: _controller,
-          decoration: const InputDecoration(
-            hintText: "Search...",
-            border: InputBorder.none,
-          ),
+          placeholder: "Search...",
+          decoration: null,
           onChanged: _search,
+          style: TextStyle(
+            color: onSurface,
+            decoration: TextDecoration.none,
+          ),
         ),
-        actions: [
-          if (_currentBook != null)
-            FilterChip(
-              label: Text(_searchCurrentBookOnly ? _currentBook! : "All Books"),
-              selected: _searchCurrentBookOnly,
-              onSelected: (selected) {
-                setState(() {
-                  _searchCurrentBookOnly = selected;
-                });
-                if (_controller.text.isNotEmpty) {
-                  _search(_controller.text);
-                }
-              },
-            ),
-          const SizedBox(width: 8),
-        ],
+        trailing: _currentBook != null
+            ? GestureDetector(
+                onTap: () {
+                  setState(() {
+                    _searchCurrentBookOnly = !_searchCurrentBookOnly;
+                  });
+                  if (_controller.text.isNotEmpty) {
+                    _search(_controller.text);
+                  }
+                },
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                  decoration: BoxDecoration(
+                    color: _searchCurrentBookOnly ? primary : surfaceVariant,
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Text(
+                    _searchCurrentBookOnly ? _currentBook! : "All Books",
+                    style: TextStyle(
+                      fontSize: 12,
+                      color: _searchCurrentBookOnly ? (isDark ? kDarkOnPrimary : kLightOnPrimary) : onSurfaceVariant,
+                      decoration: TextDecoration.none,
+                    ),
+                  ),
+                ),
+              )
+            : null,
       ),
-      body: _loading
-          ? const Center(child: CircularProgressIndicator())
-          : _filtered.isEmpty
-          ? Center(
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  const Icon(Icons.search, size: 64, color: Colors.grey),
-                  const SizedBox(height: 16),
-                  Text(
-                    _controller.text.isEmpty
-                        ? "Type to search verses..."
-                        : "No verses found",
-                    style: Theme.of(context).textTheme.titleMedium,
-                  ),
-                  if (_searchCurrentBookOnly && _currentBook != null) ...[
-                    const SizedBox(height: 8),
+      child: SafeArea(
+        child: _loading
+            ? const Center(child: CupertinoActivityIndicator())
+            : _filtered.isEmpty
+            ? Center(
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Icon(CupertinoIcons.search, size: 64, color: onSurfaceVariant),
+                    const SizedBox(height: 16),
                     Text(
-                      "Searching in: $_currentBook",
-                      style: Theme.of(context).textTheme.bodySmall,
+                      _controller.text.isEmpty
+                          ? "Type to search verses..."
+                          : "No verses found",
+                      style: TextStyle(
+                        fontSize: 17,
+                        fontWeight: FontWeight.w500,
+                        color: onSurface,
+                        decoration: TextDecoration.none,
+                      ),
                     ),
+                    if (_searchCurrentBookOnly && _currentBook != null) ...[
+                      const SizedBox(height: 8),
+                      Text(
+                        "Searching in: $_currentBook",
+                        style: TextStyle(
+                          fontSize: 14,
+                          color: onSurfaceVariant,
+                          decoration: TextDecoration.none,
+                        ),
+                      ),
+                    ],
                   ],
-                ],
-              ),
-            )
-          : ListView.builder(
-              itemCount: _filtered.length,
-              itemBuilder: (context, index) {
-                final verse = _filtered[index];
-                return Card(
-                  elevation: 0,
-                  margin: const EdgeInsets.symmetric(
-                    horizontal: 8,
-                    vertical: 4,
-                  ),
-                  child: ListTile(
-                    title: _highlightText(
-                      verse["text"]?.toString() ?? "",
-                      _controller.text,
-                      context,
-                    ),
-                    subtitle: Text(verse["reference"]?.toString() ?? ""),
-                    trailing: const Icon(Icons.arrow_forward_ios, size: 16),
+                ),
+              )
+            : ListView.builder(
+                itemCount: _filtered.length,
+                itemBuilder: (context, index) {
+                  final verse = _filtered[index];
+                  return GestureDetector(
                     onTap: () => _navigateToVerse(verse),
-                  ),
-                );
-              },
-            ),
+                    child: Container(
+                      margin: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                      padding: const EdgeInsets.all(12),
+                      decoration: BoxDecoration(
+                        color: surface,
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(
+                          color: CupertinoColors.separator.withValues(alpha: 0.5),
+                        ),
+                      ),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                _highlightText(
+                                  verse["text"]?.toString() ?? "",
+                                  _controller.text,
+                                  isDark,
+                                ),
+                                const SizedBox(height: 4),
+                                Text(
+                                  verse["reference"]?.toString() ?? "",
+                                  style: TextStyle(
+                                    fontSize: 13,
+                                    color: primary,
+                                    decoration: TextDecoration.none,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          Icon(
+                            CupertinoIcons.chevron_right,
+                            size: 16,
+                            color: onSurfaceVariant,
+                          ),
+                        ],
+                      ),
+                    ),
+                  );
+                },
+              ),
+      ),
     );
   }
 }

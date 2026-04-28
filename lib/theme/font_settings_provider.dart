@@ -1,5 +1,6 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/cupertino.dart';
 import 'package:hive_flutter/hive_flutter.dart';
+import 'package:openbible/theme/colors.dart';
 
 class FontSettingsProvider extends ChangeNotifier {
   late Box settings;
@@ -7,7 +8,7 @@ class FontSettingsProvider extends ChangeNotifier {
   String _fontFamily = 'Batangas';
   double _fontSize = 16.0;
   FontWeight _fontWeight = FontWeight.normal;
-  Color _bookmarkColor = Colors.blue;
+  Color _bookmarkColor = kBookmarkBlue;
 
   static const List<Map<String, String>> availableFonts = [
     {'name': 'Batangas', 'file': 'Batangas Bold 700.otf'},
@@ -19,14 +20,7 @@ class FontSettingsProvider extends ChangeNotifier {
     {'name': 'Times New Roman', 'file': ''},
   ];
 
-  static const List<Color> availableBookmarkColors = [
-    Colors.blue,
-    Colors.red,
-    Colors.green,
-    Colors.orange,
-    Colors.purple,
-    Colors.teal,
-  ];
+  static const List<Color> availableBookmarkColors = kAvailableBookmarkColors;
 
   static const List<FontWeight> availableFontWeights = [
     FontWeight.w100,
@@ -62,16 +56,14 @@ class FontSettingsProvider extends ChangeNotifier {
     );
     final colorValue = settings.get(
       'bookmarkColor',
-      defaultValue: Colors.blue.toARGB32(),
+      defaultValue: kBookmarkBlue.toARGB32(),
     );
     _bookmarkColor = Color(colorValue);
     notifyListeners();
   }
 
   String? getFontFamily() {
-    if (_fontFamily == 'System Default' || _fontFamily.isEmpty) {
-      return null;
-    }
+    if (_fontFamily == 'System Default' || _fontFamily.isEmpty) return null;
     return _fontFamily;
   }
 
@@ -141,6 +133,6 @@ class FontSettingsProvider extends ChangeNotifier {
     setFontFamily('Batangas');
     setFontSize(16.0);
     setFontWeight(FontWeight.normal);
-    setBookmarkColor(Colors.blue);
+    setBookmarkColor(kBookmarkBlue);
   }
 }
