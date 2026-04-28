@@ -157,14 +157,15 @@ class HomePageState extends State<HomePage> {
 
         return Stack(
           children: [
-            // Page gets extra bottom padding so content isn't hidden behind the bar
-            MediaQuery(
-              data: MediaQuery.of(context).copyWith(
-                padding: MediaQuery.of(context).padding.copyWith(
-                  bottom: bottomBarHeight,
+            SizedBox.expand(
+              child: MediaQuery(
+                data: MediaQuery.of(context).copyWith(
+                  padding: MediaQuery.of(context).padding.copyWith(
+                    bottom: bottomBarHeight,
+                  ),
                 ),
+                child: _buildPage(),
               ),
-              child: _buildPage(),
             ),
             // Bottom bar pinned to the bottom
             Positioned(
