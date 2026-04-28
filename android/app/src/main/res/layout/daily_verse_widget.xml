@@ -3,10 +3,11 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:orientation="vertical"
-    android:padding="16dp"
+    android:padding="18dp"
     android:background="@drawable/widget_background"
     android:clickable="true">
 
+    <!-- Header row: icon + title + clock -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
@@ -14,56 +15,73 @@
         android:gravity="center_vertical">
 
         <ImageView
-            android:layout_width="24dp"
-            android:layout_height="24dp"
+            android:layout_width="18dp"
+            android:layout_height="18dp"
             android:src="@drawable/ic_book"
-            android:layout_marginEnd="8dp" />
+            android:layout_marginEnd="6dp" />
 
         <TextView
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
             android:text="Daily Verse"
-            android:textSize="16sp"
+            android:textSize="13sp"
             android:textStyle="bold"
-            android:textColor="@color/primary_color" />
+            android:letterSpacing="0.05"
+            android:textColor="#D4AF37" />
 
         <TextClock
             android:id="@+id/widget_time"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:background="@drawable/time_background"
-            android:padding="10dp"
-            android:textColor="@color/primary_color"
-            android:textSize="12sp"
-            android:format12Hour="HH:mm:ss"
-            android:format24Hour="HH:mm:ss" />
+            android:paddingStart="8dp"
+            android:paddingEnd="8dp"
+            android:paddingTop="4dp"
+            android:paddingBottom="4dp"
+            android:textColor="#AABFD8"
+            android:textSize="11sp"
+            android:format12Hour="hh:mm a"
+            android:format24Hour="HH:mm" />
 
     </LinearLayout>
 
+    <!-- Divider -->
+    <View
+        android:layout_width="match_parent"
+        android:layout_height="1dp"
+        android:layout_marginTop="10dp"
+        android:layout_marginBottom="10dp"
+        android:background="#26FFFFFF" />
+
+    <!-- Verse text -->
     <TextView
         android:id="@+id/widget_verse_text"
         android:layout_width="match_parent"
         android:layout_height="0dp"
         android:layout_weight="1"
-        android:text="For God so loved the world..."
+        android:text="For God so loved the world that he gave his one and only Son..."
         android:textSize="14sp"
-        android:textColor="@color/text_primary"
-        android:gravity="center"
-        android:layout_marginTop="8dp"
-        android:maxLines="3"
+        android:lineSpacingMultiplier="1.4"
+        android:textColor="#EDEDED"
+        android:gravity="start|top"
+        android:maxLines="4"
         android:ellipsize="end" />
 
+    <!-- Reference pill -->
     <TextView
         android:id="@+id/widget_verse_reference"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_gravity="end"
-        android:layout_marginTop="4dp"
-        android:padding="10sp"
+        android:layout_marginTop="10dp"
+        android:paddingStart="12dp"
+        android:paddingEnd="12dp"
+        android:paddingTop="5dp"
+        android:paddingBottom="5dp"
+        android:background="@drawable/verse_reference_background"
         android:text="John 3:16"
-        android:textColor="@color/primary_color"
-        android:textSize="20sp"
+        android:textColor="#D4AF37"
+        android:textSize="12sp"
         android:textStyle="italic" />
 
 </LinearLayout>
