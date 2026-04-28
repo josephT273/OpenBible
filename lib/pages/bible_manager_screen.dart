@@ -270,7 +270,7 @@ class _BibleManagerScreenState extends State<BibleManagerScreen> {
         _showToast('Error loading Bibles: $e', isError: true);
       }
     } finally {
-      setState(() => isLoadingManifest = false);
+      if (mounted) setState(() => isLoadingManifest = false);
     }
   }
 

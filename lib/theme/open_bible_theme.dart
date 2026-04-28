@@ -13,28 +13,33 @@ class OpenBibleTheme {
       textTheme: CupertinoTextThemeData(
         primaryColor: isDarkMode ? kDarkPrimary : kLightPrimary,
         textStyle: TextStyle(
+          inherit: false,
           color: isDarkMode ? kDarkOnSurface : kLightOnSurface,
           fontSize: 16,
           decoration: TextDecoration.none,
         ),
         navTitleTextStyle: TextStyle(
+          inherit: false,
           color: isDarkMode ? kDarkOnSurface : kLightOnSurface,
           fontSize: 18,
           fontWeight: FontWeight.w600,
           decoration: TextDecoration.none,
         ),
         navLargeTitleTextStyle: TextStyle(
+          inherit: false,
           color: isDarkMode ? kDarkOnSurface : kLightOnSurface,
           fontSize: 34,
           fontWeight: FontWeight.w700,
           decoration: TextDecoration.none,
         ),
         actionTextStyle: TextStyle(
+          inherit: false,
           color: isDarkMode ? kDarkPrimary : kLightPrimary,
           fontSize: 16,
           decoration: TextDecoration.none,
         ),
         tabLabelTextStyle: TextStyle(
+          inherit: false,
           color: isDarkMode ? kDarkOnSurfaceVariant : kLightOnSurfaceVariant,
           fontSize: 10,
           decoration: TextDecoration.none,
