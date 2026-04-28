@@ -2,6 +2,7 @@ import 'package:flutter/cupertino.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 import 'package:openbible/database/note_database.dart';
 import 'package:openbible/models/notes.dart';
+import 'package:openbible/pages/note_edit_screen.dart';
 import 'package:openbible/theme/colors.dart';
 import 'package:openbible/theme/open_bible_theme.dart';
 import 'package:openbible/widgets/daily_verse_widget.dart';
@@ -61,6 +62,21 @@ class _HomeScreenState extends State<HomeScreen> {
     }
   }
 
+  Future<void> _addNote(Map<String, dynamic> result) async {
+    final title = result["title"] as String? ?? "";
+    final content = result["content"] as String? ?? "";
+    if (title.isEmpty && content.isEmpty) return;
+    final note = Note(
+      title: title,
+      content: content,
+      date: DateTime.now(),
+      isBookmark: false,
+      isLocalOnly: true,
+    );
+    await NoteDatabase().addNote(note);
+    await _loadRecentNotes();
+  }
+
   Widget _buildRecentNotes(BuildContext context, bool isDark) {
     final surface = isDark ? kDarkSurface : kLightSurface;
     final surfaceVariant = isDark ? kDarkSurfaceVariant : kLightSurfaceVariant;
@@ -91,6 +107,21 @@ class _HomeScreenState extends State<HomeScreen> {
                   color: onSurface,
                   decoration: TextDecoration.none,
                 ),
+              ),
+              const Spacer(),
+              CupertinoButton(
+                padding: EdgeInsets.zero,
+                minSize: 0,
+                onPressed: () async {
+                  final result = await Navigator.push(
+                    context,
+                    CupertinoPageRoute(builder: (_) => const NoteEditScreen()),
+                  );
+                  if (result != null && result is Map<String, dynamic>) {
+                    await _addNote(result);
+                  }
+                },
+                child: Icon(CupertinoIcons.add_circled, color: primary, size: 24),
               ),
             ],
           ),
@@ -235,14 +266,6 @@ class _HomeScreenState extends State<HomeScreen> {
                 color: primary,
                 size: 22,
               ),
-            ),
-            CupertinoButton(
-              padding: EdgeInsets.zero,
-              onPressed: () {
-                _loadRecentNotes();
-                _loadReadingStats();
-              },
-              child: Icon(CupertinoIcons.refresh, color: primary, size: 22),
             ),
           ],
         ),

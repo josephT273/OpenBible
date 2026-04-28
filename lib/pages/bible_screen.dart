@@ -2,7 +2,6 @@ import 'package:flutter/cupertino.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:fluttertoast/fluttertoast.dart';
-import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 import 'package:openbible/database/app_database.dart';
 import 'package:openbible/models/verse_bookmark.dart';
@@ -351,7 +350,7 @@ class _BibleScreenState extends State<BibleScreen> with WidgetsBindingObserver {
                   saveBibleState(bookKey, chap, versionId);
                 }
               },
-              child: const FaIcon(FontAwesomeIcons.bookBible, size: 20),
+              child: const Icon(CupertinoIcons.book, size: 22),
             ),
             middle: Text("${book.title} - ${selectedChapter + 1}"),
             trailing: CupertinoButton(
@@ -362,7 +361,7 @@ class _BibleScreenState extends State<BibleScreen> with WidgetsBindingObserver {
                   CupertinoPageRoute(builder: (_) => BookmarksScreen()),
                 );
               },
-              child: const FaIcon(FontAwesomeIcons.bookmark, size: 20),
+              child: const Icon(CupertinoIcons.bookmark, size: 22),
             ),
           ),
           child: SafeArea(
