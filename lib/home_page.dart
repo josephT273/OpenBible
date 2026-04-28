@@ -72,122 +72,67 @@ class HomePageState extends State<HomePage> {
         final isWide = constraints.maxWidth >= 600;
 
         if (isWide) {
-          return CupertinoPageScaffold(
-            child: SafeArea(
-              child: Row(
-                children: [
-                  // Side rail
-                  Container(
-                    width: 200,
-                    color: surface,
-                    child: Column(
-                      children: [
-                        const SizedBox(height: 16),
-                        Consumer<BibleProvider>(
-                          builder: (_, provider, __) => Container(
-                            margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+          // Wide: side rail alongside the page (page handles its own scaffold)
+          return Row(
+            children: [
+              // Side rail
+              SafeArea(
+                right: false,
+                child: Container(
+                  width: 200,
+                  color: surface,
+                  child: Column(
+                    children: [
+                      const SizedBox(height: 16),
+                      Consumer<BibleProvider>(
+                        builder: (_, provider, __) => Container(
+                          margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                          decoration: BoxDecoration(
+                            color: isDark ? kDarkPrimaryContainer : kLightPrimaryContainer,
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(CupertinoIcons.book, size: 18, color: primary),
+                              const SizedBox(width: 8),
+                              Text(
+                                provider.currentVersion?.id ?? 'Version',
+                                style: TextStyle(
+                                  fontWeight: FontWeight.bold,
+                                  color: isDark ? kDarkOnPrimaryContainer : kLightOnPrimaryContainer,
+                                  decoration: TextDecoration.none,
+                                  fontSize: 14,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      ...List.generate(_labels.length, (i) {
+                        final isSelected = _currentIndex == i;
+                        return GestureDetector(
+                          onTap: () => setState(() => _currentIndex = i),
+                          child: Container(
+                            width: double.infinity,
+                            margin: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                             decoration: BoxDecoration(
-                              color: isDark ? kDarkPrimaryContainer : kLightPrimaryContainer,
+                              color: isSelected ? primary.withValues(alpha: 0.15) : null,
                               borderRadius: BorderRadius.circular(8),
                             ),
                             child: Row(
-                              mainAxisSize: MainAxisSize.min,
                               children: [
-                                Icon(CupertinoIcons.book, size: 18, color: primary),
-                                const SizedBox(width: 8),
-                                Text(
-                                  provider.currentVersion?.id ?? 'Version',
-                                  style: TextStyle(
-                                    fontWeight: FontWeight.bold,
-                                    color: isDark ? kDarkOnPrimaryContainer : kLightOnPrimaryContainer,
-                                    decoration: TextDecoration.none,
-                                    fontSize: 14,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ),
-                        const SizedBox(height: 8),
-                        ...List.generate(_labels.length, (i) {
-                          final isSelected = _currentIndex == i;
-                          return GestureDetector(
-                            onTap: () => setState(() => _currentIndex = i),
-                            child: Container(
-                              width: double.infinity,
-                              margin: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-                              decoration: BoxDecoration(
-                                color: isSelected ? primary.withValues(alpha: 0.15) : null,
-                                borderRadius: BorderRadius.circular(8),
-                              ),
-                              child: Row(
-                                children: [
-                                  Icon(_icons[i], size: 18, color: isSelected ? primary : onSurfaceVariant),
-                                  const SizedBox(width: 12),
-                                  Text(
-                                    _labels[i],
-                                    style: TextStyle(
-                                      color: isSelected ? primary : onSurfaceVariant,
-                                      fontWeight: isSelected ? FontWeight.w600 : FontWeight.normal,
-                                      fontSize: 15,
-                                      decoration: TextDecoration.none,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          );
-                        }),
-                      ],
-                    ),
-                  ),
-                  Container(width: 0.5, color: CupertinoColors.separator),
-                  Expanded(child: _buildPage()),
-                ],
-              ),
-            ),
-          );
-        }
-
-        // Narrow: plain scaffold + manual bottom bar (avoids CupertinoTabScaffold
-        // double-building tabs and triggering initState checks twice)
-        return CupertinoPageScaffold(
-          child: Column(
-            children: [
-              Expanded(child: _buildPage()),
-              Container(
-                color: surface,
-                child: SafeArea(
-                  top: false,
-                  child: Container(
-                    height: 50,
-                    decoration: BoxDecoration(
-                      border: Border(
-                        top: BorderSide(color: CupertinoColors.separator.withValues(alpha: 0.8), width: 0.5),
-                      ),
-                    ),
-                    child: Row(
-                      children: List.generate(_labels.length, (i) {
-                        final isSelected = _currentIndex == i;
-                        return Expanded(
-                          child: CupertinoButton(
-                            padding: EdgeInsets.zero,
-                            onPressed: () => setState(() => _currentIndex = i),
-                            child: Column(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              children: [
-                                Icon(
-                                  _icons[i],
-                                  size: 22,
-                                  color: isSelected ? primary : onSurfaceVariant,
-                                ),
+                                Icon(_icons[i], size: 18, color: isSelected ? primary : onSurfaceVariant),
+                                const SizedBox(width: 12),
                                 Text(
                                   _labels[i],
                                   style: TextStyle(
-                                    fontSize: 10,
                                     color: isSelected ? primary : onSurfaceVariant,
+                                    fontWeight: isSelected ? FontWeight.w600 : FontWeight.normal,
+                                    fontSize: 15,
                                     decoration: TextDecoration.none,
                                   ),
                                 ),
@@ -196,12 +141,77 @@ class HomePageState extends State<HomePage> {
                           ),
                         );
                       }),
-                    ),
+                    ],
                   ),
                 ),
               ),
+              Container(width: 0.5, color: CupertinoColors.separator),
+              Expanded(child: _buildPage()),
             ],
-          ),
+          );
+        }
+
+        // Narrow: page fills the screen, bottom bar floats at the bottom via
+        // MediaQuery padding so the page's own SafeArea still works correctly.
+        final bottomBarHeight = 50.0 + MediaQuery.of(context).padding.bottom;
+
+        return Stack(
+          children: [
+            // Page gets extra bottom padding so content isn't hidden behind the bar
+            MediaQuery(
+              data: MediaQuery.of(context).copyWith(
+                padding: MediaQuery.of(context).padding.copyWith(
+                  bottom: bottomBarHeight,
+                ),
+              ),
+              child: _buildPage(),
+            ),
+            // Bottom bar pinned to the bottom
+            Positioned(
+              left: 0,
+              right: 0,
+              bottom: 0,
+              child: Container(
+                color: surface,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Container(height: 0.5, color: CupertinoColors.separator.withValues(alpha: 0.8)),
+                    SizedBox(
+                      height: 50,
+                      child: Row(
+                        children: List.generate(_labels.length, (i) {
+                          final isSelected = _currentIndex == i;
+                          return Expanded(
+                            child: CupertinoButton(
+                              padding: EdgeInsets.zero,
+                              onPressed: () => setState(() => _currentIndex = i),
+                              child: Column(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  Icon(_icons[i], size: 22,
+                                      color: isSelected ? primary : onSurfaceVariant),
+                                  Text(
+                                    _labels[i],
+                                    style: TextStyle(
+                                      fontSize: 10,
+                                      color: isSelected ? primary : onSurfaceVariant,
+                                      decoration: TextDecoration.none,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          );
+                        }),
+                      ),
+                    ),
+                    SizedBox(height: MediaQuery.of(context).padding.bottom),
+                  ],
+                ),
+              ),
+            ),
+          ],
         );
       },
     );
