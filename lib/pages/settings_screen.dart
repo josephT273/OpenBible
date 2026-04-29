@@ -494,84 +494,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
     );
   }
 
-  Widget _buildBookmarkColorSelector(FontSettingsProvider fontSettings) {
-    final surface = CupertinoTheme.of(context).scaffoldBackgroundColor;
-    final label = CupertinoColors.label.resolveFrom(context);
-    final primary = CupertinoTheme.of(context).primaryColor;
-
-    return Container(
-      margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: surface,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(
-          color: CupertinoColors.separator.withValues(alpha: 0.5),
-        ),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Icon(CupertinoIcons.paintbrush, color: primary),
-              const SizedBox(width: 8),
-              Text(
-                'Bookmark Color',
-                style: TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.w600,
-                  color: label,
-                  decoration: TextDecoration.none,
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 16),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: FontSettingsProvider.availableBookmarkColors.map((
-              Color color,
-            ) {
-              final isSelected = fontSettings.bookmarkColor == color;
-              return GestureDetector(
-                onTap: () => fontSettings.setBookmarkColor(color),
-                child: Container(
-                  width: 40,
-                  height: 40,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: color,
-                    border: isSelected
-                        ? Border.all(color: CupertinoColors.white, width: 3)
-                        : null,
-                    boxShadow: isSelected
-                        ? [
-                            BoxShadow(
-                              color: color.withValues(alpha: 0.5),
-                              blurRadius: 6,
-                              spreadRadius: 1,
-                            ),
-                          ]
-                        : null,
-                  ),
-                  child: isSelected
-                      ? const Icon(
-                          CupertinoIcons.checkmark,
-                          color: CupertinoColors.white,
-                          size: 18,
-                        )
-                      : null,
-                ),
-              );
-            }).toList(),
-          ),
-        ],
-      ),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     final themeProvider = Provider.of<ThemeProvider>(context);
@@ -593,7 +515,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
       ),
       _buildFontSizeSlider(fontSettings),
       _buildFontWeightSelector(fontSettings),
-      _buildBookmarkColorSelector(fontSettings),
       // Appearance
       _buildSectionCard(
         children: [
