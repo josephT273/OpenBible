@@ -23,7 +23,7 @@ class NoteDatabase {
 
   Future<void> _loadDeletedIds() async {
     final stored = await _db.getDeletedNotes();
-    deletedNoteIds = stored.map((row) => row.noteId).toList();
+    deletedNoteIds = stored.map((row) => row.noteId).whereType<int>().toList();
   }
 
   Future<void> loadNotes() async {
