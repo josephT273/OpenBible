@@ -22,34 +22,36 @@ Future<List<BibleVersion>> loadBibleVersions() async {
       String language = '';
 
       sqlite3.Database? db;
-      bool isValidBible = true;
       try {
         db = sqlite3.sqlite3.open(file.path);
-        final results = db.select('SELECT * FROM metadata LIMIT 1');
-        if (results.isNotEmpty) {
-          final row = results.first;
-          name = row['name']?.toString() ?? name;
-          id = row['shortname']?.toString() ?? id;
-          description = row['description']?.toString() ?? '';
-          language = row['lang']?.toString() ?? '';
+        try {
+          final results = db.select('SELECT * FROM metadata LIMIT 1');
+          if (results.isNotEmpty) {
+            final row = results.first;
+            name = row['name']?.toString() ?? name;
+            id = row['shortname']?.toString() ?? id;
+            description = row['description']?.toString() ?? '';
+            language = row['lang']?.toString() ?? '';
+          }
+        } catch (_) {
+          // No metadata table — still a valid Bible, use filename as id/name
         }
       } catch (e) {
-        print('Error reading metadata from $fileName: $e');
-        isValidBible = false;
+        print('Error opening $fileName: $e');
+        db?.dispose();
+        continue;
       } finally {
         db?.dispose();
       }
 
-      if (isValidBible) {
-        versions.add(BibleVersion(
-          id: id,
-          name: name,
-          description: description,
-          language: language,
-          file: fileName,
-          coverImage: '',
-        ));
-      }
+      versions.add(BibleVersion(
+        id: id,
+        name: name,
+        description: description,
+        language: language,
+        file: fileName,
+        coverImage: '',
+      ));
     }
   }
 

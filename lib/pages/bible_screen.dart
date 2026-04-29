@@ -1,7 +1,6 @@
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
-import 'package:fluttertoast/fluttertoast.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 import 'package:openbible/database/app_database.dart';
 import 'package:openbible/models/verse_bookmark.dart';
@@ -305,7 +304,9 @@ class _BibleScreenState extends State<BibleScreen> with WidgetsBindingObserver {
 
         final chapter = book.chapters[selectedChapter];
         return CupertinoPageScaffold(
-          backgroundColor: CupertinoColors.systemGroupedBackground.resolveFrom(context),
+          backgroundColor: CupertinoColors.systemGroupedBackground.resolveFrom(
+            context,
+          ),
           navigationBar: CupertinoNavigationBar(
             leading: CupertinoButton(
               padding: EdgeInsets.zero,
@@ -378,12 +379,11 @@ class _BibleScreenState extends State<BibleScreen> with WidgetsBindingObserver {
                           decoration: BoxDecoration(
                             border: Border(
                               left: isBookmarked
-                                  ? BorderSide(color: fontSettings.bookmarkColor, width: 4)
+                                  ? BorderSide(
+                                      color: fontSettings.bookmarkColor,
+                                      width: 4,
+                                    )
                                   : BorderSide.none,
-                              bottom: BorderSide(
-                                color: CupertinoColors.separator.withValues(alpha: 0.4),
-                                width: 0.5,
-                              ),
                             ),
                           ),
                           padding: const EdgeInsets.symmetric(
@@ -554,9 +554,7 @@ class _BibleScreenState extends State<BibleScreen> with WidgetsBindingObserver {
                           ClipboardData(text: '$verseText\n\n$verseReference'),
                         );
                         Navigator.pop(ctx);
-                        Fluttertoast.showToast(
-                          msg: 'Verse copied to clipboard',
-                        );
+                        _showToast('Verse copied to clipboard');
                       },
                       child: Row(
                         mainAxisAlignment: MainAxisAlignment.center,
