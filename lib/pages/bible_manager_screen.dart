@@ -284,7 +284,10 @@ class _BibleManagerScreenState extends State<BibleManagerScreen> {
       }
     } catch (e) {
       if (mounted) {
-        _showToast('Error loading Bibles: $e', isError: true);
+        _showToast(
+          'Error loading Bibles: Check your internet connection',
+          isError: true,
+        );
       }
     } finally {
       if (mounted) setState(() => isLoadingManifest = false);
