@@ -618,138 +618,131 @@ class _BibleScreenState extends State<BibleScreen> with WidgetsBindingObserver {
     int chapter,
     String verse,
   ) {
-    final isBookmarked = _bookmarks.any(
-      (b) => b.verseReference == verseReference,
-    );
+    final isBookmarked = _bookmarks.any((b) => b.verseReference == verseReference);
+    final existingBookmark = _bookmarks.where((b) => b.verseReference == verseReference).firstOrNull;
     final primary = CupertinoTheme.of(context).primaryColor;
     final onPrimary = CupertinoTheme.of(context).primaryContrastingColor;
     final surface = CupertinoTheme.of(context).scaffoldBackgroundColor;
-    final fillColor = CupertinoColors.secondarySystemGroupedBackground
-        .resolveFrom(context);
+    final fillColor = CupertinoColors.secondarySystemGroupedBackground.resolveFrom(context);
     final label = CupertinoColors.label.resolveFrom(context);
+    final bookmarkColor = existingBookmark?.color != null
+        ? Color(existingBookmark!.color!)
+        : primary;
 
     showCupertinoModalPopup(
       context: context,
       builder: (ctx) => Container(
         color: surface,
-        padding: const EdgeInsets.all(16),
         child: SafeArea(
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
+              // Drag handle
+              Container(
+                margin: const EdgeInsets.only(top: 10, bottom: 6),
+                width: 36,
+                height: 4,
+                decoration: BoxDecoration(
+                  color: CupertinoColors.separator,
+                  borderRadius: BorderRadius.circular(2),
+                ),
+              ),
+              // Reference badge
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+                child: Row(
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                      decoration: BoxDecoration(
+                        color: primary.withValues(alpha: 0.12),
+                        borderRadius: BorderRadius.circular(20),
+                      ),
+                      child: Text(verseReference,
+                          style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: primary, decoration: TextDecoration.none)),
+                    ),
+                    if (isBookmarked) ...[
+                      const SizedBox(width: 8),
+                      Container(
+                        width: 10, height: 10,
+                        decoration: BoxDecoration(color: bookmarkColor, shape: BoxShape.circle),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+              // Verse text
               Container(
                 width: double.infinity,
-                padding: const EdgeInsets.all(16),
+                margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                padding: const EdgeInsets.all(14),
                 decoration: BoxDecoration(
                   color: fillColor,
-                  borderRadius: BorderRadius.circular(12),
+                  borderRadius: BorderRadius.circular(14),
                 ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+                child: Text(verseText,
+                    style: TextStyle(fontSize: 16, height: 1.6, color: label, decoration: TextDecoration.none)),
+              ),
+              // Action row
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                child: Row(
                   children: [
-                    Text(
-                      verseReference,
-                      style: TextStyle(
-                        fontWeight: FontWeight.bold,
-                        color: primary,
-                        fontSize: 16,
-                        decoration: TextDecoration.none,
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    Text(
-                      verseText,
-                      style: TextStyle(
-                        color: label,
-                        fontSize: 16,
-                        decoration: TextDecoration.none,
-                      ),
+                    _actionBtn(ctx, CupertinoIcons.doc_on_doc, 'Copy', fillColor, primary, () {
+                      Clipboard.setData(ClipboardData(text: '$verseText\n\n$verseReference'));
+                      Navigator.pop(ctx);
+                      _showToast('Verse copied');
+                    }),
+                    const SizedBox(width: 10),
+                    _actionBtn(ctx, CupertinoIcons.share, 'Share', primary, onPrimary, () {
+                      Share.share('$verseText\n\n$verseReference', subject: 'Bible Verse: $verseReference');
+                      Navigator.pop(ctx);
+                    }, filled: true),
+                    const SizedBox(width: 10),
+                    _actionBtn(
+                      ctx,
+                      isBookmarked ? CupertinoIcons.bookmark_fill : CupertinoIcons.bookmark,
+                      isBookmarked ? 'Remove' : 'Bookmark',
+                      isBookmarked ? bookmarkColor.withValues(alpha: 0.15) : fillColor,
+                      isBookmarked ? bookmarkColor : primary,
+                      () async {
+                        if (!isBookmarked) {
+                          Navigator.pop(ctx);
+                          final color = await _pickBookmarkColor(context);
+                          await _toggleBookmark(verseText, verseReference, book, chapter, verse, selectedColor: color);
+                        } else {
+                          await _toggleBookmark(verseText, verseReference, book, chapter, verse);
+                          Navigator.pop(ctx);
+                        }
+                      },
                     ),
                   ],
                 ),
               ),
               const SizedBox(height: 16),
-              Row(
-                children: [
-                  Expanded(
-                    child: CupertinoButton(
-                      color: fillColor,
-                      padding: const EdgeInsets.symmetric(vertical: 12),
-                      onPressed: () {
-                        Clipboard.setData(
-                          ClipboardData(text: '$verseText\n\n$verseReference'),
-                        );
-                        Navigator.pop(ctx);
-                        _showToast('Verse copied to clipboard');
-                      },
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Icon(
-                            CupertinoIcons.doc_on_doc,
-                            color: primary,
-                            size: 18,
-                          ),
-                          const SizedBox(width: 6),
-                          Text(
-                            'Copy',
-                            style: TextStyle(
-                              color: primary,
-                              decoration: TextDecoration.none,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: CupertinoButton.filled(
-                      padding: const EdgeInsets.symmetric(vertical: 12),
-                      onPressed: () {
-                        Share.share(
-                          '$verseText\n\n$verseReference',
-                          subject: 'Bible Verse: $verseReference',
-                        );
-                        Navigator.pop(ctx);
-                      },
-                      child: const Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Icon(CupertinoIcons.share, size: 18),
-                          SizedBox(width: 6),
-                          Text(
-                            'Share',
-                            style: TextStyle(decoration: TextDecoration.none),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  CupertinoButton(
-                    color: isBookmarked ? primary : fillColor,
-                    padding: const EdgeInsets.all(12),
-                    onPressed: () async {
-                      if (!isBookmarked) {
-                        Navigator.pop(ctx);
-                        final color = await _pickBookmarkColor(context);
-                        await _toggleBookmark(verseText, verseReference, book, chapter, verse, selectedColor: color);
-                      } else {
-                        await _toggleBookmark(verseText, verseReference, book, chapter, verse);
-                        Navigator.pop(ctx);
-                      }
-                    },
-                    child: Icon(
-                      isBookmarked
-                          ? CupertinoIcons.bookmark_fill
-                          : CupertinoIcons.bookmark,
-                      color: isBookmarked ? onPrimary : primary,
-                      size: 20,
-                    ),
-                  ),
-                ],
-              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _actionBtn(BuildContext ctx, IconData icon, String label, Color bg, Color fg, VoidCallback onTap, {bool filled = false}) {
+    return Expanded(
+      child: GestureDetector(
+        onTap: onTap,
+        child: Container(
+          padding: const EdgeInsets.symmetric(vertical: 12),
+          decoration: BoxDecoration(
+            color: bg,
+            borderRadius: BorderRadius.circular(12),
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(icon, color: fg, size: 20),
+              const SizedBox(height: 4),
+              Text(label, style: TextStyle(fontSize: 12, color: fg, fontWeight: FontWeight.w500, decoration: TextDecoration.none)),
             ],
           ),
         ),
