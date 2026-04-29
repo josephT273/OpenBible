@@ -39,15 +39,20 @@ class _NotesScreenState extends State<NotesScreen> {
     final title = result["title"] as String? ?? "";
     final content = result["content"] as String? ?? "";
     if (title.isEmpty && content.isEmpty) return;
-    await NoteDatabase().addNote(Note(
-      title: title, content: content,
-      verse: result["verse"] as String?,
-      verseReference: result["verseReference"] as String?,
-      book: result["book"] as String?,
-      chapter: result["chapter"] as int?,
-      verseNumber: result["verseNumber"] as String?,
-      date: DateTime.now(), isBookmark: false, isLocalOnly: true,
-    ));
+    await NoteDatabase().addNote(
+      Note(
+        title: title,
+        content: content,
+        verse: result["verse"] as String?,
+        verseReference: result["verseReference"] as String?,
+        book: result["book"] as String?,
+        chapter: result["chapter"] as int?,
+        verseNumber: result["verseNumber"] as String?,
+        date: DateTime.now(),
+        isBookmark: false,
+        isLocalOnly: true,
+      ),
+    );
     await _loadData();
   }
 
@@ -70,8 +75,12 @@ class _NotesScreenState extends State<NotesScreen> {
   }
 
   Future<void> _openNoteEditor([Note? note]) async {
-    final result = await Navigator.push(context, CupertinoPageRoute(builder: (_) => NoteEditScreen(note: note)));
-    if (result != null && result is Map<String, dynamic>) await _addNote(result);
+    final result = await Navigator.push(
+      context,
+      CupertinoPageRoute(builder: (_) => NoteEditScreen(note: note)),
+    );
+    if (result != null && result is Map<String, dynamic>)
+      await _addNote(result);
   }
 
   @override
@@ -80,7 +89,8 @@ class _NotesScreenState extends State<NotesScreen> {
     final surface = CupertinoTheme.of(context).scaffoldBackgroundColor;
     final label = CupertinoColors.label.resolveFrom(context);
     final secondaryLabel = CupertinoColors.secondaryLabel.resolveFrom(context);
-    final fillColor = CupertinoColors.secondarySystemGroupedBackground.resolveFrom(context);
+    final fillColor = CupertinoColors.secondarySystemGroupedBackground
+        .resolveFrom(context);
 
     return CupertinoPageScaffold(
       navigationBar: const CupertinoNavigationBar(middle: Text('Notes')),
@@ -93,8 +103,14 @@ class _NotesScreenState extends State<NotesScreen> {
                 groupValue: _tabIndex,
                 onValueChanged: (v) => setState(() => _tabIndex = v ?? 0),
                 children: const {
-                  0: Padding(padding: EdgeInsets.symmetric(horizontal: 16), child: Text('Notes')),
-                  1: Padding(padding: EdgeInsets.symmetric(horizontal: 16), child: Text('Bookmarks')),
+                  0: Padding(
+                    padding: EdgeInsets.symmetric(horizontal: 16),
+                    child: Text('Notes'),
+                  ),
+                  1: Padding(
+                    padding: EdgeInsets.symmetric(horizontal: 16),
+                    child: Text('Bookmarks'),
+                  ),
                 },
               ),
             ),
@@ -102,8 +118,19 @@ class _NotesScreenState extends State<NotesScreen> {
               child: _isLoading
                   ? const Center(child: CupertinoActivityIndicator())
                   : _tabIndex == 0
-                  ? _buildNotesList(primary, surface, label, secondaryLabel, fillColor)
-                  : _buildBookmarksList(primary, surface, label, secondaryLabel),
+                  ? _buildNotesList(
+                      primary,
+                      surface,
+                      label,
+                      secondaryLabel,
+                      fillColor,
+                    )
+                  : _buildBookmarksList(
+                      primary,
+                      surface,
+                      label,
+                      secondaryLabel,
+                    ),
             ),
           ],
         ),
@@ -111,7 +138,13 @@ class _NotesScreenState extends State<NotesScreen> {
     );
   }
 
-  Widget _buildNotesList(Color primary, Color surface, Color label, Color secondaryLabel, Color fillColor) {
+  Widget _buildNotesList(
+    Color primary,
+    Color surface,
+    Color label,
+    Color secondaryLabel,
+    Color fillColor,
+  ) {
     if (_notes.isEmpty) {
       return Center(
         child: Column(
@@ -119,11 +152,29 @@ class _NotesScreenState extends State<NotesScreen> {
           children: [
             Icon(CupertinoIcons.doc_text, size: 64, color: secondaryLabel),
             const SizedBox(height: 16),
-            Text('No notes yet', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w500, color: label, decoration: TextDecoration.none)),
+            Text(
+              'No notes yet',
+              style: TextStyle(
+                fontSize: 17,
+                fontWeight: FontWeight.w500,
+                color: label,
+                decoration: TextDecoration.none,
+              ),
+            ),
             const SizedBox(height: 8),
-            Text('Tap + to create your first note', style: TextStyle(fontSize: 15, color: secondaryLabel, decoration: TextDecoration.none)),
+            Text(
+              'Tap + to create your first note',
+              style: TextStyle(
+                fontSize: 15,
+                color: secondaryLabel,
+                decoration: TextDecoration.none,
+              ),
+            ),
             const SizedBox(height: 24),
-            CupertinoButton.filled(onPressed: () => _openNoteEditor(), child: const Text('Create Note')),
+            CupertinoButton.filled(
+              onPressed: () => _openNoteEditor(),
+              child: const Text('Create Note'),
+            ),
           ],
         ),
       );
@@ -133,10 +184,12 @@ class _NotesScreenState extends State<NotesScreen> {
         ListView.builder(
           padding: const EdgeInsets.fromLTRB(16, 16, 16, 80),
           itemCount: _notes.length,
-          itemBuilder: (_, i) => _noteCard(_notes[i], primary, surface, label, secondaryLabel),
+          itemBuilder: (_, i) =>
+              _noteCard(_notes[i], primary, surface, label, secondaryLabel),
         ),
         Positioned(
-          bottom: 16, right: 16,
+          bottom: 16,
+          right: 16,
           child: CupertinoButton.filled(
             padding: const EdgeInsets.all(16),
             borderRadius: BorderRadius.circular(30),
@@ -148,7 +201,12 @@ class _NotesScreenState extends State<NotesScreen> {
     );
   }
 
-  Widget _buildBookmarksList(Color primary, Color surface, Color label, Color secondaryLabel) {
+  Widget _buildBookmarksList(
+    Color primary,
+    Color surface,
+    Color label,
+    Color secondaryLabel,
+  ) {
     if (_bookmarks.isEmpty) {
       return Center(
         child: Column(
@@ -156,9 +214,24 @@ class _NotesScreenState extends State<NotesScreen> {
           children: [
             Icon(CupertinoIcons.bookmark, size: 64, color: secondaryLabel),
             const SizedBox(height: 16),
-            Text('No bookmarks yet', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w500, color: label, decoration: TextDecoration.none)),
+            Text(
+              'No bookmarks yet',
+              style: TextStyle(
+                fontSize: 17,
+                fontWeight: FontWeight.w500,
+                color: label,
+                decoration: TextDecoration.none,
+              ),
+            ),
             const SizedBox(height: 8),
-            Text('Long press on a verse to bookmark it', style: TextStyle(fontSize: 15, color: secondaryLabel, decoration: TextDecoration.none)),
+            Text(
+              'Long press on a verse to bookmark it',
+              style: TextStyle(
+                fontSize: 15,
+                color: secondaryLabel,
+                decoration: TextDecoration.none,
+              ),
+            ),
           ],
         ),
       );
@@ -166,68 +239,183 @@ class _NotesScreenState extends State<NotesScreen> {
     return ListView.builder(
       padding: const EdgeInsets.all(16),
       itemCount: _bookmarks.length,
-      itemBuilder: (_, i) => _bookmarkCard(_bookmarks[i], primary, surface, label, secondaryLabel),
+      itemBuilder: (_, i) =>
+          _bookmarkCard(_bookmarks[i], primary, surface, label, secondaryLabel),
     );
   }
 
-  Widget _noteCard(Note note, Color primary, Color surface, Color label, Color secondaryLabel) {
+  Widget _noteCard(
+    Note note,
+    Color primary,
+    Color surface,
+    Color label,
+    Color secondaryLabel,
+  ) {
     return GestureDetector(
       onTap: () => _openNoteEditor(note),
       child: Container(
         margin: const EdgeInsets.only(bottom: 12),
         padding: const EdgeInsets.all(16),
-        decoration: BoxDecoration(color: surface, borderRadius: BorderRadius.circular(12), border: Border.all(color: CupertinoColors.separator.withValues(alpha: 0.5))),
+        decoration: BoxDecoration(
+          color: surface,
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(
+            color: CupertinoColors.separator.withValues(alpha: 0.5),
+          ),
+        ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Row(
               children: [
-                Expanded(child: Text(note.title, style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: label, decoration: TextDecoration.none), maxLines: 1, overflow: TextOverflow.ellipsis)),
-                CupertinoButton(padding: EdgeInsets.zero, minSize: 0, onPressed: () => _deleteNote(note), child: Icon(CupertinoIcons.delete, size: 20, color: CupertinoColors.destructiveRed)),
+                Expanded(
+                  child: Text(
+                    note.title,
+                    style: TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.bold,
+                      color: label,
+                      decoration: TextDecoration.none,
+                    ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+                CupertinoButton(
+                  padding: EdgeInsets.zero,
+                  onPressed: () => _deleteNote(note),
+                  child: Icon(
+                    CupertinoIcons.delete,
+                    size: 20,
+                    color: CupertinoColors.destructiveRed,
+                  ),
+                  minimumSize: Size(0, 0),
+                ),
               ],
             ),
             if (note.verseReference != null) ...[
               const SizedBox(height: 4),
-              Text(note.verseReference!, style: TextStyle(fontSize: 13, color: primary, fontStyle: FontStyle.italic, decoration: TextDecoration.none)),
+              Text(
+                note.verseReference!,
+                style: TextStyle(
+                  fontSize: 13,
+                  color: primary,
+                  fontStyle: FontStyle.italic,
+                  decoration: TextDecoration.none,
+                ),
+              ),
             ],
             const SizedBox(height: 8),
-            Text(note.content, style: TextStyle(fontSize: 15, color: label, decoration: TextDecoration.none), maxLines: 3, overflow: TextOverflow.ellipsis),
+            Text(
+              note.content,
+              style: TextStyle(
+                fontSize: 15,
+                color: label,
+                decoration: TextDecoration.none,
+              ),
+              maxLines: 3,
+              overflow: TextOverflow.ellipsis,
+            ),
             const SizedBox(height: 8),
-            Text(_formatDate(note.lastModified), style: TextStyle(fontSize: 13, color: secondaryLabel, decoration: TextDecoration.none)),
+            Text(
+              _formatDate(note.lastModified),
+              style: TextStyle(
+                fontSize: 13,
+                color: secondaryLabel,
+                decoration: TextDecoration.none,
+              ),
+            ),
           ],
         ),
       ),
     );
   }
 
-  Widget _bookmarkCard(VerseBookmark bookmark, Color primary, Color surface, Color label, Color secondaryLabel) {
+  Widget _bookmarkCard(
+    VerseBookmark bookmark,
+    Color primary,
+    Color surface,
+    Color label,
+    Color secondaryLabel,
+  ) {
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
       padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(color: surface, borderRadius: BorderRadius.circular(12), border: Border.all(color: CupertinoColors.separator.withValues(alpha: 0.5))),
+      decoration: BoxDecoration(
+        color: surface,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(
+          color: CupertinoColors.separator.withValues(alpha: 0.5),
+        ),
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
-              Container(width: 4, height: 40, decoration: BoxDecoration(color: primary, borderRadius: BorderRadius.circular(2))),
+              Container(
+                width: 4,
+                height: 40,
+                decoration: BoxDecoration(
+                  color: primary,
+                  borderRadius: BorderRadius.circular(2),
+                ),
+              ),
               const SizedBox(width: 12),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(bookmark.verseReference, style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: label, decoration: TextDecoration.none)),
-                    Text('${bookmark.book} ${bookmark.chapter}:${bookmark.verse}', style: TextStyle(fontSize: 13, color: primary, decoration: TextDecoration.none)),
+                    Text(
+                      bookmark.verseReference,
+                      style: TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.bold,
+                        color: label,
+                        decoration: TextDecoration.none,
+                      ),
+                    ),
+                    Text(
+                      '${bookmark.book} ${bookmark.chapter}:${bookmark.verse}',
+                      style: TextStyle(
+                        fontSize: 13,
+                        color: primary,
+                        decoration: TextDecoration.none,
+                      ),
+                    ),
                   ],
                 ),
               ),
-              CupertinoButton(padding: EdgeInsets.zero, minSize: 0, onPressed: () => _deleteBookmark(bookmark), child: Icon(CupertinoIcons.delete, size: 20, color: CupertinoColors.destructiveRed)),
+              CupertinoButton(
+                padding: EdgeInsets.zero,
+                onPressed: () => _deleteBookmark(bookmark),
+                child: Icon(
+                  CupertinoIcons.delete,
+                  size: 20,
+                  color: CupertinoColors.destructiveRed,
+                ),
+                minimumSize: Size(0, 0),
+              ),
             ],
           ),
           const SizedBox(height: 12),
-          Text(bookmark.verseText, style: TextStyle(fontSize: 15, color: label, decoration: TextDecoration.none)),
+          Text(
+            bookmark.verseText,
+            style: TextStyle(
+              fontSize: 15,
+              color: label,
+              decoration: TextDecoration.none,
+            ),
+          ),
           const SizedBox(height: 8),
-          Text(_formatDate(bookmark.dateAdded), style: TextStyle(fontSize: 13, color: secondaryLabel, decoration: TextDecoration.none)),
+          Text(
+            _formatDate(bookmark.dateAdded),
+            style: TextStyle(
+              fontSize: 13,
+              color: secondaryLabel,
+              decoration: TextDecoration.none,
+            ),
+          ),
         ],
       ),
     );

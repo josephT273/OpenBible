@@ -33,7 +33,9 @@ class _BookmarksScreenState extends State<BookmarksScreen> {
     final bookmarks = await AppDatabase.instance.getAllBookmarks();
     if (mounted) {
       setState(() {
-        _bookmarks..clear()..addAll(bookmarks);
+        _bookmarks
+          ..clear()
+          ..addAll(bookmarks);
         _isLoading = false;
       });
     }
@@ -47,7 +49,13 @@ class _BookmarksScreenState extends State<BookmarksScreen> {
   List<VerseBookmark> get _filtered {
     if (_searchQuery.isEmpty) return _bookmarks;
     final q = _searchQuery.toLowerCase();
-    return _bookmarks.where((b) => b.verseReference.toLowerCase().contains(q) || b.verseText.toLowerCase().contains(q)).toList();
+    return _bookmarks
+        .where(
+          (b) =>
+              b.verseReference.toLowerCase().contains(q) ||
+              b.verseText.toLowerCase().contains(q),
+        )
+        .toList();
   }
 
   String _formatDate(DateTime date) {
@@ -81,9 +89,15 @@ class _BookmarksScreenState extends State<BookmarksScreen> {
           padding: EdgeInsets.zero,
           onPressed: () => setState(() {
             _isSearching = !_isSearching;
-            if (!_isSearching) { _searchController.clear(); _searchQuery = ''; }
+            if (!_isSearching) {
+              _searchController.clear();
+              _searchQuery = '';
+            }
           }),
-          child: Icon(_isSearching ? CupertinoIcons.xmark : CupertinoIcons.search, color: primary),
+          child: Icon(
+            _isSearching ? CupertinoIcons.xmark : CupertinoIcons.search,
+            color: primary,
+          ),
         ),
       ),
       child: SafeArea(
@@ -94,13 +108,33 @@ class _BookmarksScreenState extends State<BookmarksScreen> {
                 child: Column(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    Icon(CupertinoIcons.bookmark, size: 64, color: secondaryLabel),
+                    Icon(
+                      CupertinoIcons.bookmark,
+                      size: 64,
+                      color: secondaryLabel,
+                    ),
                     const SizedBox(height: 16),
-                    Text(_searchQuery.isNotEmpty ? 'No results found' : 'No bookmarks yet',
-                        style: TextStyle(fontSize: 17, fontWeight: FontWeight.w500, color: label, decoration: TextDecoration.none)),
+                    Text(
+                      _searchQuery.isNotEmpty
+                          ? 'No results found'
+                          : 'No bookmarks yet',
+                      style: TextStyle(
+                        fontSize: 17,
+                        fontWeight: FontWeight.w500,
+                        color: label,
+                        decoration: TextDecoration.none,
+                      ),
+                    ),
                     if (_searchQuery.isEmpty) ...[
                       const SizedBox(height: 8),
-                      Text('Long press on a verse to bookmark it', style: TextStyle(fontSize: 15, color: secondaryLabel, decoration: TextDecoration.none)),
+                      Text(
+                        'Long press on a verse to bookmark it',
+                        style: TextStyle(
+                          fontSize: 15,
+                          color: secondaryLabel,
+                          decoration: TextDecoration.none,
+                        ),
+                      ),
                     ],
                   ],
                 ),
@@ -116,27 +150,62 @@ class _BookmarksScreenState extends State<BookmarksScreen> {
                     decoration: BoxDecoration(
                       color: surface,
                       borderRadius: BorderRadius.circular(12),
-                      border: Border.all(color: CupertinoColors.separator.withValues(alpha: 0.5)),
+                      border: Border.all(
+                        color: CupertinoColors.separator.withValues(alpha: 0.5),
+                      ),
                     ),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Row(
                           children: [
-                            Icon(CupertinoIcons.bookmark_fill, color: primary, size: 20),
+                            Icon(
+                              CupertinoIcons.bookmark_fill,
+                              color: primary,
+                              size: 20,
+                            ),
                             const SizedBox(width: 8),
-                            Expanded(child: Text(bookmark.verseReference, style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: label, decoration: TextDecoration.none))),
+                            Expanded(
+                              child: Text(
+                                bookmark.verseReference,
+                                style: TextStyle(
+                                  fontSize: 16,
+                                  fontWeight: FontWeight.bold,
+                                  color: label,
+                                  decoration: TextDecoration.none,
+                                ),
+                              ),
+                            ),
                             CupertinoButton(
-                              padding: EdgeInsets.zero, minSize: 0,
+                              padding: EdgeInsets.zero,
                               onPressed: () => _deleteBookmark(bookmark),
-                              child: const Icon(CupertinoIcons.delete, color: CupertinoColors.destructiveRed, size: 20),
+                              child: const Icon(
+                                CupertinoIcons.delete,
+                                color: CupertinoColors.destructiveRed,
+                                size: 20,
+                              ),
+                              minimumSize: Size(0, 0),
                             ),
                           ],
                         ),
                         const SizedBox(height: 8),
-                        Text(bookmark.verseText, style: TextStyle(fontSize: 15, color: label, decoration: TextDecoration.none)),
+                        Text(
+                          bookmark.verseText,
+                          style: TextStyle(
+                            fontSize: 15,
+                            color: label,
+                            decoration: TextDecoration.none,
+                          ),
+                        ),
                         const SizedBox(height: 8),
-                        Text(_formatDate(bookmark.dateAdded), style: TextStyle(fontSize: 13, color: secondaryLabel, decoration: TextDecoration.none)),
+                        Text(
+                          _formatDate(bookmark.dateAdded),
+                          style: TextStyle(
+                            fontSize: 13,
+                            color: secondaryLabel,
+                            decoration: TextDecoration.none,
+                          ),
+                        ),
                       ],
                     ),
                   );

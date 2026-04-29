@@ -39,41 +39,69 @@ class _VerseActionsNotesState extends State<VerseActionsNotes> {
 
   Future<void> _checkBookmark() async {
     final bookmarks = await AppDatabase.instance.getAllBookmarks();
-    if (mounted) setState(() => _isBookmarked = bookmarks.any((b) => b.verseReference == widget.verseReference));
+    if (mounted)
+      setState(
+        () => _isBookmarked = bookmarks.any(
+          (b) => b.verseReference == widget.verseReference,
+        ),
+      );
   }
 
   Future<void> _toggleBookmark() async {
     if (_isBookmarked) {
       final bookmarks = await AppDatabase.instance.getAllBookmarks();
-      final bookmark = bookmarks.firstWhere((b) => b.verseReference == widget.verseReference);
+      final bookmark = bookmarks.firstWhere(
+        (b) => b.verseReference == widget.verseReference,
+      );
       await AppDatabase.instance.deleteBookmark(bookmark);
     } else {
-      await AppDatabase.instance.addBookmark(VerseBookmark(
-        verseText: widget.verseText, verseReference: widget.verseReference,
-        book: widget.book, chapter: widget.chapter,
-        verse: int.tryParse(widget.verse) ?? 1, dateAdded: DateTime.now(),
-      ));
+      await AppDatabase.instance.addBookmark(
+        VerseBookmark(
+          verseText: widget.verseText,
+          verseReference: widget.verseReference,
+          book: widget.book,
+          chapter: widget.chapter,
+          verse: int.tryParse(widget.verse) ?? 1,
+          dateAdded: DateTime.now(),
+        ),
+      );
     }
     final wasBookmarked = _isBookmarked;
     setState(() => _isBookmarked = !_isBookmarked);
     widget.onBookmarkChanged?.call();
-    if (mounted) _showToast(wasBookmarked ? 'Bookmark removed' : 'Verse bookmarked');
+    if (mounted)
+      _showToast(wasBookmarked ? 'Bookmark removed' : 'Verse bookmarked');
   }
 
   void _showToast(String message) {
     final overlay = Overlay.of(context);
     final entry = OverlayEntry(
       builder: (_) => Positioned(
-        bottom: 80, left: 0, right: 0,
+        bottom: 80,
+        left: 0,
+        right: 0,
         child: Center(
           child: Container(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
             decoration: BoxDecoration(
-              color: CupertinoColors.secondarySystemGroupedBackground.resolveFrom(context),
+              color: CupertinoColors.secondarySystemGroupedBackground
+                  .resolveFrom(context),
               borderRadius: BorderRadius.circular(20),
-              boxShadow: [BoxShadow(color: CupertinoColors.black.withValues(alpha: 0.15), blurRadius: 8)],
+              boxShadow: [
+                BoxShadow(
+                  color: CupertinoColors.black.withValues(alpha: 0.15),
+                  blurRadius: 8,
+                ),
+              ],
             ),
-            child: Text(message, style: TextStyle(color: CupertinoColors.label.resolveFrom(context), fontSize: 14, decoration: TextDecoration.none)),
+            child: Text(
+              message,
+              style: TextStyle(
+                color: CupertinoColors.label.resolveFrom(context),
+                fontSize: 14,
+                decoration: TextDecoration.none,
+              ),
+            ),
           ),
         ),
       ),
@@ -89,21 +117,45 @@ class _VerseActionsNotesState extends State<VerseActionsNotes> {
     return Wrap(
       spacing: 4,
       children: [
-        CupertinoButton(padding: EdgeInsets.zero, minSize: 0, onPressed: _copy, child: Icon(CupertinoIcons.doc_on_doc, color: primary, size: 22)),
-        CupertinoButton(padding: EdgeInsets.zero, minSize: 0, onPressed: _share, child: Icon(CupertinoIcons.share, color: primary, size: 22)),
         CupertinoButton(
-          padding: EdgeInsets.zero, minSize: 0, onPressed: _toggleBookmark,
-          child: Icon(_isBookmarked ? CupertinoIcons.bookmark_fill : CupertinoIcons.bookmark, color: _isBookmarked ? primary : label, size: 22),
+          padding: EdgeInsets.zero,
+          onPressed: _copy,
+          child: Icon(CupertinoIcons.doc_on_doc, color: primary, size: 22),
+          minimumSize: Size(0, 0),
+        ),
+        CupertinoButton(
+          padding: EdgeInsets.zero,
+          onPressed: _share,
+          child: Icon(CupertinoIcons.share, color: primary, size: 22),
+          minimumSize: Size(0, 0),
+        ),
+        CupertinoButton(
+          padding: EdgeInsets.zero,
+          onPressed: _toggleBookmark,
+          child: Icon(
+            _isBookmarked
+                ? CupertinoIcons.bookmark_fill
+                : CupertinoIcons.bookmark,
+            color: _isBookmarked ? primary : label,
+            size: 22,
+          ),
+          minimumSize: Size(0, 0),
         ),
       ],
     );
   }
 
   void _copy() {
-    Clipboard.setData(ClipboardData(text: '${widget.verseText}\n\n${widget.verseReference}'));
-    if (Platform.isAndroid || Platform.isIOS) Fluttertoast.showToast(msg: 'Verse copied to clipboard');
+    Clipboard.setData(
+      ClipboardData(text: '${widget.verseText}\n\n${widget.verseReference}'),
+    );
+    if (Platform.isAndroid || Platform.isIOS)
+      Fluttertoast.showToast(msg: 'Verse copied to clipboard');
   }
 
-  void _shareVerse() => Share.share('${widget.verseText}\n\n${widget.verseReference}', subject: 'Bible Verse: ${widget.verseReference}');
+  void _shareVerse() => Share.share(
+    '${widget.verseText}\n\n${widget.verseReference}',
+    subject: 'Bible Verse: ${widget.verseReference}',
+  );
   void _share() => _shareVerse();
 }

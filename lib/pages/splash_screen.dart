@@ -76,7 +76,6 @@ class _SplashScreenState extends State<SplashScreen>
   Widget build(BuildContext context) {
     Provider.of<ThemeProvider>(context); // rebuild on theme change
     final primary = CupertinoTheme.of(context).primaryColor;
-    final onPrimary = CupertinoTheme.of(context).primaryContrastingColor;
     final label = CupertinoColors.label.resolveFrom(context);
     final secondaryLabel = CupertinoColors.secondaryLabel.resolveFrom(context);
 
@@ -88,11 +87,11 @@ class _SplashScreenState extends State<SplashScreen>
             children: [
               AnimatedBuilder(
                 animation: _logoController,
-                builder: (_, __) => Transform.scale(
+                builder: (_, _) => Transform.scale(
                   scale: _logoScaleAnimation.value,
                   child: Transform.rotate(
                     angle: _logoRotationAnimation.value,
-                    child: Container(
+                    child: SizedBox(
                       width: 200,
                       height: 200,
                       child: ClipOval(

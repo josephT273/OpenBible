@@ -42,9 +42,11 @@ class _BibleScreenState extends State<BibleScreen> with WidgetsBindingObserver {
     bibleFuture = loadBibleBook(currentBookKey, currentVersionId);
     loadBibleState();
     _scrollController.addListener(() {
-      if (_scrollController.position.userScrollDirection == ScrollDirection.reverse) {
+      if (_scrollController.position.userScrollDirection ==
+          ScrollDirection.reverse) {
         if (_isVisible) setState(() => _isVisible = false);
-      } else if (_scrollController.position.userScrollDirection == ScrollDirection.forward) {
+      } else if (_scrollController.position.userScrollDirection ==
+          ScrollDirection.forward) {
         if (!_isVisible) setState(() => _isVisible = true);
       }
     });
@@ -77,7 +79,11 @@ class _BibleScreenState extends State<BibleScreen> with WidgetsBindingObserver {
         currentBookKey = savedBook;
         selectedChapter = savedChapter - 1;
         bibleFuture = loadBibleBook(savedBook, currentVersionId).then((book) {
-          if (savedVerse != null) Future.delayed(const Duration(milliseconds: 500), () => _scrollToVerse(savedVerse));
+          if (savedVerse != null)
+            Future.delayed(
+              const Duration(milliseconds: 500),
+              () => _scrollToVerse(savedVerse),
+            );
           return book;
         });
       });
@@ -89,34 +95,64 @@ class _BibleScreenState extends State<BibleScreen> with WidgetsBindingObserver {
     if (mounted) setState(() => _bookmarks = bookmarks);
   }
 
-  Future<void> _toggleBookmark(String verseText, String verseReference, String book, int chapter, String verse) async {
-    final existingIndex = _bookmarks.indexWhere((b) => b.verseReference == verseReference);
+  Future<void> _toggleBookmark(
+    String verseText,
+    String verseReference,
+    String book,
+    int chapter,
+    String verse,
+  ) async {
+    final existingIndex = _bookmarks.indexWhere(
+      (b) => b.verseReference == verseReference,
+    );
     if (existingIndex >= 0) {
       await _db.deleteBookmark(_bookmarks[existingIndex]);
     } else {
-      await _db.addBookmark(VerseBookmark(
-        verseText: verseText, verseReference: verseReference,
-        book: book, chapter: chapter, verse: _parseVerseNumber(verse), dateAdded: DateTime.now(),
-      ));
+      await _db.addBookmark(
+        VerseBookmark(
+          verseText: verseText,
+          verseReference: verseReference,
+          book: book,
+          chapter: chapter,
+          verse: _parseVerseNumber(verse),
+          dateAdded: DateTime.now(),
+        ),
+      );
     }
     await _loadBookmarks();
-    if (mounted) _showToast(existingIndex >= 0 ? 'Bookmark removed' : 'Verse bookmarked');
+    if (mounted)
+      _showToast(existingIndex >= 0 ? 'Bookmark removed' : 'Verse bookmarked');
   }
 
   void _showToast(String message) {
     final overlay = Overlay.of(context);
     final entry = OverlayEntry(
       builder: (_) => Positioned(
-        bottom: 80, left: 0, right: 0,
+        bottom: 80,
+        left: 0,
+        right: 0,
         child: Center(
           child: Container(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
             decoration: BoxDecoration(
-              color: CupertinoColors.secondarySystemGroupedBackground.resolveFrom(context),
+              color: CupertinoColors.secondarySystemGroupedBackground
+                  .resolveFrom(context),
               borderRadius: BorderRadius.circular(20),
-              boxShadow: [BoxShadow(color: CupertinoColors.black.withValues(alpha: 0.15), blurRadius: 8)],
+              boxShadow: [
+                BoxShadow(
+                  color: CupertinoColors.black.withValues(alpha: 0.15),
+                  blurRadius: 8,
+                ),
+              ],
             ),
-            child: Text(message, style: TextStyle(color: CupertinoColors.label.resolveFrom(context), fontSize: 14, decoration: TextDecoration.none)),
+            child: Text(
+              message,
+              style: TextStyle(
+                color: CupertinoColors.label.resolveFrom(context),
+                fontSize: 14,
+                decoration: TextDecoration.none,
+              ),
+            ),
           ),
         ),
       ),
@@ -135,7 +171,9 @@ class _BibleScreenState extends State<BibleScreen> with WidgetsBindingObserver {
     currentVersionId = savedVersion ?? provider.currentVersion?.file ?? "KJV";
     final isSearchNavigation = savedBook != null && savedChapter != null;
     final versionBookKey = "lastBook_$currentVersionId";
-    currentBookKey = isSearchNavigation ? savedBook : (bookBox.get(versionBookKey) as String? ?? '');
+    currentBookKey = isSearchNavigation
+        ? savedBook
+        : (bookBox.get(versionBookKey) as String? ?? '');
     selectedChapter = isSearchNavigation ? savedChapter - 1 : 0;
     if (isSearchNavigation) {
       await bookBox.delete("lastBook");
@@ -144,9 +182,15 @@ class _BibleScreenState extends State<BibleScreen> with WidgetsBindingObserver {
     }
     if (mounted) {
       setState(() {
-        bibleFuture = loadBibleBook(currentBookKey, currentVersionId).then((book) {
+        bibleFuture = loadBibleBook(currentBookKey, currentVersionId).then((
+          book,
+        ) {
           bookBox.put(versionBookKey, book.title);
-          if (savedVerse != null) Future.delayed(const Duration(milliseconds: 500), () => _scrollToVerse(savedVerse));
+          if (savedVerse != null)
+            Future.delayed(
+              const Duration(milliseconds: 500),
+              () => _scrollToVerse(savedVerse),
+            );
           _updateReadingStreak();
           return book;
         });
@@ -155,7 +199,11 @@ class _BibleScreenState extends State<BibleScreen> with WidgetsBindingObserver {
   }
 
   void _scrollToVerse(String verseNum) {
-    final index = int.tryParse(verseNum.contains('-') ? verseNum.split('-')[0] : verseNum) ?? 1;
+    final index =
+        int.tryParse(
+          verseNum.contains('-') ? verseNum.split('-')[0] : verseNum,
+        ) ??
+        1;
     if (index > 0 && index <= _scrollController.position.maxScrollExtent) {
       _scrollController.jumpTo((index - 1) * 50);
     }
@@ -172,9 +220,13 @@ class _BibleScreenState extends State<BibleScreen> with WidgetsBindingObserver {
     int streak = bookBox.get("readingStreak", defaultValue: 0) as int;
     int totalDays = bookBox.get("totalDaysRead", defaultValue: 0) as int;
     if (lastReadDate != today) {
-      final lastDate = lastReadDate != null ? DateTime.tryParse(lastReadDate) : null;
+      final lastDate = lastReadDate != null
+          ? DateTime.tryParse(lastReadDate)
+          : null;
       if (lastDate != null) {
-        final diff = DateTime(now.year, now.month, now.day).difference(DateTime(lastDate.year, lastDate.month, lastDate.day)).inDays;
+        final diff = DateTime(now.year, now.month, now.day)
+            .difference(DateTime(lastDate.year, lastDate.month, lastDate.day))
+            .inDays;
         streak = diff == 1 ? streak + 1 : 1;
       } else {
         streak = 1;
@@ -212,10 +264,17 @@ class _BibleScreenState extends State<BibleScreen> with WidgetsBindingObserver {
       future: bibleFuture,
       builder: (context, snapshot) {
         if (snapshot.connectionState == ConnectionState.waiting) {
-          return const CupertinoPageScaffold(child: Center(child: CupertinoActivityIndicator()));
+          return const CupertinoPageScaffold(
+            child: Center(child: CupertinoActivityIndicator()),
+          );
         } else if (snapshot.hasError) {
           return CupertinoPageScaffold(
-            child: Center(child: Text("Error: ${snapshot.error}", style: const TextStyle(decoration: TextDecoration.none))),
+            child: Center(
+              child: Text(
+                "Error: ${snapshot.error}",
+                style: const TextStyle(decoration: TextDecoration.none),
+              ),
+            ),
           );
         }
 
@@ -228,9 +287,15 @@ class _BibleScreenState extends State<BibleScreen> with WidgetsBindingObserver {
                 child: Column(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    const Text("No Bible downloaded.", style: TextStyle(decoration: TextDecoration.none)),
+                    const Text(
+                      "No Bible downloaded.",
+                      style: TextStyle(decoration: TextDecoration.none),
+                    ),
                     const SizedBox(height: 16),
-                    CupertinoButton.filled(onPressed: () => Navigator.pushNamed(context, '/manager'), child: const Text("Go to Manager")),
+                    CupertinoButton.filled(
+                      onPressed: () => Navigator.pushNamed(context, '/manager'),
+                      child: const Text("Go to Manager"),
+                    ),
                   ],
                 ),
               ),
@@ -240,6 +305,7 @@ class _BibleScreenState extends State<BibleScreen> with WidgetsBindingObserver {
 
         final chapter = book.chapters[selectedChapter];
         return CupertinoPageScaffold(
+          backgroundColor: CupertinoColors.systemGroupedBackground.resolveFrom(context),
           navigationBar: CupertinoNavigationBar(
             leading: CupertinoButton(
               padding: EdgeInsets.zero,
@@ -263,7 +329,10 @@ class _BibleScreenState extends State<BibleScreen> with WidgetsBindingObserver {
             middle: Text("${book.title} - ${selectedChapter + 1}"),
             trailing: CupertinoButton(
               padding: EdgeInsets.zero,
-              onPressed: () => Navigator.push(context, CupertinoPageRoute(builder: (_) => BookmarksScreen())),
+              onPressed: () => Navigator.push(
+                context,
+                CupertinoPageRoute(builder: (_) => BookmarksScreen()),
+              ),
               child: const Icon(CupertinoIcons.bookmark, size: 22),
             ),
           ),
@@ -276,49 +345,103 @@ class _BibleScreenState extends State<BibleScreen> with WidgetsBindingObserver {
                     itemCount: chapter.verses.length,
                     itemBuilder: (context, index) {
                       final verseText = chapter.verses[index];
-                      final verseReference = "${book.title} ${selectedChapter + 1}:${verseText.verse}";
-                      final isBookmarked = _bookmarks.any((b) => b.verseReference == verseReference);
-                      final showTitle = verseText.title != null && verseText.title!.isNotEmpty &&
-                          (index == 0 || verseText.title != chapter.verses[index - 1].title);
+                      final verseReference =
+                          "${book.title} ${selectedChapter + 1}:${verseText.verse}";
+                      final isBookmarked = _bookmarks.any(
+                        (b) => b.verseReference == verseReference,
+                      );
+                      final showTitle =
+                          verseText.title != null &&
+                          verseText.title!.isNotEmpty &&
+                          (index == 0 ||
+                              verseText.title !=
+                                  chapter.verses[index - 1].title);
 
                       return GestureDetector(
-                        onLongPress: () => _showVerseOptions(context, verseText.text, verseReference, book.title, selectedChapter + 1, verseText.verse),
-                        onTap: () => _showVerseOptions(context, verseText.text, verseReference, book.title, selectedChapter + 1, verseText.verse),
+                        onLongPress: () => _showVerseOptions(
+                          context,
+                          verseText.text,
+                          verseReference,
+                          book.title,
+                          selectedChapter + 1,
+                          verseText.verse,
+                        ),
+                        onTap: () => _showVerseOptions(
+                          context,
+                          verseText.text,
+                          verseReference,
+                          book.title,
+                          selectedChapter + 1,
+                          verseText.verse,
+                        ),
                         child: Container(
                           decoration: BoxDecoration(
-                            border: isBookmarked ? Border(left: BorderSide(color: fontSettings.bookmarkColor, width: 4)) : null,
+                            border: Border(
+                              left: isBookmarked
+                                  ? BorderSide(color: fontSettings.bookmarkColor, width: 4)
+                                  : BorderSide.none,
+                              bottom: BorderSide(
+                                color: CupertinoColors.separator.withValues(alpha: 0.4),
+                                width: 0.5,
+                              ),
+                            ),
                           ),
-                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 16,
+                            vertical: 10,
+                          ),
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               if (showTitle)
                                 Padding(
                                   padding: const EdgeInsets.only(bottom: 4),
-                                  child: Text(verseText.title!, style: TextStyle(
-                                    fontStyle: FontStyle.italic, color: secondaryLabel,
-                                    fontSize: fontSettings.fontSize * 0.9, fontFamily: fontSettings.getFontFamily(),
-                                    height: 1.4, decoration: TextDecoration.none,
-                                  )),
+                                  child: Text(
+                                    verseText.title!,
+                                    style: TextStyle(
+                                      fontStyle: FontStyle.italic,
+                                      color: secondaryLabel,
+                                      fontSize: fontSettings.fontSize * 0.9,
+                                      fontFamily: fontSettings.getFontFamily(),
+                                      height: 1.4,
+                                      decoration: TextDecoration.none,
+                                    ),
+                                  ),
                                 ),
                               Row(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
                                   SizedBox(
                                     width: 30,
-                                    child: Text("${verseText.verse} ", style: TextStyle(
-                                      fontWeight: FontWeight.bold,
-                                      color: isBookmarked ? fontSettings.bookmarkColor : primary,
-                                      fontSize: fontSettings.fontSize, fontFamily: fontSettings.getFontFamily(),
-                                      height: 1.4, decoration: TextDecoration.none,
-                                    )),
+                                    child: Text(
+                                      "${verseText.verse} ",
+                                      style: TextStyle(
+                                        fontWeight: FontWeight.bold,
+                                        color: isBookmarked
+                                            ? fontSettings.bookmarkColor
+                                            : primary,
+                                        fontSize: fontSettings.fontSize,
+                                        fontFamily: fontSettings
+                                            .getFontFamily(),
+                                        height: 1.4,
+                                        decoration: TextDecoration.none,
+                                      ),
+                                    ),
                                   ),
                                   Expanded(
-                                    child: Text(verseText.text, style: TextStyle(
-                                      color: isBookmarked ? fontSettings.bookmarkColor : label,
-                                      fontSize: fontSettings.fontSize, fontFamily: fontSettings.getFontFamily(),
-                                      height: 1.4, decoration: TextDecoration.none,
-                                    )),
+                                    child: Text(
+                                      verseText.text,
+                                      style: TextStyle(
+                                        color: isBookmarked
+                                            ? fontSettings.bookmarkColor
+                                            : label,
+                                        fontSize: fontSettings.fontSize,
+                                        fontFamily: fontSettings
+                                            .getFontFamily(),
+                                        height: 1.7,
+                                        decoration: TextDecoration.none,
+                                      ),
+                                    ),
                                   ),
                                 ],
                               ),
@@ -330,13 +453,26 @@ class _BibleScreenState extends State<BibleScreen> with WidgetsBindingObserver {
                   ),
                 ),
                 Container(
-                  height: 50, color: surface,
+                  height: 50,
+                  color: surface,
                   padding: const EdgeInsets.symmetric(horizontal: 10),
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      CupertinoButton(padding: EdgeInsets.zero, onPressed: selectedChapter > 0 ? () => setState(() => selectedChapter--) : null, child: const Icon(CupertinoIcons.chevron_left)),
-                      CupertinoButton(padding: EdgeInsets.zero, onPressed: selectedChapter < book.chapters.length - 1 ? () => setState(() => selectedChapter++) : null, child: const Icon(CupertinoIcons.chevron_right)),
+                      CupertinoButton(
+                        padding: EdgeInsets.zero,
+                        onPressed: selectedChapter > 0
+                            ? () => setState(() => selectedChapter--)
+                            : null,
+                        child: const Icon(CupertinoIcons.chevron_left),
+                      ),
+                      CupertinoButton(
+                        padding: EdgeInsets.zero,
+                        onPressed: selectedChapter < book.chapters.length - 1
+                            ? () => setState(() => selectedChapter++)
+                            : null,
+                        child: const Icon(CupertinoIcons.chevron_right),
+                      ),
                     ],
                   ),
                 ),
@@ -348,12 +484,22 @@ class _BibleScreenState extends State<BibleScreen> with WidgetsBindingObserver {
     );
   }
 
-  void _showVerseOptions(BuildContext context, String verseText, String verseReference, String book, int chapter, String verse) {
-    final isBookmarked = _bookmarks.any((b) => b.verseReference == verseReference);
+  void _showVerseOptions(
+    BuildContext context,
+    String verseText,
+    String verseReference,
+    String book,
+    int chapter,
+    String verse,
+  ) {
+    final isBookmarked = _bookmarks.any(
+      (b) => b.verseReference == verseReference,
+    );
     final primary = CupertinoTheme.of(context).primaryColor;
     final onPrimary = CupertinoTheme.of(context).primaryContrastingColor;
     final surface = CupertinoTheme.of(context).scaffoldBackgroundColor;
-    final fillColor = CupertinoColors.secondarySystemGroupedBackground.resolveFrom(context);
+    final fillColor = CupertinoColors.secondarySystemGroupedBackground
+        .resolveFrom(context);
     final label = CupertinoColors.label.resolveFrom(context);
 
     showCupertinoModalPopup(
@@ -368,13 +514,31 @@ class _BibleScreenState extends State<BibleScreen> with WidgetsBindingObserver {
               Container(
                 width: double.infinity,
                 padding: const EdgeInsets.all(16),
-                decoration: BoxDecoration(color: fillColor, borderRadius: BorderRadius.circular(12)),
+                decoration: BoxDecoration(
+                  color: fillColor,
+                  borderRadius: BorderRadius.circular(12),
+                ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(verseReference, style: TextStyle(fontWeight: FontWeight.bold, color: primary, fontSize: 16, decoration: TextDecoration.none)),
+                    Text(
+                      verseReference,
+                      style: TextStyle(
+                        fontWeight: FontWeight.bold,
+                        color: primary,
+                        fontSize: 16,
+                        decoration: TextDecoration.none,
+                      ),
+                    ),
                     const SizedBox(height: 8),
-                    Text(verseText, style: TextStyle(color: label, fontSize: 16, decoration: TextDecoration.none)),
+                    Text(
+                      verseText,
+                      style: TextStyle(
+                        color: label,
+                        fontSize: 16,
+                        decoration: TextDecoration.none,
+                      ),
+                    ),
                   ],
                 ),
               ),
@@ -386,15 +550,32 @@ class _BibleScreenState extends State<BibleScreen> with WidgetsBindingObserver {
                       color: fillColor,
                       padding: const EdgeInsets.symmetric(vertical: 12),
                       onPressed: () {
-                        Clipboard.setData(ClipboardData(text: '$verseText\n\n$verseReference'));
+                        Clipboard.setData(
+                          ClipboardData(text: '$verseText\n\n$verseReference'),
+                        );
                         Navigator.pop(ctx);
-                        Fluttertoast.showToast(msg: 'Verse copied to clipboard');
+                        Fluttertoast.showToast(
+                          msg: 'Verse copied to clipboard',
+                        );
                       },
-                      child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-                        Icon(CupertinoIcons.doc_on_doc, color: primary, size: 18),
-                        const SizedBox(width: 6),
-                        Text('Copy', style: TextStyle(color: primary, decoration: TextDecoration.none)),
-                      ]),
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Icon(
+                            CupertinoIcons.doc_on_doc,
+                            color: primary,
+                            size: 18,
+                          ),
+                          const SizedBox(width: 6),
+                          Text(
+                            'Copy',
+                            style: TextStyle(
+                              color: primary,
+                              decoration: TextDecoration.none,
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
                   ),
                   const SizedBox(width: 12),
@@ -402,14 +583,23 @@ class _BibleScreenState extends State<BibleScreen> with WidgetsBindingObserver {
                     child: CupertinoButton.filled(
                       padding: const EdgeInsets.symmetric(vertical: 12),
                       onPressed: () {
-                        Share.share('$verseText\n\n$verseReference', subject: 'Bible Verse: $verseReference');
+                        Share.share(
+                          '$verseText\n\n$verseReference',
+                          subject: 'Bible Verse: $verseReference',
+                        );
                         Navigator.pop(ctx);
                       },
-                      child: const Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-                        Icon(CupertinoIcons.share, size: 18),
-                        SizedBox(width: 6),
-                        Text('Share', style: TextStyle(decoration: TextDecoration.none)),
-                      ]),
+                      child: const Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Icon(CupertinoIcons.share, size: 18),
+                          SizedBox(width: 6),
+                          Text(
+                            'Share',
+                            style: TextStyle(decoration: TextDecoration.none),
+                          ),
+                        ],
+                      ),
                     ),
                   ),
                   const SizedBox(width: 12),
@@ -417,11 +607,19 @@ class _BibleScreenState extends State<BibleScreen> with WidgetsBindingObserver {
                     color: isBookmarked ? primary : fillColor,
                     padding: const EdgeInsets.all(12),
                     onPressed: () async {
-                      await _toggleBookmark(verseText, verseReference, book, chapter, verse);
+                      await _toggleBookmark(
+                        verseText,
+                        verseReference,
+                        book,
+                        chapter,
+                        verse,
+                      );
                       Navigator.pop(ctx);
                     },
                     child: Icon(
-                      isBookmarked ? CupertinoIcons.bookmark_fill : CupertinoIcons.bookmark,
+                      isBookmarked
+                          ? CupertinoIcons.bookmark_fill
+                          : CupertinoIcons.bookmark,
                       color: isBookmarked ? onPrimary : primary,
                       size: 20,
                     ),

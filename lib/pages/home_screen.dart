@@ -46,9 +46,11 @@ class _HomeScreenState extends State<HomeScreen> {
       final last = DateTime.tryParse(lastReadDate);
       if (last != null) {
         final today = DateTime.now();
-        if (DateTime(today.year, today.month, today.day)
-                .difference(DateTime(last.year, last.month, last.day))
-                .inDays >
+        if (DateTime(
+              today.year,
+              today.month,
+              today.day,
+            ).difference(DateTime(last.year, last.month, last.day)).inDays >
             1) {
           await box.put("readingStreak", 0);
         }
@@ -61,13 +63,15 @@ class _HomeScreenState extends State<HomeScreen> {
     final title = result["title"] as String? ?? "";
     final content = result["content"] as String? ?? "";
     if (title.isEmpty && content.isEmpty) return;
-    await NoteDatabase().addNote(Note(
-      title: title,
-      content: content,
-      date: DateTime.now(),
-      isBookmark: false,
-      isLocalOnly: true,
-    ));
+    await NoteDatabase().addNote(
+      Note(
+        title: title,
+        content: content,
+        date: DateTime.now(),
+        isBookmark: false,
+        isLocalOnly: true,
+      ),
+    );
     await _loadRecentNotes();
   }
 
@@ -75,8 +79,10 @@ class _HomeScreenState extends State<HomeScreen> {
     final theme = CupertinoTheme.of(context);
     final primary = theme.primaryColor;
     // secondarySystemGroupedBackground = card surface inside grouped bg
-    final cardColor = CupertinoColors.secondarySystemGroupedBackground.resolveFrom(context);
-    final fillColor = CupertinoColors.tertiarySystemGroupedBackground.resolveFrom(context);
+    final cardColor = CupertinoColors.secondarySystemGroupedBackground
+        .resolveFrom(context);
+    final fillColor = CupertinoColors.tertiarySystemGroupedBackground
+        .resolveFrom(context);
     final labelColor = CupertinoColors.label.resolveFrom(context);
     final secondaryLabel = CupertinoColors.secondaryLabel.resolveFrom(context);
 
@@ -106,7 +112,6 @@ class _HomeScreenState extends State<HomeScreen> {
               const Spacer(),
               CupertinoButton(
                 padding: EdgeInsets.zero,
-                minSize: 0,
                 onPressed: () async {
                   final result = await Navigator.push(
                     context,
@@ -116,79 +121,113 @@ class _HomeScreenState extends State<HomeScreen> {
                     await _addNote(result);
                   }
                 },
-                child: Icon(CupertinoIcons.add_circled, color: primary, size: 24),
+                child: Icon(
+                  CupertinoIcons.add_circled,
+                  color: primary,
+                  size: 24,
+                ),
+                minimumSize: Size(0, 0),
               ),
             ],
           ),
           const SizedBox(height: 12),
           if (_isLoadingNotes)
-            const Center(child: Padding(padding: EdgeInsets.all(20), child: CupertinoActivityIndicator()))
+            const Center(
+              child: Padding(
+                padding: EdgeInsets.all(20),
+                child: CupertinoActivityIndicator(),
+              ),
+            )
           else if (_recentNotes.isEmpty)
             Container(
               width: double.infinity,
               padding: const EdgeInsets.all(20),
-              decoration: BoxDecoration(color: fillColor, borderRadius: BorderRadius.circular(12)),
+              decoration: BoxDecoration(
+                color: fillColor,
+                borderRadius: BorderRadius.circular(12),
+              ),
               child: Column(
                 children: [
-                  Icon(CupertinoIcons.doc_text_fill, size: 40, color: secondaryLabel),
+                  Icon(
+                    CupertinoIcons.doc_text_fill,
+                    size: 40,
+                    color: secondaryLabel,
+                  ),
                   const SizedBox(height: 8),
                   Text(
                     "No notes yet",
-                    style: TextStyle(fontSize: 14, color: secondaryLabel, decoration: TextDecoration.none),
+                    style: TextStyle(
+                      fontSize: 14,
+                      color: secondaryLabel,
+                      decoration: TextDecoration.none,
+                    ),
                     textAlign: TextAlign.center,
                   ),
                 ],
               ),
             )
           else
-            ...(_recentNotes.map((note) => Container(
-                  margin: const EdgeInsets.only(bottom: 10),
-                  padding: const EdgeInsets.all(12),
-                  decoration: BoxDecoration(color: fillColor, borderRadius: BorderRadius.circular(12)),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        children: [
-                          Expanded(
-                            child: Text(
-                              note.title,
-                              style: TextStyle(
-                                fontSize: 15,
-                                fontWeight: FontWeight.w600,
-                                color: labelColor,
-                                decoration: TextDecoration.none,
-                              ),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
+            ...(_recentNotes.map(
+              (note) => Container(
+                margin: const EdgeInsets.only(bottom: 10),
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: fillColor,
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            note.title,
+                            style: TextStyle(
+                              fontSize: 15,
+                              fontWeight: FontWeight.w600,
+                              color: labelColor,
+                              decoration: TextDecoration.none,
                             ),
-                          ),
-                          if (note.isBookmark)
-                            Icon(CupertinoIcons.bookmark_fill, size: 14, color: primary),
-                        ],
-                      ),
-                      if (note.verseReference != null) ...[
-                        const SizedBox(height: 3),
-                        Text(
-                          note.verseReference!,
-                          style: TextStyle(
-                            fontSize: 12,
-                            color: primary,
-                            fontStyle: FontStyle.italic,
-                            decoration: TextDecoration.none,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
                           ),
                         ),
+                        if (note.isBookmark)
+                          Icon(
+                            CupertinoIcons.bookmark_fill,
+                            size: 14,
+                            color: primary,
+                          ),
                       ],
+                    ),
+                    if (note.verseReference != null) ...[
                       const SizedBox(height: 3),
                       Text(
-                        note.content,
-                        style: TextStyle(fontSize: 13, color: secondaryLabel, decoration: TextDecoration.none),
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
+                        note.verseReference!,
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: primary,
+                          fontStyle: FontStyle.italic,
+                          decoration: TextDecoration.none,
+                        ),
                       ),
                     ],
-                  ),
-                ))),
+                    const SizedBox(height: 3),
+                    Text(
+                      note.content,
+                      style: TextStyle(
+                        fontSize: 13,
+                        color: secondaryLabel,
+                        decoration: TextDecoration.none,
+                      ),
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ],
+                ),
+              ),
+            )),
         ],
       ),
     );
@@ -204,12 +243,18 @@ class _HomeScreenState extends State<HomeScreen> {
     final isWideContent = screenWidth > 800;
 
     return CupertinoPageScaffold(
-      backgroundColor: CupertinoColors.systemGroupedBackground.resolveFrom(context),
+      backgroundColor: CupertinoColors.systemGroupedBackground.resolveFrom(
+        context,
+      ),
       navigationBar: CupertinoNavigationBar(
         leading: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Icon(CupertinoIcons.flame_fill, color: CupertinoColors.systemOrange, size: 16),
+            const Icon(
+              CupertinoIcons.flame_fill,
+              color: CupertinoColors.systemOrange,
+              size: 16,
+            ),
             const SizedBox(width: 3),
             Text(
               '$_streakCount',
@@ -240,7 +285,13 @@ class _HomeScreenState extends State<HomeScreen> {
                   child: Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Expanded(flex: 2, child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [DailyVerseWidget()])),
+                      Expanded(
+                        flex: 2,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [DailyVerseWidget()],
+                        ),
+                      ),
                       const SizedBox(width: 16),
                       Expanded(flex: 1, child: _buildRecentNotes(context)),
                     ],

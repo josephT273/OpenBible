@@ -40,12 +40,18 @@ class HomePageState extends State<HomePage> {
 
   Widget _buildPage() {
     switch (_currentIndex) {
-      case 0: return HomeScreen();
-      case 1: return const BibleScreen();
-      case 2: return const SearchScreen();
-      case 3: return const NotesScreen();
-      case 4: return const SettingsScreen();
-      default: return HomeScreen();
+      case 0:
+        return HomeScreen();
+      case 1:
+        return const BibleScreen();
+      case 2:
+        return const SearchScreen();
+      case 3:
+        return const NotesScreen();
+      case 4:
+        return const SettingsScreen();
+      default:
+        return HomeScreen();
     }
   }
 
@@ -84,11 +90,18 @@ class HomePageState extends State<HomePage> {
                   children: [
                     const SizedBox(height: 16),
                     Consumer<BibleProvider>(
-                      builder: (_, provider, __) => Container(
-                        margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                      builder: (_, provider, _) => Container(
+                        margin: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 8,
+                        ),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 8,
+                        ),
                         decoration: BoxDecoration(
-                          color: CupertinoColors.tertiarySystemGroupedBackground.resolveFrom(context),
+                          color: CupertinoColors.tertiarySystemGroupedBackground
+                              .resolveFrom(context),
                           borderRadius: BorderRadius.circular(8),
                         ),
                         child: Row(
@@ -100,7 +113,9 @@ class HomePageState extends State<HomePage> {
                               provider.currentVersion?.id ?? 'Version',
                               style: TextStyle(
                                 fontWeight: FontWeight.bold,
-                                color: CupertinoColors.label.resolveFrom(context),
+                                color: CupertinoColors.label.resolveFrom(
+                                  context,
+                                ),
                                 decoration: TextDecoration.none,
                                 fontSize: 14,
                               ),
@@ -116,21 +131,35 @@ class HomePageState extends State<HomePage> {
                         onTap: () => setState(() => _currentIndex = i),
                         child: Container(
                           width: double.infinity,
-                          margin: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                          margin: const EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 2,
+                          ),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 10,
+                          ),
                           decoration: BoxDecoration(
-                            color: isSelected ? primary.withValues(alpha: 0.15) : null,
+                            color: isSelected
+                                ? primary.withValues(alpha: 0.15)
+                                : null,
                             borderRadius: BorderRadius.circular(8),
                           ),
                           child: Row(
                             children: [
-                              Icon(_icons[i], size: 18, color: isSelected ? primary : secondaryLabel),
+                              Icon(
+                                _icons[i],
+                                size: 18,
+                                color: isSelected ? primary : secondaryLabel,
+                              ),
                               const SizedBox(width: 12),
                               Text(
                                 _labels[i],
                                 style: TextStyle(
                                   color: isSelected ? primary : secondaryLabel,
-                                  fontWeight: isSelected ? FontWeight.w600 : FontWeight.normal,
+                                  fontWeight: isSelected
+                                      ? FontWeight.w600
+                                      : FontWeight.normal,
                                   fontSize: 15,
                                   decoration: TextDecoration.none,
                                 ),
@@ -158,7 +187,9 @@ class HomePageState extends State<HomePage> {
           SizedBox.expand(
             child: MediaQuery(
               data: MediaQuery.of(context).copyWith(
-                padding: MediaQuery.of(context).padding.copyWith(bottom: bottomBarHeight),
+                padding: MediaQuery.of(
+                  context,
+                ).padding.copyWith(bottom: bottomBarHeight),
               ),
               child: _buildPage(),
             ),
@@ -172,7 +203,10 @@ class HomePageState extends State<HomePage> {
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Container(height: 0.5, color: CupertinoColors.separator.withValues(alpha: 0.8)),
+                  Container(
+                    height: 0.5,
+                    color: CupertinoColors.separator.withValues(alpha: 0.8),
+                  ),
                   SizedBox(
                     height: 50,
                     child: Row(
@@ -185,12 +219,18 @@ class HomePageState extends State<HomePage> {
                             child: Column(
                               mainAxisAlignment: MainAxisAlignment.center,
                               children: [
-                                Icon(_icons[i], size: 22, color: isSelected ? primary : secondaryLabel),
+                                Icon(
+                                  _icons[i],
+                                  size: 22,
+                                  color: isSelected ? primary : secondaryLabel,
+                                ),
                                 Text(
                                   _labels[i],
                                   style: TextStyle(
                                     fontSize: 10,
-                                    color: isSelected ? primary : secondaryLabel,
+                                    color: isSelected
+                                        ? primary
+                                        : secondaryLabel,
                                     decoration: TextDecoration.none,
                                   ),
                                 ),
