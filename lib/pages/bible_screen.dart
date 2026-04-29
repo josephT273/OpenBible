@@ -269,6 +269,53 @@ class _BibleScreenState extends State<BibleScreen> with WidgetsBindingObserver {
   int _parseVerseNumber(String verse) =>
       int.tryParse(verse.contains('-') ? verse.split('-')[0] : verse) ?? 1;
 
+  String _cleanVerseText(String text) =>
+      text.replaceAll(RegExp(r'\{[HG]\d+\}'), '');
+
+  /// Builds a TextSpan with Strong's numbers as small superscript colored spans
+  InlineSpan _buildVerseSpan(
+    String text,
+    Color baseColor,
+    Color strongColor,
+    double fontSize,
+    String? fontFamily,
+  ) {
+    final spans = <InlineSpan>[];
+    final pattern = RegExp(r'\{([HG]\d+)\}');
+    int last = 0;
+    for (final match in pattern.allMatches(text)) {
+      if (match.start > last) {
+        spans.add(TextSpan(
+          text: text.substring(last, match.start),
+          style: TextStyle(color: baseColor, fontSize: fontSize, fontFamily: fontFamily, height: 1.7, decoration: TextDecoration.none),
+        ));
+      }
+      spans.add(WidgetSpan(
+        alignment: PlaceholderAlignment.top,
+        child: Transform.translate(
+          offset: const Offset(1, -3),
+          child: Text(
+            match.group(1)!,
+            style: TextStyle(
+              color: strongColor,
+              fontSize: fontSize * 0.6,
+              fontWeight: FontWeight.w600,
+              decoration: TextDecoration.none,
+            ),
+          ),
+        ),
+      ));
+      last = match.end;
+    }
+    if (last < text.length) {
+      spans.add(TextSpan(
+        text: text.substring(last),
+        style: TextStyle(color: baseColor, fontSize: fontSize, fontFamily: fontFamily, height: 1.7, decoration: TextDecoration.none),
+      ));
+    }
+    return TextSpan(children: spans);
+  }
+
   Future<void> _updateReadingStreak() async {
     final bookBox = await Hive.openBox("settings");
     final now = DateTime.now();
@@ -423,7 +470,7 @@ class _BibleScreenState extends State<BibleScreen> with WidgetsBindingObserver {
                       return GestureDetector(
                         onLongPress: () => _showVerseOptions(
                           context,
-                          verseText.text,
+                          _cleanVerseText(verseText.text),
                           verseReference,
                           book.title,
                           selectedChapter + 1,
@@ -431,7 +478,7 @@ class _BibleScreenState extends State<BibleScreen> with WidgetsBindingObserver {
                         ),
                         onTap: () => _showVerseOptions(
                           context,
-                          verseText.text,
+                          _cleanVerseText(verseText.text),
                           verseReference,
                           book.title,
                           selectedChapter + 1,
@@ -492,18 +539,16 @@ class _BibleScreenState extends State<BibleScreen> with WidgetsBindingObserver {
                                     ),
                                   ),
                                   Expanded(
-                                    child: Text(
-                                      verseText.text,
-                                      style: TextStyle(
-                                        color: isBookmarked
-                                            ? bookmarkColor
-                                            : label,
-                                        fontSize: fontSettings.fontSize,
-                                        fontFamily: fontSettings
-                                            .getFontFamily(),
-                                        height: 1.7,
-                                        decoration: TextDecoration.none,
-                                      ),
+                                    child: RichText(
+                                      text: TextSpan(children: [
+                                        _buildVerseSpan(
+                                          verseText.text,
+                                          isBookmarked ? bookmarkColor : label,
+                                          CupertinoColors.systemTeal.resolveFrom(context),
+                                          fontSettings.fontSize,
+                                          fontSettings.getFontFamily(),
+                                        ),
+                                      ]),
                                     ),
                                   ),
                                 ],

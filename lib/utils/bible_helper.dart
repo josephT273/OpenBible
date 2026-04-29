@@ -98,7 +98,8 @@ Future<List<Map<String, dynamic>>> searchBible(
       final bookTitle = row['bookTitle'].toString();
       final chapterNum = row['chapterNum'];
       final verseNum = row['verseNum'].toString();
-      final verseText = row['verseText'].toString();
+      final verseText = row['verseText'].toString()
+          .replaceAll(RegExp(r'\{[HG]\d+\}'), '');
 
       results.add({
         "text": verseText,
