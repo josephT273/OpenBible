@@ -52,7 +52,9 @@ class _SearchScreenState extends State<SearchScreen> {
     if (query.isEmpty) { setState(() { _filtered = []; _loading = false; }); return; }
     setState(() => _loading = true);
     final provider = context.read<BibleProvider>();
-    final results = await searchBible(query, provider.currentVersion?.id ?? 'KJV', bookName: _searchCurrentBookOnly ? _currentBook : null);
+    // Use file (e.g. "kjv.sqlite") — searchBible strips .sqlite internally
+    final versionFile = provider.currentVersion?.file ?? 'KJV.sqlite';
+    final results = await searchBible(query, versionFile, bookName: _searchCurrentBookOnly ? _currentBook : null);
     if (!mounted) return;
     setState(() { _filtered = results; _loading = false; });
   }
@@ -63,7 +65,7 @@ class _SearchScreenState extends State<SearchScreen> {
     if (book == null || chapter == null) return;
     final settingsBox = await Hive.openBox("settings");
     final provider = context.read<BibleProvider>();
-    await settingsBox.put("lastVersion", provider.currentVersion?.id ?? "KJV");
+    await settingsBox.put("lastVersion", provider.currentVersion?.file ?? "KJV.sqlite");
     await settingsBox.put("lastBook", book);
     await settingsBox.put("lastChapter", chapter);
     await settingsBox.put("lastVerse", verse['verse'] as String?);
