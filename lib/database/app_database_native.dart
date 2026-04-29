@@ -7,7 +7,7 @@ import 'package:path/path.dart' as p;
 import 'package:openbible/models/notes.dart' as note_model;
 import 'package:openbible/models/verse_bookmark.dart' as bookmark_model;
 
-part 'app_database.g.dart';
+part 'app_database_native.g.dart';
 
 @UseRowClass(note_model.Note)
 class Notes extends Table {
