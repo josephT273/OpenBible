@@ -1,7 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/widget_root"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
+    android:focusable="true"
     android:orientation="vertical"
     android:padding="18dp"
     android:background="@drawable/widget_background"
@@ -18,7 +20,7 @@
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
-            android:text="📖 Daily Verse"
+            android:text="@string/daily_verse"
             android:textSize="13sp"
             android:textStyle="bold"
             android:textColor="#D4AF37" />
@@ -26,12 +28,13 @@
     </LinearLayout>
 
     <!-- Divider -->
-    <View
+    <ImageView
         android:layout_width="match_parent"
         android:layout_height="1dp"
         android:layout_marginTop="10dp"
         android:layout_marginBottom="10dp"
-        android:background="#26FFFFFF" />
+        android:background="#26FFFFFF"
+        android:importantForAccessibility="no" />
 
     <!-- Verse text -->
     <TextView
@@ -39,7 +42,7 @@
         android:layout_width="match_parent"
         android:layout_height="0dp"
         android:layout_weight="1"
-        android:text="For God so loved the world that he gave his one and only Son..."
+        android:text="@string/sample_verse"
         android:textSize="14sp"
         android:lineSpacingMultiplier="1.4"
         android:textColor="#EDEDED"
@@ -58,7 +61,7 @@
         android:paddingTop="5dp"
         android:paddingBottom="5dp"
         android:background="@drawable/verse_reference_background"
-        android:text="John 3:16"
+        android:text="@string/sample_chapter"
         android:textColor="#D4AF37"
         android:textSize="12sp"
         android:textStyle="italic" />

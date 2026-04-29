@@ -2,4 +2,7 @@
 <resources>
     <string name="app_name">OpenBible</string>
     <string name="daily_verse_widget_description">Daily Bible verse with current time</string>
+    <string name="daily_verse">📖 Daily Verse</string>
+    <string name="sample_verse">For God so loved the world that he gave his one and only Son...</string>
+    <string name="sample_chapter">John 3:16</string>
 </resources>
