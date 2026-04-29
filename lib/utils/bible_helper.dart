@@ -16,6 +16,7 @@ Future<List<BibleVersion>> loadBibleVersions() async {
   for (var file in files) {
     if (file is File && file.path.endsWith('.sqlite')) {
       final fileName = p.basename(file.path);
+      if (fileName == 'db.sqlite') continue; // skip app's own database
       String id = fileName.replaceAll('.sqlite', '');
       String name = id;
       String description = '';

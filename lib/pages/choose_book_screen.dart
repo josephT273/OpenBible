@@ -112,17 +112,27 @@ class _ChooseBookScreenState extends State<ChooseBookScreen> {
     return CupertinoPageScaffold(
       navigationBar: CupertinoNavigationBar(
         middle: const Text("Select Book"),
-        leading: CupertinoButton(
-          padding: EdgeInsets.zero,
-          onPressed: () => Navigator.pushNamed(context, '/manager'),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const Icon(CupertinoIcons.cloud_download, size: 16),
-              const SizedBox(width: 4),
-              Text('Manager', style: TextStyle(fontSize: 13, color: CupertinoTheme.of(context).primaryColor, decoration: TextDecoration.none)),
-            ],
-          ),
+        leading: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            CupertinoButton(
+              padding: EdgeInsets.zero,
+              onPressed: () => Navigator.pop(context),
+              child: const Icon(CupertinoIcons.back, size: 22),
+            ),
+            CupertinoButton(
+              padding: const EdgeInsets.only(left: 4),
+              onPressed: () => Navigator.pushNamed(context, '/manager'),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Icon(CupertinoIcons.cloud_download, size: 15),
+                  const SizedBox(width: 3),
+                  Text('Manager', style: TextStyle(fontSize: 12, color: CupertinoTheme.of(context).primaryColor, decoration: TextDecoration.none)),
+                ],
+              ),
+            ),
+          ],
         ),
         trailing: Consumer<BibleProvider>(
           builder: (context, provider, _) => CupertinoButton(
