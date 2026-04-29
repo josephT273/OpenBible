@@ -86,6 +86,24 @@ class _ChooseBookScreenState extends State<ChooseBookScreen> {
                   );
                 }),
                 const SizedBox(height: 8),
+                Container(height: 0.5, color: CupertinoColors.separator),
+                GestureDetector(
+                  onTap: () {
+                    Navigator.pop(ctx);
+                    Navigator.pushNamed(context, '/manager');
+                  },
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                    child: Row(
+                      children: [
+                        Icon(CupertinoIcons.cloud_download, color: primary, size: 20),
+                        const SizedBox(width: 12),
+                        Text('Download More Bibles', style: TextStyle(fontSize: 16, color: primary, decoration: TextDecoration.none)),
+                      ],
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 8),
               ],
             ),
           ),
