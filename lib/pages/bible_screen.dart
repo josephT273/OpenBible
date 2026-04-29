@@ -273,7 +273,7 @@ class _BibleScreenState extends State<BibleScreen> with WidgetsBindingObserver {
       text.replaceAll(RegExp(r'\{[HG]\d+\}'), '');
 
   /// Builds a TextSpan with Strong's numbers as small superscript colored spans
-  InlineSpan _buildVerseSpan(
+  TextSpan _buildVerseSpan(
     String text,
     Color baseColor,
     Color strongColor,
@@ -540,15 +540,14 @@ class _BibleScreenState extends State<BibleScreen> with WidgetsBindingObserver {
                                   ),
                                   Expanded(
                                     child: RichText(
-                                      text: TextSpan(children: [
-                                        _buildVerseSpan(
-                                          verseText.text,
-                                          isBookmarked ? bookmarkColor : label,
-                                          CupertinoColors.systemTeal.resolveFrom(context),
-                                          fontSettings.fontSize,
-                                          fontSettings.getFontFamily(),
-                                        ),
-                                      ]),
+                                      textDirection: Directionality.of(context),
+                                      text: _buildVerseSpan(
+                                        verseText.text,
+                                        isBookmarked ? bookmarkColor : label,
+                                        CupertinoColors.systemTeal.resolveFrom(context),
+                                        fontSettings.fontSize,
+                                        fontSettings.getFontFamily(),
+                                      ),
                                     ),
                                   ),
                                 ],

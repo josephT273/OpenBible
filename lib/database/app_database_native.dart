@@ -43,6 +43,7 @@ class VerseBookmarks extends Table {
 }
 
 class DeletedNotes extends Table {
+  IntColumn get id => integer().autoIncrement()();
   IntColumn get noteId => integer().unique()();
 }
 
@@ -95,13 +96,16 @@ class AppDatabase extends _$AppDatabase {
   }
 
   @override
-  int get schemaVersion => 2;
+  int get schemaVersion => 3;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
     onUpgrade: (m, from, to) async {
       if (from < 2) {
         await m.addColumn(verseBookmarks, verseBookmarks.color);
+      }
+      if (from < 3) {
+        await m.addColumn(deletedNotes, deletedNotes.id);
       }
     },
   );

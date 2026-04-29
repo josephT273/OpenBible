@@ -1012,6 +1012,19 @@ class $DeletedNotesTable extends DeletedNotes
   final GeneratedDatabase attachedDatabase;
   final String? _alias;
   $DeletedNotesTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    hasAutoIncrement: true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'PRIMARY KEY AUTOINCREMENT',
+    ),
+  );
   static const VerificationMeta _noteIdMeta = const VerificationMeta('noteId');
   @override
   late final GeneratedColumn<int> noteId = GeneratedColumn<int>(
@@ -1023,7 +1036,7 @@ class $DeletedNotesTable extends DeletedNotes
     defaultConstraints: GeneratedColumn.constraintIsAlways('UNIQUE'),
   );
   @override
-  List<GeneratedColumn> get $columns => [noteId];
+  List<GeneratedColumn> get $columns => [id, noteId];
   @override
   String get aliasedName => _alias ?? actualTableName;
   @override
@@ -1036,6 +1049,9 @@ class $DeletedNotesTable extends DeletedNotes
   }) {
     final context = VerificationContext();
     final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
     if (data.containsKey('note_id')) {
       context.handle(
         _noteIdMeta,
@@ -1048,11 +1064,15 @@ class $DeletedNotesTable extends DeletedNotes
   }
 
   @override
-  Set<GeneratedColumn> get $primaryKey => const {};
+  Set<GeneratedColumn> get $primaryKey => {id};
   @override
   DeletedNote map(Map<String, dynamic> data, {String? tablePrefix}) {
     final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
     return DeletedNote(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
       noteId: attachedDatabase.typeMapping.read(
         DriftSqlType.int,
         data['${effectivePrefix}note_id'],
@@ -1067,17 +1087,19 @@ class $DeletedNotesTable extends DeletedNotes
 }
 
 class DeletedNote extends DataClass implements Insertable<DeletedNote> {
+  final int id;
   final int noteId;
-  const DeletedNote({required this.noteId});
+  const DeletedNote({required this.id, required this.noteId});
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
     map['note_id'] = Variable<int>(noteId);
     return map;
   }
 
   DeletedNotesCompanion toCompanion(bool nullToAbsent) {
-    return DeletedNotesCompanion(noteId: Value(noteId));
+    return DeletedNotesCompanion(id: Value(id), noteId: Value(noteId));
   }
 
   factory DeletedNote.fromJson(
@@ -1085,18 +1107,25 @@ class DeletedNote extends DataClass implements Insertable<DeletedNote> {
     ValueSerializer? serializer,
   }) {
     serializer ??= driftRuntimeOptions.defaultSerializer;
-    return DeletedNote(noteId: serializer.fromJson<int>(json['noteId']));
+    return DeletedNote(
+      id: serializer.fromJson<int>(json['id']),
+      noteId: serializer.fromJson<int>(json['noteId']),
+    );
   }
   @override
   Map<String, dynamic> toJson({ValueSerializer? serializer}) {
     serializer ??= driftRuntimeOptions.defaultSerializer;
-    return <String, dynamic>{'noteId': serializer.toJson<int>(noteId)};
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'noteId': serializer.toJson<int>(noteId),
+    };
   }
 
-  DeletedNote copyWith({int? noteId}) =>
-      DeletedNote(noteId: noteId ?? this.noteId);
+  DeletedNote copyWith({int? id, int? noteId}) =>
+      DeletedNote(id: id ?? this.id, noteId: noteId ?? this.noteId);
   DeletedNote copyWithCompanion(DeletedNotesCompanion data) {
     return DeletedNote(
+      id: data.id.present ? data.id.value : this.id,
       noteId: data.noteId.present ? data.noteId.value : this.noteId,
     );
   }
@@ -1104,55 +1133,58 @@ class DeletedNote extends DataClass implements Insertable<DeletedNote> {
   @override
   String toString() {
     return (StringBuffer('DeletedNote(')
+          ..write('id: $id, ')
           ..write('noteId: $noteId')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode => noteId.hashCode;
+  int get hashCode => Object.hash(id, noteId);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
-      (other is DeletedNote && other.noteId == this.noteId);
+      (other is DeletedNote &&
+          other.id == this.id &&
+          other.noteId == this.noteId);
 }
 
 class DeletedNotesCompanion extends UpdateCompanion<DeletedNote> {
+  final Value<int> id;
   final Value<int> noteId;
-  final Value<int> rowid;
   const DeletedNotesCompanion({
+    this.id = const Value.absent(),
     this.noteId = const Value.absent(),
-    this.rowid = const Value.absent(),
   });
   DeletedNotesCompanion.insert({
+    this.id = const Value.absent(),
     required int noteId,
-    this.rowid = const Value.absent(),
   }) : noteId = Value(noteId);
   static Insertable<DeletedNote> custom({
+    Expression<int>? id,
     Expression<int>? noteId,
-    Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
+      if (id != null) 'id': id,
       if (noteId != null) 'note_id': noteId,
-      if (rowid != null) 'rowid': rowid,
     });
   }
 
-  DeletedNotesCompanion copyWith({Value<int>? noteId, Value<int>? rowid}) {
+  DeletedNotesCompanion copyWith({Value<int>? id, Value<int>? noteId}) {
     return DeletedNotesCompanion(
+      id: id ?? this.id,
       noteId: noteId ?? this.noteId,
-      rowid: rowid ?? this.rowid,
     );
   }
 
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
     if (noteId.present) {
       map['note_id'] = Variable<int>(noteId.value);
-    }
-    if (rowid.present) {
-      map['rowid'] = Variable<int>(rowid.value);
     }
     return map;
   }
@@ -1160,8 +1192,8 @@ class DeletedNotesCompanion extends UpdateCompanion<DeletedNote> {
   @override
   String toString() {
     return (StringBuffer('DeletedNotesCompanion(')
-          ..write('noteId: $noteId, ')
-          ..write('rowid: $rowid')
+          ..write('id: $id, ')
+          ..write('noteId: $noteId')
           ..write(')'))
         .toString();
   }
@@ -3149,9 +3181,9 @@ typedef $$VerseBookmarksTableProcessedTableManager =
       PrefetchHooks Function()
     >;
 typedef $$DeletedNotesTableCreateCompanionBuilder =
-    DeletedNotesCompanion Function({required int noteId, Value<int> rowid});
+    DeletedNotesCompanion Function({Value<int> id, required int noteId});
 typedef $$DeletedNotesTableUpdateCompanionBuilder =
-    DeletedNotesCompanion Function({Value<int> noteId, Value<int> rowid});
+    DeletedNotesCompanion Function({Value<int> id, Value<int> noteId});
 
 class $$DeletedNotesTableFilterComposer
     extends Composer<_$AppDatabase, $DeletedNotesTable> {
@@ -3162,6 +3194,11 @@ class $$DeletedNotesTableFilterComposer
     super.$addJoinBuilderToRootComposer,
     super.$removeJoinBuilderFromRootComposer,
   });
+  ColumnFilters<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
   ColumnFilters<int> get noteId => $composableBuilder(
     column: $table.noteId,
     builder: (column) => ColumnFilters(column),
@@ -3177,6 +3214,11 @@ class $$DeletedNotesTableOrderingComposer
     super.$addJoinBuilderToRootComposer,
     super.$removeJoinBuilderFromRootComposer,
   });
+  ColumnOrderings<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<int> get noteId => $composableBuilder(
     column: $table.noteId,
     builder: (column) => ColumnOrderings(column),
@@ -3192,6 +3234,9 @@ class $$DeletedNotesTableAnnotationComposer
     super.$addJoinBuilderToRootComposer,
     super.$removeJoinBuilderFromRootComposer,
   });
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
   GeneratedColumn<int> get noteId =>
       $composableBuilder(column: $table.noteId, builder: (column) => column);
 }
@@ -3227,14 +3272,12 @@ class $$DeletedNotesTableTableManager
               $$DeletedNotesTableAnnotationComposer($db: db, $table: table),
           updateCompanionCallback:
               ({
+                Value<int> id = const Value.absent(),
                 Value<int> noteId = const Value.absent(),
-                Value<int> rowid = const Value.absent(),
-              }) => DeletedNotesCompanion(noteId: noteId, rowid: rowid),
+              }) => DeletedNotesCompanion(id: id, noteId: noteId),
           createCompanionCallback:
-              ({
-                required int noteId,
-                Value<int> rowid = const Value.absent(),
-              }) => DeletedNotesCompanion.insert(noteId: noteId, rowid: rowid),
+              ({Value<int> id = const Value.absent(), required int noteId}) =>
+                  DeletedNotesCompanion.insert(id: id, noteId: noteId),
           withReferenceMapper: (p0) => p0
               .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
               .toList(),

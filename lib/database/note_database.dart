@@ -23,7 +23,7 @@ class NoteDatabase {
 
   Future<void> _loadDeletedIds() async {
     final stored = await _db.getDeletedNotes();
-    deletedNoteIds = stored.map((row) => row.noteId).whereType<int>().toList();
+    deletedNoteIds = stored.map((row) => row.noteId).toList();
   }
 
   Future<void> loadNotes() async {
@@ -42,7 +42,7 @@ class NoteDatabase {
 
   Future<void> deleteNoteById(int? remoteId, int? localId) async {
     if (remoteId != null) {
-      await _db.addDeletedNote(drift_db.DeletedNote(noteId: remoteId));
+      await _db.addDeletedNote(drift_db.DeletedNote(id: 0, noteId: remoteId));
       deletedNoteIds.add(remoteId);
     }
     final noteToDelete = notes.firstWhere(

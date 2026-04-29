@@ -37,7 +37,7 @@ Future<BibleBook> loadBibleBook(String bookKey, String versionId) async {
   for (int i = 1; i <= book.totalChapter; i++) {
     final dbVerses = await repo.getVerses(book.id, i);
     List<Verse> verses = dbVerses.map((v) => Verse(
-      text: v.text,
+      text: v.text.replaceAll(RegExp(r'\{[HG]\d+\}'), ''),
       verse: v.verse.toString(),
       title: v.title,
     )).toList();
