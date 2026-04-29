@@ -167,67 +167,76 @@ class _HomeScreenState extends State<HomeScreen> {
               ),
             )
           else
-            ...(_recentNotes.map(
-              (note) => Container(
-                margin: const EdgeInsets.only(bottom: 10),
-                padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(
-                  color: fillColor,
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        Expanded(
-                          child: Text(
-                            note.title,
-                            style: TextStyle(
-                              fontSize: 15,
-                              fontWeight: FontWeight.w600,
-                              color: labelColor,
-                              decoration: TextDecoration.none,
+            ConstrainedBox(
+              constraints: BoxConstraints(maxHeight: 400),
+              child: ListView(
+                shrinkWrap: true,
+                physics: NeverScrollableScrollPhysics(),
+                children: _recentNotes
+                    .map(
+                      (note) => Container(
+                        margin: const EdgeInsets.only(bottom: 10),
+                        padding: const EdgeInsets.all(12),
+                        decoration: BoxDecoration(
+                          color: fillColor,
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              children: [
+                                Expanded(
+                                  child: Text(
+                                    note.title,
+                                    style: TextStyle(
+                                      fontSize: 15,
+                                      fontWeight: FontWeight.w600,
+                                      color: labelColor,
+                                      decoration: TextDecoration.none,
+                                    ),
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                ),
+                                if (note.isBookmark)
+                                  Icon(
+                                    CupertinoIcons.bookmark_fill,
+                                    size: 14,
+                                    color: primary,
+                                  ),
+                              ],
                             ),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        ),
-                        if (note.isBookmark)
-                          Icon(
-                            CupertinoIcons.bookmark_fill,
-                            size: 14,
-                            color: primary,
-                          ),
-                      ],
-                    ),
-                    if (note.verseReference != null) ...[
-                      const SizedBox(height: 3),
-                      Text(
-                        note.verseReference!,
-                        style: TextStyle(
-                          fontSize: 12,
-                          color: primary,
-                          fontStyle: FontStyle.italic,
-                          decoration: TextDecoration.none,
+                            if (note.verseReference != null) ...[
+                              const SizedBox(height: 3),
+                              Text(
+                                note.verseReference!,
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  color: primary,
+                                  fontStyle: FontStyle.italic,
+                                  decoration: TextDecoration.none,
+                                ),
+                              ),
+                            ],
+                            const SizedBox(height: 3),
+                            Text(
+                              note.content,
+                              style: TextStyle(
+                                fontSize: 13,
+                                color: secondaryLabel,
+                                decoration: TextDecoration.none,
+                              ),
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ],
                         ),
                       ),
-                    ],
-                    const SizedBox(height: 3),
-                    Text(
-                      note.content,
-                      style: TextStyle(
-                        fontSize: 13,
-                        color: secondaryLabel,
-                        decoration: TextDecoration.none,
-                      ),
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ],
-                ),
+                    )
+                    .toList(),
               ),
-            )),
+            ),
         ],
       ),
     );

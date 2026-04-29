@@ -3,6 +3,7 @@ import 'package:openbible/theme/font_settings_provider.dart';
 import 'package:openbible/theme/open_bible_theme.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:provider/provider.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 class SettingsScreen extends StatefulWidget {
   const SettingsScreen({super.key});
@@ -556,6 +557,18 @@ class _SettingsScreenState extends State<SettingsScreen> {
             title: 'Help & Support',
             subtitle: 'Get help and contact support',
             onTap: () {},
+          ),
+          Container(height: 0.5, color: CupertinoColors.separator),
+          _buildRow(
+            icon: CupertinoIcons.heart_fill,
+            title: 'Support the Developer',
+            subtitle: 'Buy me a coffee via Gursha',
+            onTap: () async {
+              final uri = Uri.parse('https://www.gurshaplus.com/josepht273');
+              if (await canLaunchUrl(uri)) {
+                await launchUrl(uri, mode: LaunchMode.externalApplication);
+              }
+            },
           ),
         ],
       ),
