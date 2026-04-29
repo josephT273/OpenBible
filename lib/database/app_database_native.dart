@@ -39,6 +39,7 @@ class VerseBookmarks extends Table {
   DateTimeColumn get dateAdded => dateTime()();
   TextColumn get note => text().nullable()();
   BoolColumn get isFavorite => boolean().withDefault(const Constant(false))();
+  IntColumn get color => integer().nullable()();
 }
 
 class DeletedNotes extends Table {
@@ -94,7 +95,16 @@ class AppDatabase extends _$AppDatabase {
   }
 
   @override
-  int get schemaVersion => 1;
+  int get schemaVersion => 2;
+
+  @override
+  MigrationStrategy get migration => MigrationStrategy(
+    onUpgrade: (m, from, to) async {
+      if (from < 2) {
+        await m.addColumn(verseBookmarks, verseBookmarks.color);
+      }
+    },
+  );
 
   // Note methods
   Future<List<note_model.Note>> getAllNotes() => select(notes).get();

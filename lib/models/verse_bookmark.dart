@@ -11,6 +11,7 @@ class VerseBookmark implements Insertable<VerseBookmark> {
   DateTime dateAdded;
   String? note;
   bool isFavorite;
+  int? color; // stored as ARGB int
 
   VerseBookmark({
     this.id,
@@ -23,6 +24,7 @@ class VerseBookmark implements Insertable<VerseBookmark> {
     required this.dateAdded,
     this.note,
     this.isFavorite = false,
+    this.color,
   });
 
   Map<String, dynamic> toJson() => {
@@ -61,6 +63,7 @@ class VerseBookmark implements Insertable<VerseBookmark> {
     DateTime? dateAdded,
     String? note,
     bool? isFavorite,
+    int? color,
   }) {
     return VerseBookmark(
       id: id ?? this.id,
@@ -73,6 +76,7 @@ class VerseBookmark implements Insertable<VerseBookmark> {
       dateAdded: dateAdded ?? this.dateAdded,
       note: note ?? this.note,
       isFavorite: isFavorite ?? this.isFavorite,
+      color: color ?? this.color,
     );
   }
 
@@ -106,6 +110,9 @@ class VerseBookmark implements Insertable<VerseBookmark> {
       map['note'] = Variable(note);
     }
     map['is_favorite'] = Variable(isFavorite);
+    if (!nullToAbsent || color != null) {
+      map['color'] = Variable(color);
+    }
     return map;
   }
 }
