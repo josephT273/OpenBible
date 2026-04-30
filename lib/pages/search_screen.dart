@@ -27,13 +27,14 @@ class _SearchScreenState extends State<SearchScreen> {
 
   Future<void> _loadCurrentBook() async {
     final bookBox = await Hive.openBox("settings");
-    if (mounted)
+    if (mounted) {
       setState(() => _currentBook = bookBox.get("lastBook") as String?);
+    }
   }
 
   Widget _highlightText(String text, String query, BuildContext context) {
     final label = CupertinoColors.label.resolveFrom(context);
-    if (query.isEmpty)
+    if (query.isEmpty) {
       return Text(
         text,
         style: TextStyle(
@@ -42,12 +43,13 @@ class _SearchScreenState extends State<SearchScreen> {
           decoration: TextDecoration.none,
         ),
       );
+    }
 
     final matches = RegExp(
       RegExp.escape(query),
       caseSensitive: false,
     ).allMatches(text);
-    if (matches.isEmpty)
+    if (matches.isEmpty) {
       return Text(
         text,
         style: TextStyle(
@@ -56,17 +58,19 @@ class _SearchScreenState extends State<SearchScreen> {
           decoration: TextDecoration.none,
         ),
       );
+    }
 
     final spans = <TextSpan>[];
     int lastEnd = 0;
     for (final match in matches) {
-      if (match.start > lastEnd)
+      if (match.start > lastEnd) {
         spans.add(
           TextSpan(
             text: text.substring(lastEnd, match.start),
             style: TextStyle(color: label, decoration: TextDecoration.none),
           ),
         );
+      }
       spans.add(
         TextSpan(
           text: text.substring(match.start, match.end),
@@ -79,13 +83,14 @@ class _SearchScreenState extends State<SearchScreen> {
       );
       lastEnd = match.end;
     }
-    if (lastEnd < text.length)
+    if (lastEnd < text.length) {
       spans.add(
         TextSpan(
           text: text.substring(lastEnd),
           style: TextStyle(color: label, decoration: TextDecoration.none),
         ),
       );
+    }
     return RichText(
       text: TextSpan(
         style: TextStyle(

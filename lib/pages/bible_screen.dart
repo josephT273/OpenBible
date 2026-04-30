@@ -78,11 +78,12 @@ class _BibleScreenState extends State<BibleScreen> with WidgetsBindingObserver {
         currentBookKey = savedBook;
         selectedChapter = savedChapter - 1;
         bibleFuture = loadBibleBook(savedBook, currentVersionId).then((book) {
-          if (savedVerse != null)
+          if (savedVerse != null) {
             Future.delayed(
               const Duration(milliseconds: 500),
               () => _scrollToVerse(savedVerse),
             );
+          }
           return book;
         });
       });
@@ -150,23 +151,39 @@ class _BibleScreenState extends State<BibleScreen> with WidgetsBindingObserver {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Text('Choose bookmark color',
-                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: label, decoration: TextDecoration.none)),
+              Text(
+                'Choose bookmark color',
+                style: TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w600,
+                  color: label,
+                  decoration: TextDecoration.none,
+                ),
+              ),
               const SizedBox(height: 16),
               Wrap(
                 spacing: 12,
                 runSpacing: 12,
                 children: colors.map((c) {
-                  final argb = c.value;
+                  final argb = c.toARGB32();
                   return GestureDetector(
-                    onTap: () { picked = argb; Navigator.pop(ctx); },
+                    onTap: () {
+                      picked = argb;
+                      Navigator.pop(ctx);
+                    },
                     child: Container(
                       width: 44,
                       height: 44,
                       decoration: BoxDecoration(
                         color: c,
                         shape: BoxShape.circle,
-                        boxShadow: [BoxShadow(color: c.withValues(alpha: 0.4), blurRadius: 6, spreadRadius: 1)],
+                        boxShadow: [
+                          BoxShadow(
+                            color: c.withValues(alpha: 0.4),
+                            blurRadius: 6,
+                            spreadRadius: 1,
+                          ),
+                        ],
                       ),
                     ),
                   );
@@ -243,11 +260,12 @@ class _BibleScreenState extends State<BibleScreen> with WidgetsBindingObserver {
           book,
         ) {
           bookBox.put(versionBookKey, book.title);
-          if (savedVerse != null)
+          if (savedVerse != null) {
             Future.delayed(
               const Duration(milliseconds: 500),
               () => _scrollToVerse(savedVerse),
             );
+          }
           _updateReadingStreak();
           return book;
         });
@@ -285,33 +303,51 @@ class _BibleScreenState extends State<BibleScreen> with WidgetsBindingObserver {
     int last = 0;
     for (final match in pattern.allMatches(text)) {
       if (match.start > last) {
-        spans.add(TextSpan(
-          text: text.substring(last, match.start),
-          style: TextStyle(color: baseColor, fontSize: fontSize, fontFamily: fontFamily, height: 1.7, decoration: TextDecoration.none),
-        ));
-      }
-      spans.add(WidgetSpan(
-        alignment: PlaceholderAlignment.top,
-        child: Transform.translate(
-          offset: const Offset(1, -3),
-          child: Text(
-            match.group(1)!,
+        spans.add(
+          TextSpan(
+            text: text.substring(last, match.start),
             style: TextStyle(
-              color: strongColor,
-              fontSize: fontSize * 0.6,
-              fontWeight: FontWeight.w600,
+              color: baseColor,
+              fontSize: fontSize,
+              fontFamily: fontFamily,
+              height: 1.7,
               decoration: TextDecoration.none,
             ),
           ),
+        );
+      }
+      spans.add(
+        WidgetSpan(
+          alignment: PlaceholderAlignment.top,
+          child: Transform.translate(
+            offset: const Offset(1, -3),
+            child: Text(
+              match.group(1)!,
+              style: TextStyle(
+                color: strongColor,
+                fontSize: fontSize * 0.6,
+                fontWeight: FontWeight.w600,
+                decoration: TextDecoration.none,
+              ),
+            ),
+          ),
         ),
-      ));
+      );
       last = match.end;
     }
     if (last < text.length) {
-      spans.add(TextSpan(
-        text: text.substring(last),
-        style: TextStyle(color: baseColor, fontSize: fontSize, fontFamily: fontFamily, height: 1.7, decoration: TextDecoration.none),
-      ));
+      spans.add(
+        TextSpan(
+          text: text.substring(last),
+          style: TextStyle(
+            color: baseColor,
+            fontSize: fontSize,
+            fontFamily: fontFamily,
+            height: 1.7,
+            decoration: TextDecoration.none,
+          ),
+        ),
+      );
     }
     return TextSpan(children: spans);
   }
@@ -456,10 +492,16 @@ class _BibleScreenState extends State<BibleScreen> with WidgetsBindingObserver {
                       final isBookmarked = _bookmarks.any(
                         (b) => b.verseReference == verseReference,
                       );
-                      final bookmarkColor = _bookmarks
-                          .where((b) => b.verseReference == verseReference)
-                          .map((b) => b.color != null ? Color(b.color!) : CupertinoColors.systemBlue)
-                          .firstOrNull ?? CupertinoColors.systemBlue;
+                      final bookmarkColor =
+                          _bookmarks
+                              .where((b) => b.verseReference == verseReference)
+                              .map(
+                                (b) => b.color != null
+                                    ? Color(b.color!)
+                                    : CupertinoColors.systemBlue,
+                              )
+                              .firstOrNull ??
+                          CupertinoColors.systemBlue;
                       final showTitle =
                           verseText.title != null &&
                           verseText.title!.isNotEmpty &&
@@ -491,7 +533,9 @@ class _BibleScreenState extends State<BibleScreen> with WidgetsBindingObserver {
                                   ? BorderSide(color: bookmarkColor, width: 4)
                                   : BorderSide.none,
                               bottom: BorderSide(
-                                color: CupertinoColors.separator.withValues(alpha: 0.4),
+                                color: CupertinoColors.separator.withValues(
+                                  alpha: 0.4,
+                                ),
                                 width: 0.5,
                               ),
                             ),
@@ -544,7 +588,9 @@ class _BibleScreenState extends State<BibleScreen> with WidgetsBindingObserver {
                                       text: _buildVerseSpan(
                                         verseText.text,
                                         isBookmarked ? bookmarkColor : label,
-                                        CupertinoColors.systemTeal.resolveFrom(context),
+                                        CupertinoColors.systemTeal.resolveFrom(
+                                          context,
+                                        ),
                                         fontSettings.fontSize,
                                         fontSettings.getFontFamily(),
                                       ),
@@ -576,10 +622,12 @@ class _BibleScreenState extends State<BibleScreen> with WidgetsBindingObserver {
                             const Icon(CupertinoIcons.chevron_left, size: 16),
                             const SizedBox(width: 4),
                             Text(
-                              selectedChapter > 0 ? '${selectedChapter}' : '',
+                              selectedChapter > 0 ? '$selectedChapter' : '',
                               style: TextStyle(
                                 fontSize: 13,
-                                color: selectedChapter > 0 ? primary : CupertinoColors.inactiveGray,
+                                color: selectedChapter > 0
+                                    ? primary
+                                    : CupertinoColors.inactiveGray,
                                 decoration: TextDecoration.none,
                               ),
                             ),
@@ -589,7 +637,10 @@ class _BibleScreenState extends State<BibleScreen> with WidgetsBindingObserver {
                       Expanded(
                         child: GestureDetector(
                           onTap: () async {
-                            final result = await Navigator.pushNamed(context, "/books");
+                            final result = await Navigator.pushNamed(
+                              context,
+                              "/books",
+                            );
                             if (result != null && result is Map) {
                               final bookKey = result["bookFile"] as String;
                               final chap = result["chapter"] as int;
@@ -606,7 +657,9 @@ class _BibleScreenState extends State<BibleScreen> with WidgetsBindingObserver {
                           child: Container(
                             margin: const EdgeInsets.symmetric(vertical: 10),
                             decoration: BoxDecoration(
-                              color: CupertinoColors.secondarySystemGroupedBackground.resolveFrom(context),
+                              color: CupertinoColors
+                                  .secondarySystemGroupedBackground
+                                  .resolveFrom(context),
                               borderRadius: BorderRadius.circular(10),
                             ),
                             alignment: Alignment.center,
@@ -631,10 +684,15 @@ class _BibleScreenState extends State<BibleScreen> with WidgetsBindingObserver {
                           mainAxisSize: MainAxisSize.min,
                           children: [
                             Text(
-                              selectedChapter < book.chapters.length - 1 ? '${selectedChapter + 2}' : '',
+                              selectedChapter < book.chapters.length - 1
+                                  ? '${selectedChapter + 2}'
+                                  : '',
                               style: TextStyle(
                                 fontSize: 13,
-                                color: selectedChapter < book.chapters.length - 1 ? primary : CupertinoColors.inactiveGray,
+                                color:
+                                    selectedChapter < book.chapters.length - 1
+                                    ? primary
+                                    : CupertinoColors.inactiveGray,
                                 decoration: TextDecoration.none,
                               ),
                             ),
@@ -662,12 +720,17 @@ class _BibleScreenState extends State<BibleScreen> with WidgetsBindingObserver {
     int chapter,
     String verse,
   ) {
-    final isBookmarked = _bookmarks.any((b) => b.verseReference == verseReference);
-    final existingBookmark = _bookmarks.where((b) => b.verseReference == verseReference).firstOrNull;
+    final isBookmarked = _bookmarks.any(
+      (b) => b.verseReference == verseReference,
+    );
+    final existingBookmark = _bookmarks
+        .where((b) => b.verseReference == verseReference)
+        .firstOrNull;
     final primary = CupertinoTheme.of(context).primaryColor;
     final onPrimary = CupertinoTheme.of(context).primaryContrastingColor;
     final surface = CupertinoTheme.of(context).scaffoldBackgroundColor;
-    final fillColor = CupertinoColors.secondarySystemGroupedBackground.resolveFrom(context);
+    final fillColor = CupertinoColors.secondarySystemGroupedBackground
+        .resolveFrom(context);
     final label = CupertinoColors.label.resolveFrom(context);
     final bookmarkColor = existingBookmark?.color != null
         ? Color(existingBookmark!.color!)
@@ -693,23 +756,40 @@ class _BibleScreenState extends State<BibleScreen> with WidgetsBindingObserver {
               ),
               // Reference badge
               Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 4,
+                ),
                 child: Row(
                   children: [
                     Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 4,
+                      ),
                       decoration: BoxDecoration(
                         color: primary.withValues(alpha: 0.12),
                         borderRadius: BorderRadius.circular(20),
                       ),
-                      child: Text(verseReference,
-                          style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: primary, decoration: TextDecoration.none)),
+                      child: Text(
+                        verseReference,
+                        style: TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w600,
+                          color: primary,
+                          decoration: TextDecoration.none,
+                        ),
+                      ),
                     ),
                     if (isBookmarked) ...[
                       const SizedBox(width: 8),
                       Container(
-                        width: 10, height: 10,
-                        decoration: BoxDecoration(color: bookmarkColor, shape: BoxShape.circle),
+                        width: 10,
+                        height: 10,
+                        decoration: BoxDecoration(
+                          color: bookmarkColor,
+                          shape: BoxShape.circle,
+                        ),
                       ),
                     ],
                   ],
@@ -724,38 +804,82 @@ class _BibleScreenState extends State<BibleScreen> with WidgetsBindingObserver {
                   color: fillColor,
                   borderRadius: BorderRadius.circular(14),
                 ),
-                child: Text(verseText,
-                    style: TextStyle(fontSize: 16, height: 1.6, color: label, decoration: TextDecoration.none)),
+                child: Text(
+                  verseText,
+                  style: TextStyle(
+                    fontSize: 16,
+                    height: 1.6,
+                    color: label,
+                    decoration: TextDecoration.none,
+                  ),
+                ),
               ),
               // Action row
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 16),
                 child: Row(
                   children: [
-                    _actionBtn(ctx, CupertinoIcons.doc_on_doc, 'Copy', fillColor, primary, () {
-                      Clipboard.setData(ClipboardData(text: '$verseText\n\n$verseReference'));
-                      Navigator.pop(ctx);
-                      _showToast('Verse copied');
-                    }),
-                    const SizedBox(width: 10),
-                    _actionBtn(ctx, CupertinoIcons.share, 'Share', primary, onPrimary, () {
-                      Share.share('$verseText\n\n$verseReference', subject: 'Bible Verse: $verseReference');
-                      Navigator.pop(ctx);
-                    }, filled: true),
+                    _actionBtn(
+                      ctx,
+                      CupertinoIcons.doc_on_doc,
+                      'Copy',
+                      fillColor,
+                      primary,
+                      () {
+                        Clipboard.setData(
+                          ClipboardData(text: '$verseText\n\n$verseReference'),
+                        );
+                        Navigator.pop(ctx);
+                        _showToast('Verse copied');
+                      },
+                    ),
                     const SizedBox(width: 10),
                     _actionBtn(
                       ctx,
-                      isBookmarked ? CupertinoIcons.bookmark_fill : CupertinoIcons.bookmark,
+                      CupertinoIcons.share,
+                      'Share',
+                      primary,
+                      onPrimary,
+                      () {
+                        Share.share(
+                          '$verseText\n\n$verseReference',
+                          subject: 'Bible Verse: $verseReference',
+                        );
+                        Navigator.pop(ctx);
+                      },
+                      filled: true,
+                    ),
+                    const SizedBox(width: 10),
+                    _actionBtn(
+                      ctx,
+                      isBookmarked
+                          ? CupertinoIcons.bookmark_fill
+                          : CupertinoIcons.bookmark,
                       isBookmarked ? 'Remove' : 'Bookmark',
-                      isBookmarked ? bookmarkColor.withValues(alpha: 0.15) : fillColor,
+                      isBookmarked
+                          ? bookmarkColor.withValues(alpha: 0.15)
+                          : fillColor,
                       isBookmarked ? bookmarkColor : primary,
                       () async {
                         if (!isBookmarked) {
                           Navigator.pop(ctx);
                           final color = await _pickBookmarkColor(context);
-                          await _toggleBookmark(verseText, verseReference, book, chapter, verse, selectedColor: color);
+                          await _toggleBookmark(
+                            verseText,
+                            verseReference,
+                            book,
+                            chapter,
+                            verse,
+                            selectedColor: color,
+                          );
                         } else {
-                          await _toggleBookmark(verseText, verseReference, book, chapter, verse);
+                          await _toggleBookmark(
+                            verseText,
+                            verseReference,
+                            book,
+                            chapter,
+                            verse,
+                          );
                           Navigator.pop(ctx);
                         }
                       },
@@ -771,7 +895,15 @@ class _BibleScreenState extends State<BibleScreen> with WidgetsBindingObserver {
     );
   }
 
-  Widget _actionBtn(BuildContext ctx, IconData icon, String label, Color bg, Color fg, VoidCallback onTap, {bool filled = false}) {
+  Widget _actionBtn(
+    BuildContext ctx,
+    IconData icon,
+    String label,
+    Color bg,
+    Color fg,
+    VoidCallback onTap, {
+    bool filled = false,
+  }) {
     return Expanded(
       child: GestureDetector(
         onTap: onTap,
@@ -786,7 +918,15 @@ class _BibleScreenState extends State<BibleScreen> with WidgetsBindingObserver {
             children: [
               Icon(icon, color: fg, size: 20),
               const SizedBox(height: 4),
-              Text(label, style: TextStyle(fontSize: 12, color: fg, fontWeight: FontWeight.w500, decoration: TextDecoration.none)),
+              Text(
+                label,
+                style: TextStyle(
+                  fontSize: 12,
+                  color: fg,
+                  fontWeight: FontWeight.w500,
+                  decoration: TextDecoration.none,
+                ),
+              ),
             ],
           ),
         ),

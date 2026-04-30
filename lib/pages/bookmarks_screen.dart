@@ -179,12 +179,12 @@ class _BookmarksScreenState extends State<BookmarksScreen> {
                             CupertinoButton(
                               padding: EdgeInsets.zero,
                               onPressed: () => _deleteBookmark(bookmark),
+                              minimumSize: Size(0, 0),
                               child: const Icon(
                                 CupertinoIcons.delete,
                                 color: CupertinoColors.destructiveRed,
                                 size: 20,
                               ),
-                              minimumSize: Size(0, 0),
                             ),
                           ],
                         ),

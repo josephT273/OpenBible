@@ -42,19 +42,20 @@ class VerseActions extends StatelessWidget {
             CupertinoButton(
               padding: EdgeInsets.zero,
               onPressed: () => _copy(),
-              child: Icon(CupertinoIcons.doc_on_doc, color: primary, size: 22),
               minimumSize: Size(0, 0),
+              child: Icon(CupertinoIcons.doc_on_doc, color: primary, size: 22),
             ),
             CupertinoButton(
               padding: EdgeInsets.zero,
               onPressed: () => _share(),
-              child: Icon(CupertinoIcons.share, color: primary, size: 22),
               minimumSize: Size(0, 0),
+              child: Icon(CupertinoIcons.share, color: primary, size: 22),
             ),
             CupertinoButton(
               padding: EdgeInsets.zero,
               onPressed: () =>
                   _toggleBookmark(context, bookmarkProvider, bookmark),
+              minimumSize: Size(0, 0),
               child: Icon(
                 isBookmarked
                     ? CupertinoIcons.bookmark_fill
@@ -62,7 +63,6 @@ class VerseActions extends StatelessWidget {
                 color: isBookmarked ? primary : secondaryLabel,
                 size: 22,
               ),
-              minimumSize: Size(0, 0),
             ),
             CupertinoButton(
               padding: EdgeInsets.zero,
@@ -72,12 +72,12 @@ class VerseActions extends StatelessWidget {
                 bookmark,
                 isBookmarked,
               ),
+              minimumSize: Size(0, 0),
               child: Icon(
                 CupertinoIcons.ellipsis_vertical,
                 color: secondaryLabel,
                 size: 22,
               ),
-              minimumSize: Size(0, 0),
             ),
           ],
         );
@@ -87,8 +87,9 @@ class VerseActions extends StatelessWidget {
 
   void _copy() {
     Clipboard.setData(ClipboardData(text: '$verseText\n\n$verseReference'));
-    if (Platform.isAndroid || Platform.isIOS)
+    if (Platform.isAndroid || Platform.isIOS) {
       Fluttertoast.showToast(msg: 'Verse copied to clipboard');
+    }
   }
 
   void _share() => Share.share(
@@ -103,8 +104,9 @@ class VerseActions extends StatelessWidget {
   ) async {
     if (existing != null) {
       await provider.removeBookmark(existing);
-      if (context.mounted && (Platform.isAndroid || Platform.isIOS))
+      if (context.mounted && (Platform.isAndroid || Platform.isIOS)) {
         Fluttertoast.showToast(msg: 'Bookmark removed');
+      }
     } else {
       await provider.addBookmark(
         VerseBookmark(
@@ -116,8 +118,9 @@ class VerseActions extends StatelessWidget {
           dateAdded: DateTime.now(),
         ),
       );
-      if (context.mounted && (Platform.isAndroid || Platform.isIOS))
+      if (context.mounted && (Platform.isAndroid || Platform.isIOS)) {
         Fluttertoast.showToast(msg: 'Verse bookmarked');
+      }
     }
     onBookmarkChanged?.call();
   }
@@ -147,12 +150,13 @@ class VerseActions extends StatelessWidget {
                     Navigator.pop(ctx);
                     await provider.toggleFavorite(bookmark);
                     if (context.mounted &&
-                        (Platform.isAndroid || Platform.isIOS))
+                        (Platform.isAndroid || Platform.isIOS)) {
                       Fluttertoast.showToast(
                         msg: bookmark.isFavorite
                             ? 'Removed from favorites'
                             : 'Added to favorites',
                       );
+                    }
                     onBookmarkChanged?.call();
                   }
                 : () => Navigator.pop(ctx),
@@ -168,8 +172,9 @@ class VerseActions extends StatelessWidget {
               onPressed: () async {
                 Navigator.pop(ctx);
                 await provider.removeBookmark(bookmark);
-                if (context.mounted && (Platform.isAndroid || Platform.isIOS))
+                if (context.mounted && (Platform.isAndroid || Platform.isIOS)) {
                   Fluttertoast.showToast(msg: 'Bookmark removed');
+                }
                 onBookmarkChanged?.call();
               },
               child: const Text('Remove Bookmark'),
@@ -221,8 +226,9 @@ class VerseActions extends StatelessWidget {
               );
               if (ctx.mounted) {
                 Navigator.pop(ctx);
-                if (Platform.isAndroid || Platform.isIOS)
+                if (Platform.isAndroid || Platform.isIOS) {
                   Fluttertoast.showToast(msg: 'Note saved');
+                }
               }
             },
             child: const Text('Save'),

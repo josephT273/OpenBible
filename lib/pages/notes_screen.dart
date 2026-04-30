@@ -79,8 +79,9 @@ class _NotesScreenState extends State<NotesScreen> {
       context,
       CupertinoPageRoute(builder: (_) => NoteEditScreen(note: note)),
     );
-    if (result != null && result is Map<String, dynamic>)
+    if (result != null && result is Map<String, dynamic>) {
       await _addNote(result);
+    }
   }
 
   @override
@@ -284,12 +285,12 @@ class _NotesScreenState extends State<NotesScreen> {
                 CupertinoButton(
                   padding: EdgeInsets.zero,
                   onPressed: () => _deleteNote(note),
+                  minimumSize: Size(0, 0),
                   child: Icon(
                     CupertinoIcons.delete,
                     size: 20,
                     color: CupertinoColors.destructiveRed,
                   ),
-                  minimumSize: Size(0, 0),
                 ),
               ],
             ),
@@ -389,12 +390,12 @@ class _NotesScreenState extends State<NotesScreen> {
               CupertinoButton(
                 padding: EdgeInsets.zero,
                 onPressed: () => _deleteBookmark(bookmark),
+                minimumSize: Size(0, 0),
                 child: Icon(
                   CupertinoIcons.delete,
                   size: 20,
                   color: CupertinoColors.destructiveRed,
                 ),
-                minimumSize: Size(0, 0),
               ),
             ],
           ),

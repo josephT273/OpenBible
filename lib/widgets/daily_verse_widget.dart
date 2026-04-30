@@ -42,7 +42,7 @@ class _DailyVerseWidgetState extends State<DailyVerseWidget>
 
   void _tick() {
     final now = DateTime.now();
-    if (mounted)
+    if (mounted) {
       setState(
         () => _timeUntilNextVerse = DateTime(
           now.year,
@@ -50,6 +50,7 @@ class _DailyVerseWidgetState extends State<DailyVerseWidget>
           now.day + 1,
         ).difference(now),
       );
+    }
   }
 
   String _fmt(Duration d) =>
@@ -86,7 +87,7 @@ class _DailyVerseWidgetState extends State<DailyVerseWidget>
             ),
             child: Hero(
               tag: 'daily_verse_card',
-              flightShuttleBuilder: (_, animation, __, fromContext, ___) {
+              flightShuttleBuilder: (_, animation, _, fromContext, _) {
                 return AnimatedBuilder(
                   animation: animation,
                   builder: (context, child) => ClipRect(child: child),
@@ -375,7 +376,7 @@ class DailyVerseDetailPage extends StatelessWidget {
             padding: const EdgeInsets.all(24),
             child: Hero(
               tag: 'daily_verse_card',
-              flightShuttleBuilder: (_, animation, __, ___, toContext) {
+              flightShuttleBuilder: (_, animation, _, _, toContext) {
                 return AnimatedBuilder(
                   animation: animation,
                   builder: (context, child) => ClipRect(child: child),

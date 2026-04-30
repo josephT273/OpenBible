@@ -26,11 +26,12 @@ class _ChooseBookScreenState extends State<ChooseBookScreen> {
         context.read<BibleProvider>().currentVersion?.file ?? '';
     try {
       final books = await getBooksList(versionFile);
-      if (mounted)
+      if (mounted) {
         setState(() {
           _booksData = books;
           _isLoading = false;
         });
+      }
     } catch (_) {
       if (mounted) setState(() => _isLoading = false);
     }

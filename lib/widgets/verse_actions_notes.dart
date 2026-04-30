@@ -39,12 +39,13 @@ class _VerseActionsNotesState extends State<VerseActionsNotes> {
 
   Future<void> _checkBookmark() async {
     final bookmarks = await AppDatabase.instance.getAllBookmarks();
-    if (mounted)
+    if (mounted) {
       setState(
         () => _isBookmarked = bookmarks.any(
           (b) => b.verseReference == widget.verseReference,
         ),
       );
+    }
   }
 
   Future<void> _toggleBookmark() async {
@@ -69,8 +70,9 @@ class _VerseActionsNotesState extends State<VerseActionsNotes> {
     final wasBookmarked = _isBookmarked;
     setState(() => _isBookmarked = !_isBookmarked);
     widget.onBookmarkChanged?.call();
-    if (mounted)
+    if (mounted) {
       _showToast(wasBookmarked ? 'Bookmark removed' : 'Verse bookmarked');
+    }
   }
 
   void _showToast(String message) {
@@ -120,18 +122,19 @@ class _VerseActionsNotesState extends State<VerseActionsNotes> {
         CupertinoButton(
           padding: EdgeInsets.zero,
           onPressed: _copy,
-          child: Icon(CupertinoIcons.doc_on_doc, color: primary, size: 22),
           minimumSize: Size(0, 0),
+          child: Icon(CupertinoIcons.doc_on_doc, color: primary, size: 22),
         ),
         CupertinoButton(
           padding: EdgeInsets.zero,
           onPressed: _share,
-          child: Icon(CupertinoIcons.share, color: primary, size: 22),
           minimumSize: Size(0, 0),
+          child: Icon(CupertinoIcons.share, color: primary, size: 22),
         ),
         CupertinoButton(
           padding: EdgeInsets.zero,
           onPressed: _toggleBookmark,
+          minimumSize: Size(0, 0),
           child: Icon(
             _isBookmarked
                 ? CupertinoIcons.bookmark_fill
@@ -139,7 +142,6 @@ class _VerseActionsNotesState extends State<VerseActionsNotes> {
             color: _isBookmarked ? primary : label,
             size: 22,
           ),
-          minimumSize: Size(0, 0),
         ),
       ],
     );
@@ -149,8 +151,9 @@ class _VerseActionsNotesState extends State<VerseActionsNotes> {
     Clipboard.setData(
       ClipboardData(text: '${widget.verseText}\n\n${widget.verseReference}'),
     );
-    if (Platform.isAndroid || Platform.isIOS)
+    if (Platform.isAndroid || Platform.isIOS) {
       Fluttertoast.showToast(msg: 'Verse copied to clipboard');
+    }
   }
 
   void _shareVerse() => Share.share(

@@ -121,12 +121,12 @@ class _HomeScreenState extends State<HomeScreen> {
                     await _addNote(result);
                   }
                 },
+                minimumSize: Size(0, 0),
                 child: Icon(
                   CupertinoIcons.add_circled,
                   color: primary,
                   size: 24,
                 ),
-                minimumSize: Size(0, 0),
               ),
             ],
           ),
