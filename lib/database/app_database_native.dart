@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:drift/drift.dart';
 import 'package:drift/native.dart';
+import 'package:sqlite3/sqlite3.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:path/path.dart' as p;
 import 'package:openbible/models/notes.dart' as note_model;
@@ -102,10 +103,18 @@ class AppDatabase extends _$AppDatabase {
   MigrationStrategy get migration => MigrationStrategy(
     onUpgrade: (m, from, to) async {
       if (from < 2) {
-        await m.addColumn(verseBookmarks, verseBookmarks.color);
+        try {
+          await m.addColumn(verseBookmarks, verseBookmarks.color);
+        } on SqliteException catch (e) {
+          if (e.resultCode != 1) rethrow;
+        }
       }
       if (from < 3) {
-        await m.addColumn(deletedNotes, deletedNotes.id);
+        try {
+          await m.addColumn(deletedNotes, deletedNotes.id);
+        } on SqliteException catch (e) {
+          if (e.resultCode != 1) rethrow;
+        }
       }
     },
   );
