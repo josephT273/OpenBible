@@ -554,9 +554,16 @@ class _SettingsScreenState extends State<SettingsScreen> {
           Container(height: 0.5, color: CupertinoColors.separator),
           _buildRow(
             icon: CupertinoIcons.question_circle,
-            title: 'Help & Support',
-            subtitle: 'Get help and contact support',
-            onTap: () {},
+            title: 'Feedback',
+            subtitle: 'Send feedback for developer',
+            onTap: () async {
+              final uri = Uri.parse(
+                'https://open-bible-mu.vercel.app/feedback',
+              );
+              if (await canLaunchUrl(uri)) {
+                await launchUrl(uri, mode: LaunchMode.externalApplication);
+              }
+            },
           ),
           Container(height: 0.5, color: CupertinoColors.separator),
           _buildRow(
