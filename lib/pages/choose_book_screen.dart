@@ -3,17 +3,6 @@ import 'package:openbible/utils/services.dart';
 import 'package:openbible/providers/bible_provider.dart';
 import 'package:provider/provider.dart';
 
-// Standard OT/NT split (39 OT books, 27 NT books)
-const _otBooks = {
-  'Genesis', 'Exodus', 'Leviticus', 'Numbers', 'Deuteronomy', 'Joshua',
-  'Judges', 'Ruth', '1 Samuel', '2 Samuel', '1 Kings', '2 Kings',
-  '1 Chronicles', '2 Chronicles', 'Ezra', 'Nehemiah', 'Esther', 'Job',
-  'Psalms', 'Proverbs', 'Ecclesiastes', 'Song of Solomon', 'Isaiah',
-  'Jeremiah', 'Lamentations', 'Ezekiel', 'Daniel', 'Hosea', 'Joel',
-  'Amos', 'Obadiah', 'Jonah', 'Micah', 'Nahum', 'Habakkuk', 'Zephaniah',
-  'Haggai', 'Zechariah', 'Malachi',
-};
-
 class ChooseBookScreen extends StatefulWidget {
   const ChooseBookScreen({super.key});
 
@@ -22,11 +11,12 @@ class ChooseBookScreen extends StatefulWidget {
 }
 
 class _ChooseBookScreenState extends State<ChooseBookScreen> {
-  Map<String, List<String>> _booksData = {};
+  // {bookName: {id, chapters}}
+  Map<String, Map<String, dynamic>> _booksData = {};
   bool _isLoading = true;
   String? _selectedBook;
   String _searchQuery = '';
-  int _testament = 0; // 0=All, 1=OT, 2=NT
+  int _testament = 0; // 0=All, 1=OT (id<=39), 2=NT (id>=40)
 
   final TextEditingController _searchController = TextEditingController();
 
@@ -53,7 +43,6 @@ class _ChooseBookScreenState extends State<ChooseBookScreen> {
   }
 
   void _selectChapter(int chapter) {
-    // Use current provider version (default — no re-selection needed)
     final versionFile = context.read<BibleProvider>().currentVersion?.file ?? '';
     Navigator.pop(context, {
       "bookFile": _selectedBook,
@@ -62,14 +51,19 @@ class _ChooseBookScreenState extends State<ChooseBookScreen> {
     });
   }
 
+  bool _isOT(String bookName) {
+    final id = _booksData[bookName]?['id'] as int? ?? 0;
+    return id >= 1 && id <= 39;
+  }
+
   List<String> get _filteredBooks {
-    final all = _booksData.keys.toList();
-    return all.where((name) {
+    return _booksData.keys.where((name) {
       final matchSearch = _searchQuery.isEmpty ||
           name.toLowerCase().contains(_searchQuery.toLowerCase());
+      final id = _booksData[name]?['id'] as int? ?? 0;
       final matchTestament = _testament == 0 ||
-          (_testament == 1 && _otBooks.contains(name)) ||
-          (_testament == 2 && !_otBooks.contains(name));
+          (_testament == 1 && id >= 1 && id <= 39) ||
+          (_testament == 2 && id >= 40);
       return matchSearch && matchTestament;
     }).toList();
   }
@@ -207,7 +201,6 @@ class _ChooseBookScreenState extends State<ChooseBookScreen> {
     final books = _filteredBooks;
     return Column(
       children: [
-        // Search bar
         Padding(
           padding: const EdgeInsets.fromLTRB(12, 8, 12, 4),
           child: CupertinoSearchTextField(
@@ -216,16 +209,15 @@ class _ChooseBookScreenState extends State<ChooseBookScreen> {
             onChanged: (v) => setState(() => _searchQuery = v),
           ),
         ),
-        // OT / NT / All toggle
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
           child: CupertinoSlidingSegmentedControl<int>(
             groupValue: _testament,
             onValueChanged: (v) => setState(() => _testament = v ?? 0),
             children: const {
-              0: Padding(padding: EdgeInsets.symmetric(horizontal: 8), child: Text('All')),
-              1: Padding(padding: EdgeInsets.symmetric(horizontal: 8), child: Text('Old Testament')),
-              2: Padding(padding: EdgeInsets.symmetric(horizontal: 8), child: Text('New Testament')),
+              0: Padding(padding: EdgeInsets.symmetric(horizontal: 4), child: Text('All')),
+              1: Padding(padding: EdgeInsets.symmetric(horizontal: 4), child: Text('OT')),
+              2: Padding(padding: EdgeInsets.symmetric(horizontal: 4), child: Text('NT')),
             },
           ),
         ),
@@ -237,7 +229,10 @@ class _ChooseBookScreenState extends State<ChooseBookScreen> {
                   itemCount: books.length,
                   itemBuilder: (_, i) {
                     final bookName = books[i];
-                    final isOT = _otBooks.contains(bookName);
+                    final isOT = _isOT(bookName);
+                    final otColor = CupertinoColors.systemBlue;
+                    final ntColor = CupertinoColors.systemGreen;
+                    final badgeColor = isOT ? otColor : ntColor;
                     return GestureDetector(
                       onTap: () => setState(() => _selectedBook = bookName),
                       child: Container(
@@ -250,21 +245,18 @@ class _ChooseBookScreenState extends State<ChooseBookScreen> {
                             Container(
                               width: 28, height: 28,
                               decoration: BoxDecoration(
-                                color: (isOT ? CupertinoColors.systemBlue : CupertinoColors.systemGreen)
-                                    .withValues(alpha: 0.12),
+                                color: badgeColor.withValues(alpha: 0.12),
                                 borderRadius: BorderRadius.circular(6),
                               ),
                               alignment: Alignment.center,
                               child: Text(isOT ? 'OT' : 'NT',
-                                  style: TextStyle(
-                                      fontSize: 9, fontWeight: FontWeight.w700,
-                                      color: isOT ? CupertinoColors.systemBlue : CupertinoColors.systemGreen,
-                                      decoration: TextDecoration.none)),
+                                  style: TextStyle(fontSize: 9, fontWeight: FontWeight.w700,
+                                      color: badgeColor, decoration: TextDecoration.none)),
                             ),
                             const SizedBox(width: 12),
                             Expanded(child: Text(bookName,
                                 style: TextStyle(fontSize: 16, color: label, decoration: TextDecoration.none))),
-                            Text('${_booksData[bookName]?.length ?? 0} ch',
+                            Text('${(_booksData[bookName]?['chapters'] as List?)?.length ?? 0} ch',
                                 style: TextStyle(fontSize: 13, color: secondaryLabel, decoration: TextDecoration.none)),
                             const SizedBox(width: 8),
                             Icon(CupertinoIcons.chevron_right, size: 16, color: secondaryLabel),
@@ -280,7 +272,7 @@ class _ChooseBookScreenState extends State<ChooseBookScreen> {
   }
 
   Widget _buildChapterGrid(Color label, Color secondaryLabel, Color primary, Color surface, Color fillColor) {
-    final chapters = _booksData[_selectedBook] ?? [];
+    final chapters = (_booksData[_selectedBook]?['chapters'] as List?)?.cast<String>() ?? [];
     return Column(
       children: [
         GestureDetector(

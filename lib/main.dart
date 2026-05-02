@@ -4,6 +4,7 @@ import 'package:openbible/database/note_database.dart';
 import 'package:openbible/home_page.dart';
 import 'package:openbible/pages/bible_manager_screen.dart';
 import 'package:openbible/pages/choose_book_screen.dart';
+import 'package:openbible/pages/split_screen.dart';
 import 'package:openbible/pages/splash_screen.dart';
 import 'package:openbible/providers/bible_provider.dart';
 import 'package:openbible/providers/verse_bookmark_provider.dart';
@@ -68,6 +69,7 @@ class _MainPageState extends State<MainPage> {
         "/": (context) => const HomePage(),
         "/books": (context) => const ChooseBookScreen(),
         "/manager": (context) => const BibleManagerScreen(),
+        "/split": (context) => const SplitScreenReader(),
       },
     );
   }

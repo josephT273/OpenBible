@@ -53,38 +53,27 @@ Future<BibleBook> loadBibleBook(String bookKey, String versionId) async {
   return BibleBook(title: book.name, abbv: '', chapters: chapters);
 }
 
-Future<Map<String, List<String>>> getBooksList(String versionId) async {
+Future<Map<String, Map<String, dynamic>>> getBooksList(String versionId) async {
   final repo = bm.BibleRepository();
   String dbName = versionId.endsWith('.sqlite') ? versionId : '$versionId.sqlite';
-  
+
   try {
-    if (!await repo.isBibleDownloaded(dbName)) {
-      repo.close();
-      return {};
-    }
+    if (!await repo.isBibleDownloaded(dbName)) { repo.close(); return {}; }
     await repo.downloadAndOpenBible(dbName);
-  } catch (e) {
-    repo.close();
-    return {};
-  }
-  
+  } catch (e) { repo.close(); return {}; }
+
   List<bm.Book> dbBooks = [];
-  try {
-    dbBooks = await repo.getBooks();
-  } catch (e) {
-    repo.close();
-    return {};
-  }
-  
-  Map<String, List<String>> books = {};
+  try { dbBooks = await repo.getBooks(); } catch (e) { repo.close(); return {}; }
+
+  // Returns {bookName: {id: int, chapters: List<String>}}
+  final Map<String, Map<String, dynamic>> books = {};
   for (var b in dbBooks) {
-    List<String> chapters = [];
-    for (int i = 1; i <= b.totalChapter; i++) {
-      chapters.add(i.toString());
-    }
-    books[b.name] = chapters;
+    books[b.name] = {
+      'id': b.id,
+      'chapters': List.generate(b.totalChapter, (i) => '${i + 1}'),
+    };
   }
-  
+
   repo.close();
   return books;
 }

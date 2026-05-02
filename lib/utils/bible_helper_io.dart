@@ -76,17 +76,25 @@ Future<List<Map<String, dynamic>>> searchBible(
 
   if (!await File(dbPath).exists()) return results;
 
+  // Split query into words; also include the full phrase if multi-word
+  final words = query.trim().split(RegExp(r'\s+')).where((w) => w.isNotEmpty).toList();
+  if (words.isEmpty) return results;
+
   sqlite3.Database? db;
   try {
     db = sqlite3.sqlite3.open(dbPath);
 
+    // Build AND condition: every word must appear in the verse
+    final conditions = words.map((_) => 'v.text LIKE ?').join(' AND ');
+    final params = <Object?>[...words.map((w) => '%$w%')];
+
     String sql = '''
-      SELECT b.name as bookTitle, v.chapter as chapterNum, v.verse as verseNum, v.text as verseText
+      SELECT b.name as bookTitle, b.id as bookId,
+             v.chapter as chapterNum, v.verse as verseNum, v.text as verseText
       FROM verses v
       JOIN books b ON v.book_id = b.id
-      WHERE v.text LIKE ?
+      WHERE $conditions
     ''';
-    List<Object?> params = ['%$query%'];
 
     if (bookName != null && bookName.isNotEmpty) {
       sql += ' AND b.name = ?';
@@ -94,10 +102,16 @@ Future<List<Map<String, dynamic>>> searchBible(
     }
 
     final resultSet = db.select(sql, params);
+    final seen = <String>{};
+
     for (final row in resultSet) {
       final bookTitle = row['bookTitle'].toString();
       final chapterNum = row['chapterNum'];
       final verseNum = row['verseNum'].toString();
+      final key = '$bookTitle-$chapterNum-$verseNum';
+      if (seen.contains(key)) continue;
+      seen.add(key);
+
       final verseText = row['verseText']
           .toString()
           .replaceAll(RegExp(r'\{[HG]\d+\}'), '');
@@ -106,10 +120,10 @@ Future<List<Map<String, dynamic>>> searchBible(
         "text": verseText,
         "reference": "$bookTitle $chapterNum:$verseNum",
         "book": bookTitle,
-        "chapter": chapterNum is int
-            ? chapterNum
-            : int.tryParse(chapterNum.toString()) ?? 1,
+        "bookId": row['bookId'],
+        "chapter": chapterNum is int ? chapterNum : int.tryParse(chapterNum.toString()) ?? 1,
         "verse": verseNum,
+        "queryWords": words,
       });
     }
   } catch (e) {

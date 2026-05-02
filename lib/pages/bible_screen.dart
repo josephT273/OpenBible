@@ -351,11 +351,21 @@ class _BibleScreenState extends State<BibleScreen> with WidgetsBindingObserver {
               child: const Icon(CupertinoIcons.book, size: 22),
             ),
             middle: Text("${book.title} - ${selectedChapter + 1}"),
-            trailing: CupertinoButton(
-              padding: EdgeInsets.zero,
-              onPressed: () => Navigator.push(context,
-                  CupertinoPageRoute(builder: (_) => BookmarksScreen())),
-              child: const Icon(CupertinoIcons.bookmark, size: 22),
+            trailing: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                CupertinoButton(
+                  padding: EdgeInsets.zero,
+                  onPressed: () => Navigator.pushNamed(context, '/split'),
+                  child: const Icon(CupertinoIcons.rectangle_split_2x1, size: 20),
+                ),
+                CupertinoButton(
+                  padding: EdgeInsets.zero,
+                  onPressed: () => Navigator.push(context,
+                      CupertinoPageRoute(builder: (_) => BookmarksScreen())),
+                  child: const Icon(CupertinoIcons.bookmark, size: 22),
+                ),
+              ],
             ),
           ),
           child: SafeArea(

@@ -34,72 +34,39 @@ class _SearchScreenState extends State<SearchScreen> {
 
   Widget _highlightText(String text, String query, BuildContext context) {
     final label = CupertinoColors.label.resolveFrom(context);
-    if (query.isEmpty) {
-      return Text(
-        text,
-        style: TextStyle(
-          color: label,
-          fontSize: 16,
-          decoration: TextDecoration.none,
-        ),
-      );
+    final words = query.trim().split(RegExp(r'\s+')).where((w) => w.isNotEmpty).toList();
+    if (words.isEmpty) {
+      return Text(text, style: TextStyle(color: label, fontSize: 16, decoration: TextDecoration.none));
     }
 
-    final matches = RegExp(
-      RegExp.escape(query),
-      caseSensitive: false,
-    ).allMatches(text);
+    // Build a combined pattern matching any word
+    final pattern = RegExp(words.map((w) => RegExp.escape(w)).join('|'), caseSensitive: false);
+    final matches = pattern.allMatches(text).toList();
     if (matches.isEmpty) {
-      return Text(
-        text,
-        style: TextStyle(
-          color: label,
-          fontSize: 16,
-          decoration: TextDecoration.none,
-        ),
-      );
+      return Text(text, style: TextStyle(color: label, fontSize: 16, decoration: TextDecoration.none));
     }
 
     final spans = <TextSpan>[];
     int lastEnd = 0;
     for (final match in matches) {
       if (match.start > lastEnd) {
-        spans.add(
-          TextSpan(
-            text: text.substring(lastEnd, match.start),
-            style: TextStyle(color: label, decoration: TextDecoration.none),
-          ),
-        );
+        spans.add(TextSpan(text: text.substring(lastEnd, match.start),
+            style: TextStyle(color: label, decoration: TextDecoration.none)));
       }
-      spans.add(
-        TextSpan(
-          text: text.substring(match.start, match.end),
-          style: const TextStyle(
-            backgroundColor: CupertinoColors.systemYellow,
-            fontWeight: FontWeight.bold,
-            decoration: TextDecoration.none,
-          ),
-        ),
-      );
+      spans.add(TextSpan(
+        text: text.substring(match.start, match.end),
+        style: const TextStyle(backgroundColor: CupertinoColors.systemYellow,
+            fontWeight: FontWeight.bold, decoration: TextDecoration.none),
+      ));
       lastEnd = match.end;
     }
     if (lastEnd < text.length) {
-      spans.add(
-        TextSpan(
-          text: text.substring(lastEnd),
-          style: TextStyle(color: label, decoration: TextDecoration.none),
-        ),
-      );
+      spans.add(TextSpan(text: text.substring(lastEnd),
+          style: TextStyle(color: label, decoration: TextDecoration.none)));
     }
     return RichText(
-      text: TextSpan(
-        style: TextStyle(
-          fontSize: 16,
-          color: label,
-          decoration: TextDecoration.none,
-        ),
-        children: spans,
-      ),
+      text: TextSpan(style: TextStyle(fontSize: 16, color: label, decoration: TextDecoration.none),
+          children: spans),
     );
   }
 
