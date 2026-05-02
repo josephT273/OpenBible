@@ -1,15 +1,18 @@
 import 'package:home_widget/home_widget.dart';
 import 'package:openbible/utils/daily_verse.dart';
 import 'package:flutter/foundation.dart';
-import 'dart:io';
 
 class HomeWidgetUpdater {
   static const String verseTextKey = 'daily_verse_text';
   static const String verseRefKey = 'daily_verse_reference';
 
   static Future<void> update(DailyVerse dailyVerse) async {
-    if (kIsWeb || (!Platform.isAndroid && !Platform.isIOS)) {
-      return; // home_widget only supports Android and iOS
+    if (kIsWeb) return;
+
+    // home_widget only supports Android and iOS — check at runtime via defaultTargetPlatform
+    if (defaultTargetPlatform != TargetPlatform.android &&
+        defaultTargetPlatform != TargetPlatform.iOS) {
+      return;
     }
 
     final verseText = dailyVerse.todayVerse['text'];
