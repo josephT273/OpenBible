@@ -141,7 +141,7 @@ class _SplitScreenReaderState extends State<SplitScreenReader> {
           padding: EdgeInsets.zero,
           onPressed: () => setState(() => _isVertical = !_isVertical),
           child: Icon(
-            _isVertical ? CupertinoIcons.rectangle_split_2x1 : CupertinoIcons.rectangle_split_1x2,
+            _isVertical ? CupertinoIcons.arrow_left_right : CupertinoIcons.arrow_up_down,
             color: primary, size: 22,
           ),
         ),

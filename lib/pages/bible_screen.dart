@@ -357,7 +357,7 @@ class _BibleScreenState extends State<BibleScreen> with WidgetsBindingObserver {
                 CupertinoButton(
                   padding: EdgeInsets.zero,
                   onPressed: () => Navigator.pushNamed(context, '/split'),
-                  child: const Icon(CupertinoIcons.rectangle_split_2x1, size: 20),
+                  child: const Icon(CupertinoIcons.doc_on_doc, size: 20),
                 ),
                 CupertinoButton(
                   padding: EdgeInsets.zero,
