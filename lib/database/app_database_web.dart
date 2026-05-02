@@ -3,8 +3,9 @@ import 'package:openbible/models/notes.dart';
 import 'package:openbible/models/verse_bookmark.dart';
 
 class DeletedNote {
+  final int? id;
   final int noteId;
-  DeletedNote({required this.noteId});
+  DeletedNote({this.id, required this.noteId});
 }
 
 class Highlight {

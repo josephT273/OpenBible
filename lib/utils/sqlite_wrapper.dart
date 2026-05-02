@@ -1,0 +1,1 @@
+export 'sqlite_native.dart' if (dart.library.html) 'sqlite_web.dart';
