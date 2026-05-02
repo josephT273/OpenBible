@@ -25,7 +25,7 @@ class HomeWidgetUpdater {
           iOSName: 'DailyVerseWidget',
         );
       } catch (e) {
-        print('Failed to update home widget: $e');
+        debugPrint('Failed to update home widget: $e');
       }
     }
   }

@@ -127,77 +127,6 @@ class _BibleScreenState extends State<BibleScreen> with WidgetsBindingObserver {
     }
   }
 
-  Future<int?> _pickBookmarkColor(BuildContext context) async {
-    final colors = [
-      CupertinoColors.systemBlue,
-      CupertinoColors.systemRed,
-      CupertinoColors.systemGreen,
-      CupertinoColors.systemOrange,
-      CupertinoColors.systemPurple,
-      CupertinoColors.systemTeal,
-      CupertinoColors.systemYellow,
-      CupertinoColors.systemPink,
-    ];
-    int? picked;
-    final surface = CupertinoTheme.of(context).scaffoldBackgroundColor;
-    final label = CupertinoColors.label.resolveFrom(context);
-
-    await showCupertinoModalPopup(
-      context: context,
-      builder: (ctx) => Container(
-        color: surface,
-        padding: const EdgeInsets.all(20),
-        child: SafeArea(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(
-                'Choose bookmark color',
-                style: TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.w600,
-                  color: label,
-                  decoration: TextDecoration.none,
-                ),
-              ),
-              const SizedBox(height: 16),
-              Wrap(
-                spacing: 12,
-                runSpacing: 12,
-                children: colors.map((c) {
-                  final argb = c.toARGB32();
-                  return GestureDetector(
-                    onTap: () {
-                      picked = argb;
-                      Navigator.pop(ctx);
-                    },
-                    child: Container(
-                      width: 44,
-                      height: 44,
-                      decoration: BoxDecoration(
-                        color: c,
-                        shape: BoxShape.circle,
-                        boxShadow: [
-                          BoxShadow(
-                            color: c.withValues(alpha: 0.4),
-                            blurRadius: 6,
-                            spreadRadius: 1,
-                          ),
-                        ],
-                      ),
-                    ),
-                  );
-                }).toList(),
-              ),
-              const SizedBox(height: 8),
-            ],
-          ),
-        ),
-      ),
-    );
-    return picked;
-  }
-
   void _showToast(String message) {
     final overlay = Overlay.of(context);
     final entry = OverlayEntry(
@@ -510,14 +439,6 @@ class _BibleScreenState extends State<BibleScreen> with WidgetsBindingObserver {
                                   chapter.verses[index - 1].title);
 
                       return GestureDetector(
-                        onLongPress: () => _showVerseOptions(
-                          context,
-                          _cleanVerseText(verseText.text),
-                          verseReference,
-                          book.title,
-                          selectedChapter + 1,
-                          verseText.verse,
-                        ),
                         onTap: () => _showVerseOptions(
                           context,
                           _cleanVerseText(verseText.text),
@@ -532,18 +453,9 @@ class _BibleScreenState extends State<BibleScreen> with WidgetsBindingObserver {
                               left: isBookmarked
                                   ? BorderSide(color: bookmarkColor, width: 4)
                                   : BorderSide.none,
-                              bottom: BorderSide(
-                                color: CupertinoColors.separator.withValues(
-                                  alpha: 0.4,
-                                ),
-                                width: 0.5,
-                              ),
                             ),
                           ),
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 16,
-                            vertical: 10,
-                          ),
+                          padding: const EdgeInsets.all(8),
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
@@ -736,6 +648,18 @@ class _BibleScreenState extends State<BibleScreen> with WidgetsBindingObserver {
         ? Color(existingBookmark!.color!)
         : primary;
 
+    final colors = [
+      CupertinoColors.systemBlue,
+      CupertinoColors.systemRed,
+      CupertinoColors.systemGreen,
+      CupertinoColors.systemOrange,
+      CupertinoColors.systemPurple,
+      CupertinoColors.systemTeal,
+      CupertinoColors.systemYellow,
+      CupertinoColors.systemPink,
+    ];
+    int? picked;
+
     showCupertinoModalPopup(
       context: context,
       builder: (ctx) => Container(
@@ -744,6 +668,34 @@ class _BibleScreenState extends State<BibleScreen> with WidgetsBindingObserver {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
+              SizedBox(height: 12),
+              Wrap(
+                spacing: 12,
+                runSpacing: 12,
+                children: colors.map((c) {
+                  final argb = c.toARGB32();
+                  return GestureDetector(
+                    onTap: () {
+                      picked = argb;
+                    },
+                    child: Container(
+                      width: 30,
+                      height: 30,
+                      decoration: BoxDecoration(
+                        color: c,
+                        shape: BoxShape.circle,
+                        boxShadow: [
+                          BoxShadow(
+                            color: c.withValues(alpha: 0.4),
+                            blurRadius: 6,
+                            spreadRadius: 1,
+                          ),
+                        ],
+                      ),
+                    ),
+                  );
+                }).toList(),
+              ),
               // Drag handle
               Container(
                 margin: const EdgeInsets.only(top: 10, bottom: 6),
@@ -841,9 +793,11 @@ class _BibleScreenState extends State<BibleScreen> with WidgetsBindingObserver {
                       primary,
                       onPrimary,
                       () {
-                        Share.share(
-                          '$verseText\n\n$verseReference',
-                          subject: 'Bible Verse: $verseReference',
+                        SharePlus.instance.share(
+                          ShareParams(
+                            text: '$verseText\n\n$verseReference',
+                            title: 'Bible Verse: $verseReference',
+                          ),
                         );
                         Navigator.pop(ctx);
                       },
@@ -863,7 +817,7 @@ class _BibleScreenState extends State<BibleScreen> with WidgetsBindingObserver {
                       () async {
                         if (!isBookmarked) {
                           Navigator.pop(ctx);
-                          final color = await _pickBookmarkColor(context);
+                          final color = picked;
                           await _toggleBookmark(
                             verseText,
                             verseReference,

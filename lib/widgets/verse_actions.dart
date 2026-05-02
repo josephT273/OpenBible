@@ -92,9 +92,11 @@ class VerseActions extends StatelessWidget {
     }
   }
 
-  void _share() => Share.share(
-    '$verseText\n\n$verseReference',
-    subject: 'Bible Verse: $verseReference',
+  void _share() => SharePlus.instance.share(
+    ShareParams(
+      text: '$verseText\n\n$verseReference',
+      title: 'Bible Verse: $verseReference',
+    ),
   );
 
   Future<void> _toggleBookmark(

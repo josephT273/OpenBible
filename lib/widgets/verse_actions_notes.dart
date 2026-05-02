@@ -156,9 +156,11 @@ class _VerseActionsNotesState extends State<VerseActionsNotes> {
     }
   }
 
-  void _shareVerse() => Share.share(
-    '${widget.verseText}\n\n${widget.verseReference}',
-    subject: 'Bible Verse: ${widget.verseReference}',
+  void _shareVerse() => SharePlus.instance.share(
+    ShareParams(
+      text: '${widget.verseText}\n\n${widget.verseReference}',
+      title: 'Bible Verse: ${widget.verseReference}',
+    ),
   );
   void _share() => _shareVerse();
 }

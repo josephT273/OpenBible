@@ -11,9 +11,9 @@ dependencies:
   flutter:
     sdk: flutter
   hive_flutter: ^1.1.0
-  package_info_plus: ^9.0.0
+  package_info_plus: ^10.1.0
   provider: ^6.1.5+1
-  share_plus: ^12.0.1
+  share_plus: ^13.1.0
   drift: ^2.18.0
   sqlite3_flutter_libs: ^0.6.0+eol
   path_provider: ^2.1.3

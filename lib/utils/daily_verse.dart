@@ -23,13 +23,14 @@ class DailyVerse extends ChangeNotifier {
       return;
     }
 
-    final jsonString = await rootBundle.loadString("assets/verse/amharic_daily_verse.json");
+    final jsonString = await rootBundle.loadString(
+      "assets/verse/amharic_daily_verse.json",
+    );
     final List<dynamic> data = json.decode(jsonString);
     _verses = data
-        .map((e) => {
-              "verse": e["verse"] as String,
-              "text": e["text"] as String,
-            })
+        .map(
+          (e) => {"verse": e["verse"] as String, "text": e["text"] as String},
+        )
         .toList();
     _updateTodayVerse();
     notifyListeners();
@@ -89,14 +90,11 @@ class DailyVerse extends ChangeNotifier {
 
       if (verseText.isEmpty) return null;
 
-      return {
-        'verse': '$bookTitle $chapterNum:$verseNum',
-        'text': verseText,
-      };
+      return {'verse': '$bookTitle $chapterNum:$verseNum', 'text': verseText};
     } catch (_) {
       return null;
     } finally {
-      db?.dispose();
+      db?.close();
     }
   }
 
@@ -142,49 +140,33 @@ class DailyVerse extends ChangeNotifier {
     try {
       // Remove any extra whitespace
       final cleanRef = verseRef.trim();
-      
+
       // Split by space to separate book name from chapter:verse
       final parts = cleanRef.split(' ');
       if (parts.length < 2) {
-        return {
-          'book': cleanRef,
-          'chapter': 1,
-          'verse': 1,
-        };
+        return {'book': cleanRef, 'chapter': 1, 'verse': 1};
       }
-      
+
       // Get the last part which should contain chapter:verse
       final chapterVersePart = parts.last;
-      
+
       // Split by colon to separate chapter and verse
       final chapterVerse = chapterVersePart.split(':');
       if (chapterVerse.length != 2) {
-        return {
-          'book': cleanRef,
-          'chapter': 1,
-          'verse': 1,
-        };
+        return {'book': cleanRef, 'chapter': 1, 'verse': 1};
       }
-      
+
       // Extract book name (everything except the last part)
       final bookName = parts.sublist(0, parts.length - 1).join(' ');
-      
+
       // Parse chapter and verse numbers
       final chapter = int.tryParse(chapterVerse[0]) ?? 1;
       final verse = int.tryParse(chapterVerse[1]) ?? 1;
-      
-      return {
-        'book': bookName,
-        'chapter': chapter,
-        'verse': verse,
-      };
+
+      return {'book': bookName, 'chapter': chapter, 'verse': verse};
     } catch (e) {
       // Return default values if parsing fails
-      return {
-        'book': verseRef,
-        'chapter': 1,
-        'verse': 1,
-      };
+      return {'book': verseRef, 'chapter': 1, 'verse': 1};
     }
   }
 }

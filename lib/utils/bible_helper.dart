@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'package:flutter/widgets.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 import 'package:sqlite3/sqlite3.dart' as sqlite3;
@@ -38,21 +39,23 @@ Future<List<BibleVersion>> loadBibleVersions() async {
           // No metadata table — still a valid Bible, use filename as id/name
         }
       } catch (e) {
-        print('Error opening $fileName: $e');
-        db?.dispose();
+        debugPrint('Error opening $fileName: $e');
+        db?.close();
         continue;
       } finally {
-        db?.dispose();
+        db?.close();
       }
 
-      versions.add(BibleVersion(
-        id: id,
-        name: name,
-        description: description,
-        language: language,
-        file: fileName,
-        coverImage: '',
-      ));
+      versions.add(
+        BibleVersion(
+          id: id,
+          name: name,
+          description: description,
+          language: language,
+          file: fileName,
+          coverImage: '',
+        ),
+      );
     }
   }
 
@@ -67,7 +70,9 @@ Future<List<Map<String, dynamic>>> searchBible(
   List<Map<String, dynamic>> results = [];
 
   final directory = await getApplicationDocumentsDirectory();
-  String dbName = versionId.endsWith('.sqlite') ? versionId : '$versionId.sqlite';
+  String dbName = versionId.endsWith('.sqlite')
+      ? versionId
+      : '$versionId.sqlite';
   final dbPath = p.join(directory.path, dbName);
 
   if (!await File(dbPath).exists()) {
@@ -77,42 +82,46 @@ Future<List<Map<String, dynamic>>> searchBible(
   sqlite3.Database? db;
   try {
     db = sqlite3.sqlite3.open(dbPath);
-    
+
     String sql = '''
       SELECT b.name as bookTitle, v.chapter as chapterNum, v.verse as verseNum, v.text as verseText
       FROM verses v
       JOIN books b ON v.book_id = b.id
       WHERE v.text LIKE ?
     ''';
-    
+
     List<Object?> params = ['%$query%'];
 
     if (bookName != null && bookName.isNotEmpty) {
       sql += ' AND b.name = ?';
       params.add(bookName);
     }
-    
+
     final resultSet = db.select(sql, params);
 
     for (final row in resultSet) {
       final bookTitle = row['bookTitle'].toString();
       final chapterNum = row['chapterNum'];
       final verseNum = row['verseNum'].toString();
-      final verseText = row['verseText'].toString()
-          .replaceAll(RegExp(r'\{[HG]\d+\}'), '');
+      final verseText = row['verseText'].toString().replaceAll(
+        RegExp(r'\{[HG]\d+\}'),
+        '',
+      );
 
       results.add({
         "text": verseText,
         "reference": "$bookTitle $chapterNum:$verseNum",
         "book": bookTitle,
-        "chapter": chapterNum is int ? chapterNum : int.tryParse(chapterNum.toString()) ?? 1,
+        "chapter": chapterNum is int
+            ? chapterNum
+            : int.tryParse(chapterNum.toString()) ?? 1,
         "verse": verseNum,
       });
     }
   } catch (e) {
-    print('Error searching bible $dbName: $e');
+    debugPrint('Error searching bible $dbName: $e');
   } finally {
-    db?.dispose();
+    db?.close();
   }
 
   return results;
