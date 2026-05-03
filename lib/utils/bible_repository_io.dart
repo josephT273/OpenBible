@@ -3,13 +3,21 @@ import 'package:http/http.dart' as http;
 import 'package:path/path.dart' as p;
 import 'package:openbible/utils/sqlite_wrapper.dart' as sqlite3;
 import 'package:openbible/utils/bible_models.dart';
+import 'package:path_provider/path_provider.dart';
 
 class BibleRepository {
   sqlite3.Database? _db;
 
   Future<Directory> _getBibleDir() async {
-    final home =
-        Platform.environment['HOME'] ??
+    if (Platform.isAndroid || Platform.isIOS) {
+      // Use app documents directory for mobile
+      final docDir = await getApplicationDocumentsDirectory();
+      final dir = Directory(p.join(docDir.path, 'bible'));
+      if (!await dir.exists()) await dir.create(recursive: true);
+      return dir;
+    }
+    // Use .openbible for desktop
+    final home = Platform.environment['HOME'] ??
         Platform.environment['USERPROFILE'] ??
         '.';
     final dir = Directory(p.join(home, '.openbible'));

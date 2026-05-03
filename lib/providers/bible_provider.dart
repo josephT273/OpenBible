@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:openbible/utils/bible_versions.dart';
 import 'package:openbible/utils/bible_helper.dart';
 import 'package:hive_flutter/hive_flutter.dart';
+import 'package:path_provider/path_provider.dart';
 import 'package:path/path.dart' as p;
 
 class BibleProvider extends ChangeNotifier {
@@ -57,12 +58,19 @@ class BibleProvider extends ChangeNotifier {
   }
 
   Future<void> _copyDefaultBibles() async {
-    final directory = Directory(p.join(
-      Platform.environment['HOME'] ?? 
+    Directory directory;
+    
+    if (Platform.isAndroid || Platform.isIOS) {
+      // Use app documents directory for mobile
+      final docDir = await getApplicationDocumentsDirectory();
+      directory = Directory(p.join(docDir.path, 'bible'));
+    } else {
+      // Use .openbible for desktop
+      final home = Platform.environment['HOME'] ?? 
           Platform.environment['USERPROFILE'] ?? 
-          '.',
-      '.openbible',
-    ));
+          '.';
+      directory = Directory(p.join(home, '.openbible'));
+    }
 
     if (!await directory.exists()) {
       await directory.create(recursive: true);

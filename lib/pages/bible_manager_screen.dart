@@ -44,8 +44,6 @@ class BibleManifestItem {
   }
 }
 
-// --- BIBLE MANAGER SCREEN ---
-
 class BibleManagerScreen extends StatefulWidget {
   const BibleManagerScreen({super.key});
 

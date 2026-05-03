@@ -5,8 +5,13 @@ import 'package:openbible/utils/sqlite_wrapper.dart' as sqlite3;
 import 'package:openbible/utils/bible_versions.dart';
 
 Directory _getBibleDir() {
-  final home =
-      Platform.environment['HOME'] ??
+  if (Platform.isAndroid || Platform.isIOS) {
+    // Use app documents directory for mobile
+    // This will be handled by the repository
+    return Directory(p.join('.', 'bible'));
+  }
+  // Use .openbible for desktop
+  final home = Platform.environment['HOME'] ??
       Platform.environment['USERPROFILE'] ??
       '.';
   return Directory(p.join(home, '.openbible'));
