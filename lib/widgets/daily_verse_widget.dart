@@ -103,7 +103,8 @@ class _DailyVerseWidgetState extends State<DailyVerseWidget>
                     color: cardColor,
                     borderRadius: BorderRadius.circular(16),
                   ),
-                  child: dailyVerse.todayVerse["text"]!.isEmpty
+                  child:
+                      (dailyVerse.todayVerse["text"] as String? ?? "").isEmpty
                       ? const Center(child: CupertinoActivityIndicator())
                       : _buildLayout(
                           context,
@@ -124,7 +125,7 @@ class _DailyVerseWidgetState extends State<DailyVerseWidget>
 
   Widget _buildLayout(
     BuildContext context,
-    Map<String, String> verse,
+    Map<String, dynamic> verse,
     bool isCompact,
     Color primary,
     Color labelColor,
@@ -149,10 +150,10 @@ class _DailyVerseWidgetState extends State<DailyVerseWidget>
 
     final actionsWidget = Builder(
       builder: (ctx) {
-        final ref = DailyVerse.parseVerseReference(verse["verse"]!);
+        final ref = DailyVerse.parseVerseReference(verse["verse"] as String);
         return VerseActionsNotes(
-          verseText: verse["text"]!,
-          verseReference: verse["verse"]!,
+          verseText: verse["text"] as String,
+          verseReference: verse["verse"] as String,
           book: ref['book'] as String,
           chapter: ref['chapter'] as int,
           verse: ref['verse'].toString(),
@@ -188,7 +189,7 @@ class _DailyVerseWidgetState extends State<DailyVerseWidget>
         ),
         const SizedBox(height: 12),
         Text(
-          verse["text"]!,
+          verse["text"] as String,
           style: TextStyle(
             fontSize: isCompact ? 15 : 20,
             fontWeight: FontWeight.w500,
@@ -197,7 +198,6 @@ class _DailyVerseWidgetState extends State<DailyVerseWidget>
             decoration: TextDecoration.none,
           ),
           maxLines: isCompact ? 3 : null,
-          overflow: isCompact ? TextOverflow.ellipsis : null,
         ),
         const SizedBox(height: 12),
         Row(
@@ -209,7 +209,7 @@ class _DailyVerseWidgetState extends State<DailyVerseWidget>
                 borderRadius: BorderRadius.circular(20),
               ),
               child: Text(
-                verse["verse"]!,
+                verse["verse"] as String,
                 style: TextStyle(
                   fontSize: 13,
                   fontWeight: FontWeight.w500,
@@ -356,7 +356,7 @@ class DailyVerseWidgetSettings extends StatelessWidget {
 }
 
 class DailyVerseDetailPage extends StatelessWidget {
-  final Map<String, String> verse;
+  final Map<String, dynamic> verse;
   const DailyVerseDetailPage({super.key, required this.verse});
 
   @override

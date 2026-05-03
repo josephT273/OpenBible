@@ -8,7 +8,8 @@ class BibleRepository {
   sqlite3.Database? _db;
 
   Future<Directory> _getBibleDir() async {
-    final home = Platform.environment['HOME'] ??
+    final home =
+        Platform.environment['HOME'] ??
         Platform.environment['USERPROFILE'] ??
         '.';
     final dir = Directory(p.join(home, '.openbible'));
@@ -83,8 +84,18 @@ class BibleRepository {
     _db = sqlite3.sqlite3.open(file.path);
   }
 
+  Future<void> openBible(String dbName) async {
+    final file = await _getLocalFile(dbName);
+    if (!await file.exists()) {
+      throw Exception('Bible $dbName is not downloaded.');
+    }
+    _db = sqlite3.sqlite3.open(file.path);
+  }
+
   Future<List<Book>> getBooks() async {
-    if (_db == null) throw Exception('Database not opened');
+    if (_db == null) {
+      throw Exception('Database not opened');
+    }
     final results = _db!.select('SELECT * FROM books ORDER BY id ASC');
     return results.map((row) => Book.fromMap(row)).toList();
   }

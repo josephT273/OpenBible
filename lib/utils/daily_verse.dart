@@ -8,9 +8,13 @@ import 'package:openbible/utils/daily_verse_io.dart'
 
 class DailyVerse extends ChangeNotifier {
   List<Map<String, String>> _verses = [];
-  Map<String, String> _todayVerse = {"verse": "", "text": ""};
+  Map<String, dynamic> _todayVerse = {
+    "verse": "",
+    "text": "",
+    "activeVersionText": null,
+  };
 
-  Map<String, String> get todayVerse => _todayVerse;
+  Map<String, dynamic> get todayVerse => _todayVerse;
 
   Future<void> loadDailyVerse() async {
     final dbVerse = await loadDailyVerseFromDatabase();
