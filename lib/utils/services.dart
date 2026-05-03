@@ -1,69 +1,89 @@
 import 'package:openbible/utils/bible_class.dart';
-import 'package:openbible/pages/bible_manager_screen.dart' as bm;
+import 'package:openbible/utils/bible_models.dart' as bible_models;
+import 'package:openbible/utils/bible_loader.dart';
 
 Future<BibleBook> loadBibleBook(String bookKey, String versionId) async {
-  final repo = bm.BibleRepository();
-  String dbName = versionId.endsWith('.sqlite') ? versionId : '$versionId.sqlite';
-  
+  final loader = BibleLoader();
+  String dbName = versionId.endsWith('.sqlite')
+      ? versionId
+      : '$versionId.sqlite';
+
   try {
-    if (!await repo.isBibleDownloaded(dbName)) {
-      repo.close();
+    if (!await loader.isBibleDownloaded(dbName)) {
+      loader.close();
       return BibleBook(title: '', abbv: '', chapters: []);
     }
-    await repo.openBible(dbName);
+    await loader.openBible(dbName);
   } catch (e) {
-    repo.close();
+    loader.close();
     return BibleBook(title: '', abbv: '', chapters: []);
   }
-  
-  List<bm.Book> dbBooks = [];
+
+  List<bible_models.Book> dbBooks = [];
   try {
-    dbBooks = await repo.getBooks();
+    dbBooks = await loader.getBooks();
   } catch (e) {
-    repo.close();
+    loader.close();
     return BibleBook(title: '', abbv: '', chapters: []);
   }
 
   if (dbBooks.isEmpty) {
-    repo.close();
+    loader.close();
     return BibleBook(title: '', abbv: '', chapters: []);
   }
-  
+
   // Find book by name matching bookKey (or fallback to first)
-  bm.Book book = dbBooks.firstWhere((b) => b.name == bookKey, orElse: () => dbBooks.first);
+  bible_models.Book book = dbBooks.firstWhere(
+    (b) => b.name == bookKey,
+    orElse: () => dbBooks.first,
+  );
 
   List<BibleChapter> chapters = [];
-  
-  for (int i = 1; i <= book.totalChapter; i++) {
-    final dbVerses = await repo.getVerses(book.id, i);
-    List<Verse> verses = dbVerses.map((v) => Verse(
-      text: v.text.replaceAll(RegExp(r'\{[HG]\d+\}'), ''),
-      verse: v.verse.toString(),
-      title: v.title,
-    )).toList();
 
-    chapters.add(BibleChapter(
-      chapter: i.toString(),
-      title: 'Chapter $i',
-      verses: verses,
-    ));
+  for (int i = 1; i <= book.totalChapter; i++) {
+    final dbVerses = await loader.getVerses(book.id, i);
+    List<Verse> verses = dbVerses.map((v) {
+      // Map bible_models.dart Verse to bible_class.dart Verse
+      return Verse(
+        text: v.text.replaceAll(RegExp(r'\{[HG]\d+\}'), ''),
+        verse: v.verse.toString(),
+        title: v.title,
+      );
+    }).toList();
+
+    chapters.add(
+      BibleChapter(chapter: i.toString(), title: 'Chapter $i', verses: verses),
+    );
   }
-  
-  repo.close();
+
+  loader.close();
   return BibleBook(title: book.name, abbv: '', chapters: chapters);
 }
 
 Future<Map<String, Map<String, dynamic>>> getBooksList(String versionId) async {
-  final repo = bm.BibleRepository();
-  String dbName = versionId.endsWith('.sqlite') ? versionId : '$versionId.sqlite';
+  final loader = BibleLoader();
+  String dbName = versionId.endsWith('.sqlite')
+      ? versionId
+      : '$versionId.sqlite';
 
   try {
-    if (!await repo.isBibleDownloaded(dbName)) { repo.close(); return {}; }
-    await repo.openBible(dbName);
-  } catch (e) { repo.close(); return {}; }
+    if (!await loader.isBibleDownloaded(dbName)) {
+      loader.close();
+      return {};
+    }
+    await loader.openBible(dbName);
+  } catch (e) {
+    loader.close();
+    return {};
+  }
 
-  List<bm.Book> dbBooks = [];
-  try { dbBooks = await repo.getBooks(); } catch (e) { repo.close(); return {}; }
+  List<bible_models.Book> dbBooks = [];
+  try {
+    dbBooks = await loader.getBooks();
+  } catch (e) {
+    loader.close();
+    return {};
+  }
 
   // Returns {bookName: {id: int, chapters: List<String>}}
   final Map<String, Map<String, dynamic>> books = {};
@@ -74,6 +94,6 @@ Future<Map<String, Map<String, dynamic>>> getBooksList(String versionId) async {
     };
   }
 
-  repo.close();
+  loader.close();
   return books;
 }

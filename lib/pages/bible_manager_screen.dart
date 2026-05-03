@@ -7,11 +7,8 @@ import 'package:provider/provider.dart';
 import 'package:openbible/providers/bible_provider.dart';
 
 export 'package:openbible/utils/bible_models.dart';
-export 'package:openbible/utils/bible_repository_io.dart'
-    if (dart.library.html) 'package:openbible/utils/bible_repository_web_stub.dart';
 
-import 'package:openbible/utils/bible_repository_io.dart'
-    if (dart.library.html) 'package:openbible/utils/bible_repository_web_stub.dart';
+import 'package:openbible/utils/bible_loader.dart';
 
 // --- MANIFEST MODEL ---
 
@@ -52,7 +49,7 @@ class BibleManagerScreen extends StatefulWidget {
 }
 
 class _BibleManagerScreenState extends State<BibleManagerScreen> {
-  final BibleRepository _repository = BibleRepository();
+  final loader = BibleLoader();
   final String manifestUrl =
       "https://raw.githubusercontent.com/josephT273/open-bible-data/refs/heads/main/manifest.json";
 
@@ -156,7 +153,7 @@ class _BibleManagerScreenState extends State<BibleManagerScreen> {
 
   Future<void> _checkDownloadedBibles() async {
     for (var bible in allBibles) {
-      downloadStatus[bible.file] = await _repository.isBibleDownloaded(
+      downloadStatus[bible.file] = await loader.isBibleDownloaded(
         bible.file,
       );
     }
@@ -177,7 +174,7 @@ class _BibleManagerScreenState extends State<BibleManagerScreen> {
   Future<void> _downloadBible(BibleManifestItem bible) async {
     setState(() => downloadProgress[bible.file] = 0.01);
     try {
-      await _repository.downloadBibleWithProgress(bible.file, bible.url, (p) {
+      await loader.downloadBibleWithProgress(bible.file, bible.url, (p) {
         setState(() => downloadProgress[bible.file] = p);
       });
       setState(() {
@@ -216,7 +213,7 @@ class _BibleManagerScreenState extends State<BibleManagerScreen> {
     );
     if (confirm != true) return;
     try {
-      await _repository.deleteBible(bible.file);
+      await loader.deleteBible(bible.file);
       setState(() {
         downloadStatus[bible.file] = false;
         _sortBibles();

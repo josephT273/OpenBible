@@ -1,11 +1,9 @@
 import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
+import 'package:openbible/utils/bible_loader.dart';
 import 'package:openbible/utils/bible_versions.dart';
-import 'package:openbible/utils/bible_helper.dart';
 import 'package:hive_flutter/hive_flutter.dart';
-import 'package:path_provider/path_provider.dart';
-import 'package:path/path.dart' as p;
 
 class BibleProvider extends ChangeNotifier {
   List<BibleVersion> _versions = [];
@@ -31,23 +29,21 @@ class BibleProvider extends ChangeNotifier {
       // Copy default bibles from assets on first launch
       await _copyDefaultBibles();
 
-      _versions = await loadBibleVersions();
+      // Use BibleLoader to get downloaded bibles
+      final loader = BibleLoader();
+      _versions = await loader.getDownloadedBibles();
+      loader.close();
 
       final settingsBox = await Hive.openBox("settings");
       final savedVersionId = settingsBox.get("currentVersion") as String?;
 
-      // All versions from loadBibleVersions() are downloaded (found in directory)
-      List<BibleVersion> downloadedVersions = _versions;
+      _hasDownloadedBibles = _versions.isNotEmpty;
 
-      _hasDownloadedBibles = downloadedVersions.isNotEmpty;
-
-      if (savedVersionId != null && downloadedVersions.any((v) => v.id == savedVersionId)) {
-        _currentVersion = downloadedVersions.firstWhere((v) => v.id == savedVersionId);
-      } else if (downloadedVersions.isNotEmpty) {
-        _currentVersion = downloadedVersions.first;
-        await setCurrentVersion(_currentVersion!);
+      if (savedVersionId != null && _versions.any((v) => v.id == savedVersionId)) {
+        _currentVersion = _versions.firstWhere((v) => v.id == savedVersionId);
       } else if (_versions.isNotEmpty) {
         _currentVersion = _versions.first;
+        await setCurrentVersion(_currentVersion!);
       }
     } catch (e) {
       _error = e.toString();
@@ -58,26 +54,16 @@ class BibleProvider extends ChangeNotifier {
   }
 
   Future<void> _copyDefaultBibles() async {
-    Directory directory;
-    
-    if (Platform.isAndroid || Platform.isIOS) {
-      // Use app documents directory for mobile
-      final docDir = await getApplicationDocumentsDirectory();
-      directory = Directory(p.join(docDir.path, 'bible'));
-    } else {
-      // Use .openbible for desktop
-      final home = Platform.environment['HOME'] ?? 
-          Platform.environment['USERPROFILE'] ?? 
-          '.';
-      directory = Directory(p.join(home, '.openbible'));
-    }
+    final loader = BibleLoader();
+    final directory = await loader.getBibleDirPublic();
+    loader.close();
 
     if (!await directory.exists()) {
       await directory.create(recursive: true);
     }
 
     // Only copy amharic_daily.sqlite for daily verse reference
-    final targetPath = p.join(directory.path, 'amharic_daily.sqlite');
+    final targetPath = '${directory.path}/amharic_daily.sqlite';
     final targetFile = File(targetPath);
 
     if (!await targetFile.exists()) {

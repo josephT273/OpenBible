@@ -1,15 +1,5 @@
-import 'dart:io';
 import 'package:hive_flutter/hive_flutter.dart';
-import 'package:path/path.dart' as p;
-import 'package:openbible/utils/sqlite_wrapper.dart' as sqlite3;
-import 'package:openbible/utils/bible_helper.dart';
-
-Directory _getBibleDir() {
-  final home = Platform.environment['HOME'] ??
-      Platform.environment['USERPROFILE'] ??
-      '.';
-  return Directory(p.join(home, '.openbible'));
-}
+import 'package:openbible/utils/bible_loader.dart';
 
 Future<Map<String, dynamic>?> loadDailyVerseFromDatabase() async {
   // 1. Get the verse reference (book_id, chapter, verse) from amharic_daily.sqlite
@@ -35,16 +25,14 @@ Future<Map<String, dynamic>?> loadDailyVerseFromDatabase() async {
 }
 
 Future<Map<String, dynamic>?> _getDailyVerseReference() async {
-  final directory = _getBibleDir();
-  final dailyDbPath = p.join(directory.path, 'amharic_daily.sqlite');
+  final loader = BibleLoader();
+  final dailyDbName = 'amharic_daily.sqlite';
 
-  if (!await File(dailyDbPath).exists()) return null;
-
-  sqlite3.Database? db;
   try {
-    db = sqlite3.sqlite3.open(dailyDbPath);
+    if (!await loader.isBibleDownloaded(dailyDbName)) return null;
+    await loader.openBible(dailyDbName);
 
-    final countResult = db.select('SELECT COUNT(*) as count FROM verses');
+    final countResult = await loader.query('SELECT COUNT(*) as count FROM verses');
     if (countResult.isEmpty) return null;
 
     final total = int.tryParse(countResult.first['count'].toString()) ?? 0;
@@ -54,7 +42,7 @@ Future<Map<String, dynamic>?> _getDailyVerseReference() async {
     final dayOfYear = today.difference(DateTime(today.year, 1, 1)).inDays + 1;
     final index = dayOfYear % total;
 
-    final result = db.select(
+    final result = await loader.query(
       '''
       SELECT b.id as bookId,
              b.name as bookTitle,
@@ -64,7 +52,7 @@ Future<Map<String, dynamic>?> _getDailyVerseReference() async {
       FROM verses v
       JOIN books b ON v.book_id = b.id
       LIMIT 1 OFFSET ?
-    ''',
+      ''',
       [index],
     );
 
@@ -88,26 +76,30 @@ Future<Map<String, dynamic>?> _getDailyVerseReference() async {
   } catch (_) {
     return null;
   } finally {
-    db?.close();
+    loader.close();
   }
 }
 
 Future<Map<String, String>?> _getVerseFromActiveBible(int bookId, int chapterNum, int verseNum) async {
-  final activeDbPath = await _resolveActiveDatabasePath();
-  if (activeDbPath == null) return null;
+  final settingsBox = await Hive.openBox('settings');
+  final currentVersionId = settingsBox.get('currentVersion') as String?;
+  if (currentVersionId == null || currentVersionId.isEmpty) return null;
 
-  sqlite3.Database? db;
+  String dbName = currentVersionId.endsWith('.sqlite') ? currentVersionId : '$currentVersionId.sqlite';
+  final loader = BibleLoader();
+
   try {
-    db = sqlite3.sqlite3.open(activeDbPath);
+    if (!await loader.isBibleDownloaded(dbName)) return null;
+    await loader.openBible(dbName);
 
-    final result = db.select(
+    final result = await loader.query(
       '''
       SELECT b.name as bookTitle,
              v.text as verseText
       FROM verses v
       JOIN books b ON v.book_id = b.id
       WHERE v.book_id = ? AND v.chapter = ? AND v.verse = ?
-    ''',
+      ''',
       [bookId, chapterNum, verseNum],
     );
 
@@ -123,22 +115,6 @@ Future<Map<String, String>?> _getVerseFromActiveBible(int bookId, int chapterNum
   } catch (_) {
     return null;
   } finally {
-    db?.close();
+    loader.close();
   }
-}
-
-Future<String?> _resolveActiveDatabasePath() async {
-  final directory = _getBibleDir();
-  if (!await directory.exists()) return null;
-
-  final settingsBox = await Hive.openBox('settings');
-  final currentVersionId = settingsBox.get('currentVersion') as String?;
-  if (currentVersionId == null || currentVersionId.isEmpty) return null;
-
-  final versions = await loadBibleVersions();
-  final match = versions.where((v) => v.id == currentVersionId).toList();
-  if (match.isEmpty) return null;
-
-  final dbPath = p.join(directory.path, match.first.file);
-  return await File(dbPath).exists() ? dbPath : null;
 }
