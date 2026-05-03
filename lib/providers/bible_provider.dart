@@ -4,7 +4,6 @@ import 'package:flutter/services.dart';
 import 'package:openbible/utils/bible_versions.dart';
 import 'package:openbible/utils/bible_helper.dart';
 import 'package:hive_flutter/hive_flutter.dart';
-import 'package:openbible/pages/bible_manager_screen.dart';
 import 'package:path/path.dart' as p;
 
 class BibleProvider extends ChangeNotifier {
@@ -19,6 +18,7 @@ class BibleProvider extends ChangeNotifier {
   String? get error => _error;
 
   bool _hasDownloadedBibles = false;
+  VoidCallback? onVersionChanged;
   bool get hasDownloadedBibles => _hasDownloadedBibles;
 
   Future<void> loadVersions() async {
@@ -35,27 +35,15 @@ class BibleProvider extends ChangeNotifier {
       final settingsBox = await Hive.openBox("settings");
       final savedVersionId = settingsBox.get("currentVersion") as String?;
 
-      // Check which ones are downloaded
-      final repo = BibleRepository();
-      List<BibleVersion> downloadedVersions = [];
-      for (var v in _versions) {
-        if (await repo.isBibleDownloaded(v.file)) {
-          downloadedVersions.add(v);
-        }
-      }
+      // All versions from loadBibleVersions() are downloaded (found in directory)
+      List<BibleVersion> downloadedVersions = _versions;
 
       _hasDownloadedBibles = downloadedVersions.isNotEmpty;
 
       if (savedVersionId != null && downloadedVersions.any((v) => v.id == savedVersionId)) {
         _currentVersion = downloadedVersions.firstWhere((v) => v.id == savedVersionId);
       } else if (downloadedVersions.isNotEmpty) {
-        // Prioritize AMH.sqlite as default
-        final amhVersion = downloadedVersions.where((v) => v.file == 'AMH.sqlite').toList();
-        if (amhVersion.isNotEmpty) {
-          _currentVersion = amhVersion.first;
-        } else {
-          _currentVersion = downloadedVersions.first;
-        }
+        _currentVersion = downloadedVersions.first;
         await setCurrentVersion(_currentVersion!);
       } else if (_versions.isNotEmpty) {
         _currentVersion = _versions.first;
@@ -80,22 +68,16 @@ class BibleProvider extends ChangeNotifier {
       await directory.create(recursive: true);
     }
 
-    final defaultBibles = [
-      {'asset': 'assets/bible/AMH.sqlite', 'file': 'AMH.sqlite'},
-      {'asset': 'assets/bible/amharic_daily.sqlite', 'file': 'amharic_daily.sqlite'},
-    ];
+    // Only copy amharic_daily.sqlite for daily verse reference
+    final targetPath = p.join(directory.path, 'amharic_daily.sqlite');
+    final targetFile = File(targetPath);
 
-    for (final bible in defaultBibles) {
-      final targetPath = p.join(directory.path, bible['file']!);
-      final targetFile = File(targetPath);
-
-      if (!await targetFile.exists()) {
-        try {
-          final byteData = await rootBundle.load(bible['asset']!);
-          await targetFile.writeAsBytes(byteData.buffer.asUint8List());
-        } catch (e) {
-          debugPrint('Error copying ${bible['file']}: $e');
-        }
+    if (!await targetFile.exists()) {
+      try {
+        final byteData = await rootBundle.load('assets/bible/amharic_daily.sqlite');
+        await targetFile.writeAsBytes(byteData.buffer.asUint8List());
+      } catch (e) {
+        debugPrint('Error copying amharic_daily.sqlite: $e');
       }
     }
   }
@@ -107,6 +89,9 @@ class BibleProvider extends ChangeNotifier {
     await settingsBox.put("currentVersion", version.id);
 
     notifyListeners();
+
+    // Notify listeners that version changed
+    onVersionChanged?.call();
   }
 
   BibleVersion? getVersionById(String id) {

@@ -28,6 +28,12 @@ void main() async {
   await dailyVerse.loadDailyVerse();
 
   final bibleProvider = BibleProvider();
+  
+  // Set up callback so daily verse updates when Bible version changes
+  bibleProvider.onVersionChanged = () {
+    dailyVerse.loadDailyVerse();
+  };
+  
   await bibleProvider.loadVersions();
 
   runApp(
