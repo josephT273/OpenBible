@@ -2,8 +2,6 @@ import 'dart:async';
 import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart' show rootBundle;
-import 'package:hive_flutter/hive_flutter.dart';
-import 'package:openbible/utils/bible_helper.dart';
 
 import 'package:openbible/utils/daily_verse_io.dart'
     if (dart.library.html) 'package:openbible/utils/daily_verse_web_stub.dart';

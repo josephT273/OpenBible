@@ -31,7 +31,9 @@ class _SplitScreenReaderState extends State<SplitScreenReader> {
     super.initState();
     final provider = context.read<BibleProvider>();
     _versionA = provider.currentVersion?.file ?? '';
-    _versionB = provider.versions.length > 1 ? provider.versions[1].file : _versionA;
+    _versionB = provider.versions.length > 1
+        ? provider.versions[1].file
+        : _versionA;
     _futureA = _load(_bookA, _versionA);
     _futureB = _load(_bookB, _versionB);
   }
@@ -56,9 +58,15 @@ class _SplitScreenReaderState extends State<SplitScreenReader> {
             children: [
               Padding(
                 padding: const EdgeInsets.all(16),
-                child: Text('Select Version',
-                    style: TextStyle(fontSize: 17, fontWeight: FontWeight.w600,
-                        color: label, decoration: TextDecoration.none)),
+                child: Text(
+                  'Select Version',
+                  style: TextStyle(
+                    fontSize: 17,
+                    fontWeight: FontWeight.w600,
+                    color: label,
+                    decoration: TextDecoration.none,
+                  ),
+                ),
               ),
               Container(height: 0.5, color: CupertinoColors.separator),
               ConstrainedBox(
@@ -82,14 +90,28 @@ class _SplitScreenReaderState extends State<SplitScreenReader> {
                         });
                       },
                       child: Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 16,
+                          vertical: 14,
+                        ),
                         child: Row(
                           children: [
-                            Icon(isSelected ? CupertinoIcons.checkmark_circle_fill : CupertinoIcons.circle,
-                                color: isSelected ? primary : secondaryLabel, size: 20),
+                            Icon(
+                              isSelected
+                                  ? CupertinoIcons.checkmark_circle_fill
+                                  : CupertinoIcons.circle,
+                              color: isSelected ? primary : secondaryLabel,
+                              size: 20,
+                            ),
                             const SizedBox(width: 12),
-                            Text(v.name, style: TextStyle(fontSize: 16, color: label,
-                                decoration: TextDecoration.none)),
+                            Text(
+                              v.name,
+                              style: TextStyle(
+                                fontSize: 16,
+                                color: label,
+                                decoration: TextDecoration.none,
+                              ),
+                            ),
                           ],
                         ),
                       ),
@@ -112,10 +134,14 @@ class _SplitScreenReaderState extends State<SplitScreenReader> {
       final versionId = result["versionId"] as String;
       setState(() {
         if (isA) {
-          _bookA = bookKey; _chapterA = chap - 1; _versionA = versionId;
+          _bookA = bookKey;
+          _chapterA = chap - 1;
+          _versionA = versionId;
           _futureA = _load(_bookA, _versionA);
         } else {
-          _bookB = bookKey; _chapterB = chap - 1; _versionB = versionId;
+          _bookB = bookKey;
+          _chapterB = chap - 1;
+          _versionB = versionId;
           _futureB = _load(_bookB, _versionB);
         }
       });
@@ -141,15 +167,30 @@ class _SplitScreenReaderState extends State<SplitScreenReader> {
           padding: EdgeInsets.zero,
           onPressed: () => setState(() => _isVertical = !_isVertical),
           child: Icon(
-            _isVertical ? CupertinoIcons.arrow_left_right : CupertinoIcons.arrow_up_down,
-            color: primary, size: 22,
+            _isVertical
+                ? CupertinoIcons.arrow_left_right
+                : CupertinoIcons.arrow_up_down,
+            color: primary,
+            size: 22,
           ),
         ),
       ),
       child: SafeArea(
         child: _isVertical
-            ? Column(children: [Expanded(child: paneA), Container(height: 0.5, color: CupertinoColors.separator), Expanded(child: paneB)])
-            : Row(children: [Expanded(child: paneA), Container(width: 0.5, color: CupertinoColors.separator), Expanded(child: paneB)]),
+            ? Column(
+                children: [
+                  Expanded(child: paneA),
+                  Container(height: 0.5, color: CupertinoColors.separator),
+                  Expanded(child: paneB),
+                ],
+              )
+            : Row(
+                children: [
+                  Expanded(child: paneA),
+                  Container(width: 0.5, color: CupertinoColors.separator),
+                  Expanded(child: paneB),
+                ],
+              ),
       ),
     );
   }
@@ -161,7 +202,8 @@ class _SplitScreenReaderState extends State<SplitScreenReader> {
     final primary = CupertinoTheme.of(context).primaryColor;
     final label = CupertinoColors.label.resolveFrom(context);
     final secondaryLabel = CupertinoColors.secondaryLabel.resolveFrom(context);
-    final fillColor = CupertinoColors.secondarySystemGroupedBackground.resolveFrom(context);
+    final fillColor = CupertinoColors.secondarySystemGroupedBackground
+        .resolveFrom(context);
 
     // Version label
     final versionLabel = version.replaceAll('.sqlite', '').toUpperCase();
@@ -185,8 +227,12 @@ class _SplitScreenReaderState extends State<SplitScreenReader> {
                       final chap = chapter + 1;
                       return Text(
                         title.isEmpty ? 'Select Book' : '$title $chap',
-                        style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600,
-                            color: primary, decoration: TextDecoration.none),
+                        style: TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w600,
+                          color: primary,
+                          decoration: TextDecoration.none,
+                        ),
                         overflow: TextOverflow.ellipsis,
                       );
                     },
@@ -195,10 +241,16 @@ class _SplitScreenReaderState extends State<SplitScreenReader> {
               ),
               CupertinoButton(
                 padding: EdgeInsets.zero,
-                minSize: 30,
                 onPressed: () => _pickVersion(isA),
-                child: Text(versionLabel,
-                    style: TextStyle(fontSize: 11, color: primary, decoration: TextDecoration.none)),
+                child: Text(
+                  versionLabel,
+                  style: TextStyle(
+                    fontSize: 11,
+                    color: primary,
+                    decoration: TextDecoration.none,
+                  ),
+                ),
+                minimumSize: Size(30, 30),
               ),
             ],
           ),
@@ -216,11 +268,18 @@ class _SplitScreenReaderState extends State<SplitScreenReader> {
                 return Center(
                   child: CupertinoButton(
                     onPressed: () => _pickBook(isA),
-                    child: Text('Select a Bible', style: TextStyle(color: primary, decoration: TextDecoration.none)),
+                    child: Text(
+                      'Select a Bible',
+                      style: TextStyle(
+                        color: primary,
+                        decoration: TextDecoration.none,
+                      ),
+                    ),
                   ),
                 );
               }
-              final chap = book.chapters[chapter.clamp(0, book.chapters.length - 1)];
+              final chap =
+                  book.chapters[chapter.clamp(0, book.chapters.length - 1)];
               return Column(
                 children: [
                   Expanded(
@@ -234,12 +293,26 @@ class _SplitScreenReaderState extends State<SplitScreenReader> {
                           child: Row(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Text('${v.verse} ', style: TextStyle(fontSize: 11,
-                                  fontWeight: FontWeight.bold, color: primary,
-                                  decoration: TextDecoration.none)),
-                              Expanded(child: Text(v.text.replaceAll(RegExp(r'\{[HG]\d+\}'), ''),
-                                  style: TextStyle(fontSize: 13, color: label,
-                                      height: 1.5, decoration: TextDecoration.none))),
+                              Text(
+                                '${v.verse} ',
+                                style: TextStyle(
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.bold,
+                                  color: primary,
+                                  decoration: TextDecoration.none,
+                                ),
+                              ),
+                              Expanded(
+                                child: Text(
+                                  v.text.replaceAll(RegExp(r'\{[HG]\d+\}'), ''),
+                                  style: TextStyle(
+                                    fontSize: 13,
+                                    color: label,
+                                    height: 1.5,
+                                    decoration: TextDecoration.none,
+                                  ),
+                                ),
+                              ),
                             ],
                           ),
                         );
@@ -256,21 +329,38 @@ class _SplitScreenReaderState extends State<SplitScreenReader> {
                         CupertinoButton(
                           padding: const EdgeInsets.symmetric(horizontal: 12),
                           onPressed: chapter > 0
-                              ? () => setState(() => isA ? _chapterA-- : _chapterB--)
+                              ? () => setState(
+                                  () => isA ? _chapterA-- : _chapterB--,
+                                )
                               : null,
-                          child: Icon(CupertinoIcons.chevron_left, size: 16,
-                              color: chapter > 0 ? primary : secondaryLabel),
+                          child: Icon(
+                            CupertinoIcons.chevron_left,
+                            size: 16,
+                            color: chapter > 0 ? primary : secondaryLabel,
+                          ),
                         ),
-                        Text('Ch. ${chapter + 1}/${book.chapters.length}',
-                            style: TextStyle(fontSize: 11, color: secondaryLabel,
-                                decoration: TextDecoration.none)),
+                        Text(
+                          'Ch. ${chapter + 1}/${book.chapters.length}',
+                          style: TextStyle(
+                            fontSize: 11,
+                            color: secondaryLabel,
+                            decoration: TextDecoration.none,
+                          ),
+                        ),
                         CupertinoButton(
                           padding: const EdgeInsets.symmetric(horizontal: 12),
                           onPressed: chapter < book.chapters.length - 1
-                              ? () => setState(() => isA ? _chapterA++ : _chapterB++)
+                              ? () => setState(
+                                  () => isA ? _chapterA++ : _chapterB++,
+                                )
                               : null,
-                          child: Icon(CupertinoIcons.chevron_right, size: 16,
-                              color: chapter < book.chapters.length - 1 ? primary : secondaryLabel),
+                          child: Icon(
+                            CupertinoIcons.chevron_right,
+                            size: 16,
+                            color: chapter < book.chapters.length - 1
+                                ? primary
+                                : secondaryLabel,
+                          ),
                         ),
                       ],
                     ),

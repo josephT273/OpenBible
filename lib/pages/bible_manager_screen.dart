@@ -5,7 +5,6 @@ import 'package:http/http.dart' as http;
 import 'package:flutter_html/flutter_html.dart';
 import 'package:provider/provider.dart';
 import '../providers/bible_provider.dart';
-import 'package:openbible/utils/bible_models.dart';
 
 export 'package:openbible/utils/bible_models.dart';
 export 'package:openbible/utils/bible_repository_io.dart'
@@ -127,8 +126,9 @@ class _BibleManagerScreenState extends State<BibleManagerScreen> {
       if (response.statusCode == 200) {
         final Map<String, dynamic> jsonData = jsonDecode(response.body);
         final List<dynamic> jsonList = jsonData['versions'];
-        allBibles =
-            jsonList.map((json) => BibleManifestItem.fromJson(json)).toList();
+        allBibles = jsonList
+            .map((json) => BibleManifestItem.fromJson(json))
+            .toList();
         filteredBibles = allBibles;
         await _checkDownloadedBibles();
       } else {
@@ -158,8 +158,9 @@ class _BibleManagerScreenState extends State<BibleManagerScreen> {
 
   Future<void> _checkDownloadedBibles() async {
     for (var bible in allBibles) {
-      downloadStatus[bible.file] =
-          await _repository.isBibleDownloaded(bible.file);
+      downloadStatus[bible.file] = await _repository.isBibleDownloaded(
+        bible.file,
+      );
     }
     _sortBibles();
     if (mounted) setState(() {});
@@ -302,8 +303,8 @@ class _BibleManagerScreenState extends State<BibleManagerScreen> {
     final primary = CupertinoTheme.of(context).primaryColor;
     final label = CupertinoColors.label.resolveFrom(context);
     final secondaryLabel = CupertinoColors.secondaryLabel.resolveFrom(context);
-    final fillColor =
-        CupertinoColors.secondarySystemGroupedBackground.resolveFrom(context);
+    final fillColor = CupertinoColors.secondarySystemGroupedBackground
+        .resolveFrom(context);
 
     return CupertinoPageScaffold(
       navigationBar: CupertinoNavigationBar(
@@ -359,9 +360,7 @@ class _BibleManagerScreenState extends State<BibleManagerScreen> {
                         final isDownloading = progress != null;
 
                         return GestureDetector(
-                          onTap: isDownloading
-                              ? null
-                              : () => _openBible(bible),
+                          onTap: isDownloading ? null : () => _openBible(bible),
                           child: Container(
                             padding: const EdgeInsets.symmetric(
                               horizontal: 16,
@@ -426,16 +425,16 @@ class _BibleManagerScreenState extends State<BibleManagerScreen> {
                                       if (!kIsWeb && isDownloading) ...[
                                         const SizedBox(height: 8),
                                         ClipRRect(
-                                          borderRadius:
-                                              BorderRadius.circular(4),
+                                          borderRadius: BorderRadius.circular(
+                                            4,
+                                          ),
                                           child: Container(
                                             height: 4,
                                             color: fillColor,
                                             child: FractionallySizedBox(
                                               alignment: Alignment.centerLeft,
                                               widthFactor: progress,
-                                              child:
-                                                  Container(color: primary),
+                                              child: Container(color: primary),
                                             ),
                                           ),
                                         ),

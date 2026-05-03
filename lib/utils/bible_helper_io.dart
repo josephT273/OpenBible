@@ -3,10 +3,10 @@ import 'package:flutter/widgets.dart';
 import 'package:path/path.dart' as p;
 import 'package:openbible/utils/sqlite_wrapper.dart' as sqlite3;
 import 'package:openbible/utils/bible_versions.dart';
-import 'package:openbible/utils/bible_class.dart';
 
 Directory _getBibleDir() {
-  final home = Platform.environment['HOME'] ??
+  final home =
+      Platform.environment['HOME'] ??
       Platform.environment['USERPROFILE'] ??
       '.';
   return Directory(p.join(home, '.openbible'));
@@ -48,14 +48,16 @@ Future<List<BibleVersion>> loadBibleVersions() async {
         db?.close();
       }
 
-      versions.add(BibleVersion(
-        id: id,
-        name: name,
-        description: description,
-        language: language,
-        file: fileName,
-        coverImage: '',
-      ));
+      versions.add(
+        BibleVersion(
+          id: id,
+          name: name,
+          description: description,
+          language: language,
+          file: fileName,
+          coverImage: '',
+        ),
+      );
     }
   }
 
@@ -70,14 +72,19 @@ Future<List<Map<String, dynamic>>> searchBible(
   List<Map<String, dynamic>> results = [];
 
   final dir = _getBibleDir();
-  String dbName =
-      versionId.endsWith('.sqlite') ? versionId : '$versionId.sqlite';
+  String dbName = versionId.endsWith('.sqlite')
+      ? versionId
+      : '$versionId.sqlite';
   final dbPath = p.join(dir.path, dbName);
 
   if (!await File(dbPath).exists()) return results;
 
   // Split query into words; also include the full phrase if multi-word
-  final words = query.trim().split(RegExp(r'\s+')).where((w) => w.isNotEmpty).toList();
+  final words = query
+      .trim()
+      .split(RegExp(r'\s+'))
+      .where((w) => w.isNotEmpty)
+      .toList();
   if (words.isEmpty) return results;
 
   sqlite3.Database? db;
@@ -88,7 +95,8 @@ Future<List<Map<String, dynamic>>> searchBible(
     final conditions = words.map((_) => 'v.text LIKE ?').join(' AND ');
     final params = <Object?>[...words.map((w) => '%$w%')];
 
-    String sql = '''
+    String sql =
+        '''
       SELECT b.name as bookTitle, b.id as bookId,
              v.chapter as chapterNum, v.verse as verseNum, v.text as verseText
       FROM verses v
@@ -112,16 +120,19 @@ Future<List<Map<String, dynamic>>> searchBible(
       if (seen.contains(key)) continue;
       seen.add(key);
 
-      final verseText = row['verseText']
-          .toString()
-          .replaceAll(RegExp(r'\{[HG]\d+\}'), '');
+      final verseText = row['verseText'].toString().replaceAll(
+        RegExp(r'\{[HG]\d+\}'),
+        '',
+      );
 
       results.add({
         "text": verseText,
         "reference": "$bookTitle $chapterNum:$verseNum",
         "book": bookTitle,
         "bookId": row['bookId'],
-        "chapter": chapterNum is int ? chapterNum : int.tryParse(chapterNum.toString()) ?? 1,
+        "chapter": chapterNum is int
+            ? chapterNum
+            : int.tryParse(chapterNum.toString()) ?? 1,
         "verse": verseNum,
         "queryWords": words,
       });
