@@ -4,7 +4,7 @@ import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:http/http.dart' as http;
 import 'package:flutter_html/flutter_html.dart';
 import 'package:provider/provider.dart';
-import '../providers/bible_provider.dart';
+import 'package:openbible/providers/bible_provider.dart';
 
 export 'package:openbible/utils/bible_models.dart';
 export 'package:openbible/utils/bible_repository_io.dart'

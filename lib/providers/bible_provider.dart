@@ -1,8 +1,11 @@
+import 'dart:io';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:openbible/utils/bible_versions.dart';
 import 'package:openbible/utils/bible_helper.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 import 'package:openbible/pages/bible_manager_screen.dart';
+import 'package:path/path.dart' as p;
 
 class BibleProvider extends ChangeNotifier {
   List<BibleVersion> _versions = [];
@@ -24,6 +27,9 @@ class BibleProvider extends ChangeNotifier {
     notifyListeners();
 
     try {
+      // Copy default bibles from assets on first launch
+      await _copyDefaultBibles();
+
       _versions = await loadBibleVersions();
 
       final settingsBox = await Hive.openBox("settings");
@@ -43,7 +49,13 @@ class BibleProvider extends ChangeNotifier {
       if (savedVersionId != null && downloadedVersions.any((v) => v.id == savedVersionId)) {
         _currentVersion = downloadedVersions.firstWhere((v) => v.id == savedVersionId);
       } else if (downloadedVersions.isNotEmpty) {
-        _currentVersion = downloadedVersions.first;
+        // Prioritize AMH.sqlite as default
+        final amhVersion = downloadedVersions.where((v) => v.file == 'AMH.sqlite').toList();
+        if (amhVersion.isNotEmpty) {
+          _currentVersion = amhVersion.first;
+        } else {
+          _currentVersion = downloadedVersions.first;
+        }
         await setCurrentVersion(_currentVersion!);
       } else if (_versions.isNotEmpty) {
         _currentVersion = _versions.first;
@@ -53,6 +65,38 @@ class BibleProvider extends ChangeNotifier {
     } finally {
       _isLoading = false;
       notifyListeners();
+    }
+  }
+
+  Future<void> _copyDefaultBibles() async {
+    final directory = Directory(p.join(
+      Platform.environment['HOME'] ?? 
+          Platform.environment['USERPROFILE'] ?? 
+          '.',
+      '.openbible',
+    ));
+
+    if (!await directory.exists()) {
+      await directory.create(recursive: true);
+    }
+
+    final defaultBibles = [
+      {'asset': 'assets/bible/AMH.sqlite', 'file': 'AMH.sqlite'},
+      {'asset': 'assets/bible/amharic_daily.sqlite', 'file': 'amharic_daily.sqlite'},
+    ];
+
+    for (final bible in defaultBibles) {
+      final targetPath = p.join(directory.path, bible['file']!);
+      final targetFile = File(targetPath);
+
+      if (!await targetFile.exists()) {
+        try {
+          final byteData = await rootBundle.load(bible['asset']!);
+          await targetFile.writeAsBytes(byteData.buffer.asUint8List());
+        } catch (e) {
+          debugPrint('Error copying ${bible['file']}: $e');
+        }
+      }
     }
   }
 

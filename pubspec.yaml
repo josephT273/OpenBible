@@ -48,5 +48,6 @@ flutter:
     - assets/images/app-icon-transparent.png
     - assets/verse/amharic_daily_verse.json
     - assets/bible/amharic_daily.sqlite
+    - assets/bible/AMH.sqlite
   # Enable these for release builds to optimize size
   # Note: tree-shaking is enabled by default in release mode

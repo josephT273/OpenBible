@@ -10,7 +10,7 @@ Future<BibleBook> loadBibleBook(String bookKey, String versionId) async {
       repo.close();
       return BibleBook(title: '', abbv: '', chapters: []);
     }
-    await repo.downloadAndOpenBible(dbName);
+    await repo.openBible(dbName);
   } catch (e) {
     repo.close();
     return BibleBook(title: '', abbv: '', chapters: []);
@@ -59,7 +59,7 @@ Future<Map<String, Map<String, dynamic>>> getBooksList(String versionId) async {
 
   try {
     if (!await repo.isBibleDownloaded(dbName)) { repo.close(); return {}; }
-    await repo.downloadAndOpenBible(dbName);
+    await repo.openBible(dbName);
   } catch (e) { repo.close(); return {}; }
 
   List<bm.Book> dbBooks = [];
@@ -77,4 +77,3 @@ Future<Map<String, Map<String, dynamic>>> getBooksList(String versionId) async {
   repo.close();
   return books;
 }
-

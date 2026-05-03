@@ -93,9 +93,7 @@ class BibleRepository {
   }
 
   Future<List<Book>> getBooks() async {
-    if (_db == null) {
-      throw Exception('Database not opened');
-    }
+    if (_db == null) throw Exception('Database not opened');
     final results = _db!.select('SELECT * FROM books ORDER BY id ASC');
     return results.map((row) => Book.fromMap(row)).toList();
   }
