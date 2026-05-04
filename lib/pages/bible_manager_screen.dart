@@ -153,9 +153,7 @@ class _BibleManagerScreenState extends State<BibleManagerScreen> {
 
   Future<void> _checkDownloadedBibles() async {
     for (var bible in allBibles) {
-      downloadStatus[bible.file] = await loader.isBibleDownloaded(
-        bible.file,
-      );
+      downloadStatus[bible.file] = await loader.isBibleDownloaded(bible.file);
     }
     _sortBibles();
     if (mounted) setState(() {});
@@ -183,7 +181,9 @@ class _BibleManagerScreenState extends State<BibleManagerScreen> {
         _sortBibles();
       });
       if (mounted) {
-        await Provider.of<BibleProvider>(context, listen: false).loadVersions();
+        final provider = Provider.of<BibleProvider>(context, listen: false);
+
+        await provider.loadVersions();
         _showToast('${bible.name} downloaded!');
       }
     } catch (e) {

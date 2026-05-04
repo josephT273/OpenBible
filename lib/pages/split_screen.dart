@@ -14,28 +14,34 @@ class SplitScreenReader extends StatefulWidget {
 class _SplitScreenReaderState extends State<SplitScreenReader> {
   bool _isVertical = false; // false = side by side, true = top/bottom
 
-  // Pane A
-  String _bookA = '';
-  int _chapterA = 0;
+  int _chapter = 0;
+  String _book = '';
+
   String _versionA = '';
   Future<BibleBook>? _futureA;
-
-  // Pane B
-  String _bookB = '';
-  int _chapterB = 0;
   String _versionB = '';
   Future<BibleBook>? _futureB;
+
+  double _flexA = 1;
+  double _flexB = 1;
 
   @override
   void initState() {
     super.initState();
+
     final provider = context.read<BibleProvider>();
-    _versionA = provider.currentVersion?.file ?? '';
-    _versionB = provider.versions.length > 1
-        ? provider.versions[1].file
-        : _versionA;
-    _futureA = _load(_bookA, _versionA);
-    _futureB = _load(_bookB, _versionB);
+
+    final a = provider.getDefaultSplitA();
+    final b = provider.getDefaultSplitB();
+
+    _versionA = a.file;
+    _versionB = b.file;
+
+    _book = '';
+    _chapter = 0;
+
+    _futureA = _load(_book, _versionA);
+    _futureB = _load(_book, _versionB);
   }
 
   Future<BibleBook> _load(String book, String version) =>
@@ -82,10 +88,10 @@ class _SplitScreenReaderState extends State<SplitScreenReader> {
                         setState(() {
                           if (isA) {
                             _versionA = v.file;
-                            _futureA = _load(_bookA, _versionA);
+                            _futureA = _load(_book, _versionA);
                           } else {
                             _versionB = v.file;
-                            _futureB = _load(_bookB, _versionB);
+                            _futureB = _load(_book, _versionB);
                           }
                         });
                       },
@@ -127,31 +133,32 @@ class _SplitScreenReaderState extends State<SplitScreenReader> {
   }
 
   void _pickBook(bool isA) async {
-    final result = await Navigator.pushNamed(context, '/books');
-    if (result != null && result is Map) {
-      final bookKey = result["bookFile"] as String;
-      final chap = result["chapter"] as int;
-      final versionId = result["versionId"] as String;
-      setState(() {
-        if (isA) {
-          _bookA = bookKey;
-          _chapterA = chap - 1;
-          _versionA = versionId;
-          _futureA = _load(_bookA, _versionA);
-        } else {
-          _bookB = bookKey;
-          _chapterB = chap - 1;
-          _versionB = versionId;
-          _futureB = _load(_bookB, _versionB);
-        }
-      });
-    }
+    final result = await Navigator.pushNamed(
+      context,
+      '/books',
+      arguments: {
+        "bookFile": _book,
+        "chapter": _chapter + 1,
+        "versionId": isA ? _versionA : _versionB,
+      },
+    );
+
+    if (result is! Map) return;
+
+    final bookKey = result["bookFile"] as String;
+    final chap = result["chapter"] as int;
+
+    setState(() {
+      _book = bookKey;
+      _chapter = chap - 1;
+
+      _futureA = _load(_book, _versionA);
+      _futureB = _load(_book, _versionB);
+    });
   }
 
   @override
   Widget build(BuildContext context) {
-    final primary = CupertinoTheme.of(context).primaryColor;
-
     final paneA = _buildPane(true);
     final paneB = _buildPane(false);
 
@@ -170,38 +177,104 @@ class _SplitScreenReaderState extends State<SplitScreenReader> {
             _isVertical
                 ? CupertinoIcons.arrow_left_right
                 : CupertinoIcons.arrow_up_down,
-            color: primary,
+            color: CupertinoTheme.of(context).primaryColor,
             size: 22,
           ),
         ),
       ),
       child: SafeArea(
-        child: _isVertical
-            ? Column(
+        child: Column(
+          children: [
+            // MAIN CONTENT (split view)
+            Expanded(
+              child: _isVertical
+                  ? Column(
+                      children: [
+                        Expanded(child: paneA),
+                        Container(
+                          height: 0.5,
+                          color: CupertinoColors.separator,
+                        ),
+                        Expanded(child: paneB),
+                      ],
+                    )
+                  : Row(
+                      children: [
+                        Expanded(flex: (_flexA * 1000).toInt(), child: paneA),
+
+                        GestureDetector(
+                          behavior: HitTestBehavior.translucent,
+                          onHorizontalDragUpdate: (d) {
+                            setState(() {
+                              _flexA += d.delta.dx * 0.01;
+                              _flexB -= d.delta.dx * 0.01;
+
+                              _flexA = _flexA.clamp(0.3, 3);
+                              _flexB = _flexB.clamp(0.3, 3);
+                            });
+                          },
+                          child: Container(
+                            width: 10,
+                            color: CupertinoColors.separator.withOpacity(0.25),
+                            child: Center(
+                              child: Container(
+                                width: 3,
+                                height: 40,
+                                color: CupertinoColors.systemGrey3,
+                              ),
+                            ),
+                          ),
+                        ),
+
+                        Expanded(flex: (_flexB * 1000).toInt(), child: paneB),
+                      ],
+                    ),
+            ),
+
+            // BOTTOM NAV BAR (manual Cupertino implementation)
+            Container(
+              height: 50,
+              decoration: const BoxDecoration(
+                border: Border(
+                  top: BorderSide(color: CupertinoColors.separator, width: 0.5),
+                ),
+              ),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Expanded(child: paneA),
-                  Container(height: 0.5, color: CupertinoColors.separator),
-                  Expanded(child: paneB),
-                ],
-              )
-            : Row(
-                children: [
-                  Expanded(child: paneA),
-                  Container(width: 0.5, color: CupertinoColors.separator),
-                  Expanded(child: paneB),
+                  CupertinoButton(
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    onPressed: _chapter > 0
+                        ? () => setState(() => _chapter--)
+                        : null,
+                    child: const Icon(CupertinoIcons.chevron_left),
+                  ),
+
+                  Text(
+                    'Chapter ${_chapter + 1}',
+                    style: const TextStyle(fontSize: 13),
+                  ),
+
+                  CupertinoButton(
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    onPressed: () => setState(() => _chapter++),
+                    child: const Icon(CupertinoIcons.chevron_right),
+                  ),
                 ],
               ),
+            ),
+          ],
+        ),
       ),
     );
   }
 
   Widget _buildPane(bool isA) {
     final future = isA ? _futureA : _futureB;
-    final chapter = isA ? _chapterA : _chapterB;
+    final chapter = _chapter;
     final version = isA ? _versionA : _versionB;
     final primary = CupertinoTheme.of(context).primaryColor;
     final label = CupertinoColors.label.resolveFrom(context);
-    final secondaryLabel = CupertinoColors.secondaryLabel.resolveFrom(context);
     final fillColor = CupertinoColors.secondarySystemGroupedBackground
         .resolveFrom(context);
 
@@ -242,6 +315,7 @@ class _SplitScreenReaderState extends State<SplitScreenReader> {
               CupertinoButton(
                 padding: EdgeInsets.zero,
                 onPressed: () => _pickVersion(isA),
+                minimumSize: Size(30, 30),
                 child: Text(
                   versionLabel,
                   style: TextStyle(
@@ -250,7 +324,6 @@ class _SplitScreenReaderState extends State<SplitScreenReader> {
                     decoration: TextDecoration.none,
                   ),
                 ),
-                minimumSize: Size(30, 30),
               ),
             ],
           ),
@@ -317,52 +390,6 @@ class _SplitScreenReaderState extends State<SplitScreenReader> {
                           ),
                         );
                       },
-                    ),
-                  ),
-                  // Chapter nav
-                  Container(
-                    height: 36,
-                    color: CupertinoTheme.of(context).scaffoldBackgroundColor,
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        CupertinoButton(
-                          padding: const EdgeInsets.symmetric(horizontal: 12),
-                          onPressed: chapter > 0
-                              ? () => setState(
-                                  () => isA ? _chapterA-- : _chapterB--,
-                                )
-                              : null,
-                          child: Icon(
-                            CupertinoIcons.chevron_left,
-                            size: 16,
-                            color: chapter > 0 ? primary : secondaryLabel,
-                          ),
-                        ),
-                        Text(
-                          'Ch. ${chapter + 1}/${book.chapters.length}',
-                          style: TextStyle(
-                            fontSize: 11,
-                            color: secondaryLabel,
-                            decoration: TextDecoration.none,
-                          ),
-                        ),
-                        CupertinoButton(
-                          padding: const EdgeInsets.symmetric(horizontal: 12),
-                          onPressed: chapter < book.chapters.length - 1
-                              ? () => setState(
-                                  () => isA ? _chapterA++ : _chapterB++,
-                                )
-                              : null,
-                          child: Icon(
-                            CupertinoIcons.chevron_right,
-                            size: 16,
-                            color: chapter < book.chapters.length - 1
-                                ? primary
-                                : secondaryLabel,
-                          ),
-                        ),
-                      ],
                     ),
                   ),
                 ],

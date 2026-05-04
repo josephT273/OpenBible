@@ -18,8 +18,10 @@ class BibleLoader {
       return dir;
     }
     // Desktop
-    final home = Platform.environment['HOME'] ?? 
-        Platform.environment['USERPROFILE'] ?? '.';
+    final home =
+        Platform.environment['HOME'] ??
+        Platform.environment['USERPROFILE'] ??
+        '.';
     final dir = Directory(p.join(home, '.openbible'));
     if (!await dir.exists()) await dir.create(recursive: true);
     return dir;
@@ -58,7 +60,10 @@ class BibleLoader {
     return results.map((row) => Verse.fromMap(row)).toList();
   }
 
-  Future<List<Map<String, dynamic>>> query(String sql, [List<dynamic> params = const []]) async {
+  Future<List<Map<String, dynamic>>> query(
+    String sql, [
+    List<dynamic> params = const [],
+  ]) async {
     if (_db == null) throw Exception('Database not opened');
     final results = _db!.select(sql, params);
     return results.map((row) => Map<String, dynamic>.from(row)).toList();
@@ -72,7 +77,8 @@ class BibleLoader {
 
     final files = dir.listSync();
     for (final file in files) {
-      if (file is File && file.path.endsWith('.sqlite') && 
+      if (file is File &&
+          file.path.endsWith('.sqlite') &&
           !file.path.endsWith('amharic_daily.sqlite')) {
         final fileName = p.basename(file.path);
         String id = fileName.replaceAll('.sqlite', '');
@@ -103,14 +109,16 @@ class BibleLoader {
           db?.close();
         }
 
-        versions.add(BibleVersion(
-          id: id,
-          name: name,
-          description: description,
-          language: language,
-          file: fileName,
-          coverImage: '',
-        ));
+        versions.add(
+          BibleVersion(
+            id: id,
+            name: name,
+            description: description,
+            language: language,
+            file: fileName,
+            coverImage: '',
+          ),
+        );
       }
     }
 

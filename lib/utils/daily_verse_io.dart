@@ -13,10 +13,14 @@ Future<Map<String, dynamic>?> loadDailyVerseFromDatabase() async {
     reference['verseNum'] as int,
   );
 
-  if (verseData == null || verseData['text'] == null || (verseData['text'] as String).isEmpty) return null;
+  if (verseData == null ||
+      verseData['text'] == null ||
+      (verseData['text'] as String).isEmpty)
+    return null;
 
   return {
-    'verse': '${verseData['bookTitle']} ${reference['chapterNum']}:${reference['verseNum']}',
+    'verse':
+        '${verseData['bookTitle']} ${reference['chapterNum']}:${reference['verseNum']}',
     'text': verseData['text'],
     'bookTitle': verseData['bookTitle'] as String,
     'chapterNum': reference['chapterNum'].toString(),
@@ -32,7 +36,9 @@ Future<Map<String, dynamic>?> _getDailyVerseReference() async {
     if (!await loader.isBibleDownloaded(dailyDbName)) return null;
     await loader.openBible(dailyDbName);
 
-    final countResult = await loader.query('SELECT COUNT(*) as count FROM verses');
+    final countResult = await loader.query(
+      'SELECT COUNT(*) as count FROM verses',
+    );
     if (countResult.isEmpty) return null;
 
     final total = int.tryParse(countResult.first['count'].toString()) ?? 0;
@@ -80,12 +86,18 @@ Future<Map<String, dynamic>?> _getDailyVerseReference() async {
   }
 }
 
-Future<Map<String, String>?> _getVerseFromActiveBible(int bookId, int chapterNum, int verseNum) async {
+Future<Map<String, String>?> _getVerseFromActiveBible(
+  int bookId,
+  int chapterNum,
+  int verseNum,
+) async {
   final settingsBox = await Hive.openBox('settings');
-  final currentVersionId = settingsBox.get('currentVersion') as String?;
-  if (currentVersionId == null || currentVersionId.isEmpty) return null;
+  final lastVersion = settingsBox.get('lastVersion') as String?;
+  if (lastVersion == null || lastVersion.isEmpty) return null;
 
-  String dbName = currentVersionId.endsWith('.sqlite') ? currentVersionId : '$currentVersionId.sqlite';
+  String dbName = lastVersion.endsWith('.sqlite')
+      ? lastVersion
+      : '$lastVersion.sqlite';
   final loader = BibleLoader();
 
   try {

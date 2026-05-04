@@ -11,12 +11,19 @@ class ChooseBookScreen extends StatefulWidget {
 }
 
 class _ChooseBookScreenState extends State<ChooseBookScreen> {
-  // {bookName: {id, chapters}}
   Map<String, Map<String, dynamic>> _booksData = {};
   bool _isLoading = true;
   String? _selectedBook;
   String _searchQuery = '';
-  int _testament = 0; // 0=All, 1=OT (id<=39), 2=NT (id>=40)
+  int _testament = 0;
+
+  // handle sent data from another page
+  // Args {bookFile: Genesis, chapter: 8, versionId: EN-English_asv.sqlite}
+  // Args {bookFile: selectedVerion[Genesis], chapter: 8, versionId: Amharic.sqlite}
+  String? bookFileArg;
+  int? chapterArg;
+  bool _hasChanges = false;
+  int? _incomingBookId;
 
   final TextEditingController _searchController = TextEditingController();
 
@@ -33,17 +40,51 @@ class _ChooseBookScreenState extends State<ChooseBookScreen> {
   }
 
   Future<void> _loadBooks() async {
-    final versionFile = context.read<BibleProvider>().currentVersion?.file ?? '';
+    final versionFile =
+        context.read<BibleProvider>().currentVersion?.file ?? '';
+
     try {
       final books = await getBooksList(versionFile);
-      if (mounted) setState(() { _booksData = books; _isLoading = false; });
+      if (mounted) {
+        setState(() {
+          _booksData = books;
+          _isLoading = false;
+        });
+      }
     } catch (_) {
       if (mounted) setState(() => _isLoading = false);
     }
   }
 
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+
+    final args = ModalRoute.of(context)?.settings.arguments as Map?;
+
+    if (args != null && _incomingBookId == null) {
+      bookFileArg = args["bookFile"];
+      chapterArg = args["chapter"];
+
+      final currentBooks = _booksData;
+      _incomingBookId = currentBooks[bookFileArg]?['id'];
+    }
+  }
+
+  String? _resolveBookById(int? id) {
+    if (id == null) return null;
+
+    for (final entry in _booksData.entries) {
+      if (entry.value['id'] == id) {
+        return entry.key;
+      }
+    }
+    return null;
+  }
+
   void _selectChapter(int chapter) {
-    final versionFile = context.read<BibleProvider>().currentVersion?.file ?? '';
+    final versionFile =
+        context.read<BibleProvider>().currentVersion?.file ?? '';
     Navigator.pop(context, {
       "bookFile": _selectedBook,
       "chapter": chapter,
@@ -58,10 +99,12 @@ class _ChooseBookScreenState extends State<ChooseBookScreen> {
 
   List<String> get _filteredBooks {
     return _booksData.keys.where((name) {
-      final matchSearch = _searchQuery.isEmpty ||
+      final matchSearch =
+          _searchQuery.isEmpty ||
           name.toLowerCase().contains(_searchQuery.toLowerCase());
       final id = _booksData[name]?['id'] as int? ?? 0;
-      final matchTestament = _testament == 0 ||
+      final matchTestament =
+          _testament == 0 ||
           (_testament == 1 && id >= 1 && id <= 39) ||
           (_testament == 2 && id >= 40);
       return matchSearch && matchTestament;
@@ -85,9 +128,15 @@ class _ChooseBookScreenState extends State<ChooseBookScreen> {
               children: [
                 Padding(
                   padding: const EdgeInsets.all(16),
-                  child: Text('Select Version',
-                      style: TextStyle(fontSize: 17, fontWeight: FontWeight.w600,
-                          color: label, decoration: TextDecoration.none)),
+                  child: Text(
+                    'Select Version',
+                    style: TextStyle(
+                      fontSize: 17,
+                      fontWeight: FontWeight.w600,
+                      color: label,
+                      decoration: TextDecoration.none,
+                    ),
+                  ),
                 ),
                 Container(height: 0.5, color: CupertinoColors.separator),
                 ...provider.versions.map((version) {
@@ -96,28 +145,56 @@ class _ChooseBookScreenState extends State<ChooseBookScreen> {
                     onTap: () {
                       provider.setCurrentVersion(version);
                       Navigator.pop(ctx);
-                      setState(() { _isLoading = true; _selectedBook = null; });
+                      setState(() {
+                        _isLoading = true;
+                        _selectedBook = null;
+                        _hasChanges = true;
+                      });
                       _loadBooks();
                     },
                     child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 16,
+                        vertical: 14,
+                      ),
                       child: Row(
                         children: [
-                          Icon(isSelected ? CupertinoIcons.checkmark_circle_fill : CupertinoIcons.circle,
-                              color: isSelected ? primary : secondaryLabel, size: 20),
+                          Icon(
+                            isSelected
+                                ? CupertinoIcons.checkmark_circle_fill
+                                : CupertinoIcons.circle,
+                            color: isSelected ? primary : secondaryLabel,
+                            size: 20,
+                          ),
                           const SizedBox(width: 12),
                           Expanded(
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                Text(version.name,
-                                    style: TextStyle(fontSize: 16,
-                                        fontWeight: isSelected ? FontWeight.w600 : FontWeight.normal,
-                                        color: label, decoration: TextDecoration.none)),
-                                Text(version.description.replaceAll(RegExp(r'<[^>]*>|&[^;]+;'), ''),
-                                    maxLines: 1, overflow: TextOverflow.ellipsis,
-                                    style: TextStyle(fontSize: 13, color: secondaryLabel,
-                                        decoration: TextDecoration.none)),
+                                Text(
+                                  version.name,
+                                  style: TextStyle(
+                                    fontSize: 16,
+                                    fontWeight: isSelected
+                                        ? FontWeight.w600
+                                        : FontWeight.normal,
+                                    color: label,
+                                    decoration: TextDecoration.none,
+                                  ),
+                                ),
+                                Text(
+                                  version.description.replaceAll(
+                                    RegExp(r'<[^>]*>|&[^;]+;'),
+                                    '',
+                                  ),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    fontSize: 13,
+                                    color: secondaryLabel,
+                                    decoration: TextDecoration.none,
+                                  ),
+                                ),
                               ],
                             ),
                           ),
@@ -128,15 +205,31 @@ class _ChooseBookScreenState extends State<ChooseBookScreen> {
                 }),
                 Container(height: 0.5, color: CupertinoColors.separator),
                 GestureDetector(
-                  onTap: () { Navigator.pop(ctx); Navigator.pushNamed(context, '/manager'); },
+                  onTap: () {
+                    Navigator.pop(ctx);
+                    Navigator.pushNamed(context, '/manager');
+                  },
                   child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 16,
+                      vertical: 14,
+                    ),
                     child: Row(
                       children: [
-                        Icon(CupertinoIcons.cloud_download, color: primary, size: 20),
+                        Icon(
+                          CupertinoIcons.cloud_download,
+                          color: primary,
+                          size: 20,
+                        ),
                         const SizedBox(width: 12),
-                        Text('Download More Bibles',
-                            style: TextStyle(fontSize: 16, color: primary, decoration: TextDecoration.none)),
+                        Text(
+                          'Download More Bibles',
+                          style: TextStyle(
+                            fontSize: 16,
+                            color: primary,
+                            decoration: TextDecoration.none,
+                          ),
+                        ),
                       ],
                     ),
                   ),
@@ -156,7 +249,8 @@ class _ChooseBookScreenState extends State<ChooseBookScreen> {
     final surface = CupertinoTheme.of(context).scaffoldBackgroundColor;
     final label = CupertinoColors.label.resolveFrom(context);
     final secondaryLabel = CupertinoColors.secondaryLabel.resolveFrom(context);
-    final fillColor = CupertinoColors.secondarySystemGroupedBackground.resolveFrom(context);
+    final fillColor = CupertinoColors.secondarySystemGroupedBackground
+        .resolveFrom(context);
 
     if (_isLoading) {
       return const CupertinoPageScaffold(
@@ -165,39 +259,63 @@ class _ChooseBookScreenState extends State<ChooseBookScreen> {
       );
     }
 
-    return CupertinoPageScaffold(
-      navigationBar: CupertinoNavigationBar(
-        middle: const Text("Select Book"),
-        leading: CupertinoButton(
-          padding: EdgeInsets.zero,
-          onPressed: () => Navigator.pop(context),
-          child: const Icon(CupertinoIcons.back, size: 22),
-        ),
-        trailing: Consumer<BibleProvider>(
-          builder: (context, provider, _) => CupertinoButton(
+    return PopScope(
+      canPop: false,
+      onPopInvoked: (didPop) {
+        if (didPop) return;
+        _handleBack();
+      },
+      child: CupertinoPageScaffold(
+        navigationBar: CupertinoNavigationBar(
+          middle: const Text("Select Book"),
+          leading: CupertinoButton(
             padding: EdgeInsets.zero,
-            onPressed: _showVersionPicker,
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                const Icon(CupertinoIcons.globe, size: 16),
-                const SizedBox(width: 4),
-                Text(provider.currentVersion?.id ?? 'Version',
-                    style: TextStyle(fontSize: 14, color: primary, decoration: TextDecoration.none)),
-              ],
+            onPressed: _handleBack,
+            child: const Icon(CupertinoIcons.back, size: 22),
+          ),
+          trailing: Consumer<BibleProvider>(
+            builder: (context, provider, _) => CupertinoButton(
+              padding: EdgeInsets.zero,
+              onPressed: _showVersionPicker,
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Icon(CupertinoIcons.globe, size: 16),
+                  const SizedBox(width: 4),
+                  Text(
+                    provider.currentVersion?.id ?? 'Version',
+                    style: TextStyle(
+                      fontSize: 14,
+                      color: primary,
+                      decoration: TextDecoration.none,
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
         ),
-      ),
-      child: SafeArea(
-        child: _selectedBook == null
-            ? _buildBookList(label, secondaryLabel, primary, fillColor)
-            : _buildChapterGrid(label, secondaryLabel, primary, surface, fillColor),
+        child: SafeArea(
+          child: _selectedBook == null
+              ? _buildBookList(label, secondaryLabel, primary, fillColor)
+              : _buildChapterGrid(
+                  label,
+                  secondaryLabel,
+                  primary,
+                  surface,
+                  fillColor,
+                ),
+        ),
       ),
     );
   }
 
-  Widget _buildBookList(Color label, Color secondaryLabel, Color primary, Color fillColor) {
+  Widget _buildBookList(
+    Color label,
+    Color secondaryLabel,
+    Color primary,
+    Color fillColor,
+  ) {
     final books = _filteredBooks;
     return Column(
       children: [
@@ -215,16 +333,32 @@ class _ChooseBookScreenState extends State<ChooseBookScreen> {
             groupValue: _testament,
             onValueChanged: (v) => setState(() => _testament = v ?? 0),
             children: const {
-              0: Padding(padding: EdgeInsets.symmetric(horizontal: 4), child: Text('All')),
-              1: Padding(padding: EdgeInsets.symmetric(horizontal: 4), child: Text('OT')),
-              2: Padding(padding: EdgeInsets.symmetric(horizontal: 4), child: Text('NT')),
+              0: Padding(
+                padding: EdgeInsets.symmetric(horizontal: 4),
+                child: Text('All'),
+              ),
+              1: Padding(
+                padding: EdgeInsets.symmetric(horizontal: 4),
+                child: Text('OT'),
+              ),
+              2: Padding(
+                padding: EdgeInsets.symmetric(horizontal: 4),
+                child: Text('NT'),
+              ),
             },
           ),
         ),
         Expanded(
           child: books.isEmpty
-              ? Center(child: Text('No books found',
-                  style: TextStyle(color: secondaryLabel, decoration: TextDecoration.none)))
+              ? Center(
+                  child: Text(
+                    'No books found',
+                    style: TextStyle(
+                      color: secondaryLabel,
+                      decoration: TextDecoration.none,
+                    ),
+                  ),
+                )
               : ListView.builder(
                   itemCount: books.length,
                   itemBuilder: (_, i) {
@@ -236,30 +370,63 @@ class _ChooseBookScreenState extends State<ChooseBookScreen> {
                     return GestureDetector(
                       onTap: () => setState(() => _selectedBook = bookName),
                       child: Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 16,
+                          vertical: 14,
+                        ),
                         decoration: const BoxDecoration(
-                          border: Border(bottom: BorderSide(color: CupertinoColors.separator, width: 0.5)),
+                          border: Border(
+                            bottom: BorderSide(
+                              color: CupertinoColors.separator,
+                              width: 0.5,
+                            ),
+                          ),
                         ),
                         child: Row(
                           children: [
                             Container(
-                              width: 28, height: 28,
+                              width: 28,
+                              height: 28,
                               decoration: BoxDecoration(
                                 color: badgeColor.withValues(alpha: 0.12),
                                 borderRadius: BorderRadius.circular(6),
                               ),
                               alignment: Alignment.center,
-                              child: Text(isOT ? 'OT' : 'NT',
-                                  style: TextStyle(fontSize: 9, fontWeight: FontWeight.w700,
-                                      color: badgeColor, decoration: TextDecoration.none)),
+                              child: Text(
+                                isOT ? 'OT' : 'NT',
+                                style: TextStyle(
+                                  fontSize: 9,
+                                  fontWeight: FontWeight.w700,
+                                  color: badgeColor,
+                                  decoration: TextDecoration.none,
+                                ),
+                              ),
                             ),
                             const SizedBox(width: 12),
-                            Expanded(child: Text(bookName,
-                                style: TextStyle(fontSize: 16, color: label, decoration: TextDecoration.none))),
-                            Text('${(_booksData[bookName]?['chapters'] as List?)?.length ?? 0} ch',
-                                style: TextStyle(fontSize: 13, color: secondaryLabel, decoration: TextDecoration.none)),
+                            Expanded(
+                              child: Text(
+                                bookName,
+                                style: TextStyle(
+                                  fontSize: 16,
+                                  color: label,
+                                  decoration: TextDecoration.none,
+                                ),
+                              ),
+                            ),
+                            Text(
+                              '${(_booksData[bookName]?['chapters'] as List?)?.length ?? 0} ch',
+                              style: TextStyle(
+                                fontSize: 13,
+                                color: secondaryLabel,
+                                decoration: TextDecoration.none,
+                              ),
+                            ),
                             const SizedBox(width: 8),
-                            Icon(CupertinoIcons.chevron_right, size: 16, color: secondaryLabel),
+                            Icon(
+                              CupertinoIcons.chevron_right,
+                              size: 16,
+                              color: secondaryLabel,
+                            ),
                           ],
                         ),
                       ),
@@ -271,8 +438,36 @@ class _ChooseBookScreenState extends State<ChooseBookScreen> {
     );
   }
 
-  Widget _buildChapterGrid(Color label, Color secondaryLabel, Color primary, Color surface, Color fillColor) {
-    final chapters = (_booksData[_selectedBook]?['chapters'] as List?)?.cast<String>() ?? [];
+  void _handleBack() {
+    final versionFile =
+        context.read<BibleProvider>().currentVersion?.file ?? '';
+
+    String? resolvedBook;
+
+    if (_selectedBook != null) {
+      resolvedBook = _selectedBook;
+    } else if (_hasChanges) {
+      resolvedBook = _resolveBookById(_incomingBookId);
+    } else {
+      resolvedBook = bookFileArg;
+    }
+
+    Navigator.pop(context, {
+      "bookFile": resolvedBook,
+      "chapter": chapterArg,
+      "versionId": versionFile,
+    });
+  }
+
+  Widget _buildChapterGrid(
+    Color label,
+    Color secondaryLabel,
+    Color primary,
+    Color surface,
+    Color fillColor,
+  ) {
+    final chapters =
+        (_booksData[_selectedBook]?['chapters'] as List?)?.cast<String>() ?? [];
     return Column(
       children: [
         GestureDetector(
@@ -280,17 +475,36 @@ class _ChooseBookScreenState extends State<ChooseBookScreen> {
           child: Container(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
             decoration: const BoxDecoration(
-              border: Border(bottom: BorderSide(color: CupertinoColors.separator, width: 0.5)),
+              border: Border(
+                bottom: BorderSide(
+                  color: CupertinoColors.separator,
+                  width: 0.5,
+                ),
+              ),
             ),
             child: Row(
               children: [
                 Icon(CupertinoIcons.chevron_left, color: primary, size: 20),
                 const SizedBox(width: 8),
-                Expanded(child: Text(_selectedBook ?? '',
-                    style: TextStyle(fontSize: 17, fontWeight: FontWeight.w600,
-                        color: label, decoration: TextDecoration.none))),
-                Text('${chapters.length} chapters',
-                    style: TextStyle(fontSize: 14, color: secondaryLabel, decoration: TextDecoration.none)),
+                Expanded(
+                  child: Text(
+                    _selectedBook ?? '',
+                    style: TextStyle(
+                      fontSize: 17,
+                      fontWeight: FontWeight.w600,
+                      color: label,
+                      decoration: TextDecoration.none,
+                    ),
+                  ),
+                ),
+                Text(
+                  '${chapters.length} chapters',
+                  style: TextStyle(
+                    fontSize: 14,
+                    color: secondaryLabel,
+                    decoration: TextDecoration.none,
+                  ),
+                ),
               ],
             ),
           ),
@@ -298,11 +512,16 @@ class _ChooseBookScreenState extends State<ChooseBookScreen> {
         Expanded(
           child: LayoutBuilder(
             builder: (_, constraints) {
-              final cols = constraints.maxWidth > 600 ? 10 : (constraints.maxWidth > 400 ? 6 : 5);
+              final cols = constraints.maxWidth > 600
+                  ? 10
+                  : (constraints.maxWidth > 400 ? 6 : 5);
               return GridView.builder(
                 padding: const EdgeInsets.all(16),
                 gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                  crossAxisCount: cols, crossAxisSpacing: 12, mainAxisSpacing: 12, childAspectRatio: 1.2,
+                  crossAxisCount: cols,
+                  crossAxisSpacing: 12,
+                  mainAxisSpacing: 12,
+                  childAspectRatio: 1.2,
                 ),
                 itemCount: chapters.length,
                 itemBuilder: (_, i) {
@@ -310,11 +529,20 @@ class _ChooseBookScreenState extends State<ChooseBookScreen> {
                   return GestureDetector(
                     onTap: () => _selectChapter(chapter),
                     child: Container(
-                      decoration: BoxDecoration(color: fillColor, borderRadius: BorderRadius.circular(12)),
+                      decoration: BoxDecoration(
+                        color: fillColor,
+                        borderRadius: BorderRadius.circular(12),
+                      ),
                       alignment: Alignment.center,
-                      child: Text('$chapter',
-                          style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold,
-                              color: primary, decoration: TextDecoration.none)),
+                      child: Text(
+                        '$chapter',
+                        style: TextStyle(
+                          fontSize: 18,
+                          fontWeight: FontWeight.bold,
+                          color: primary,
+                          decoration: TextDecoration.none,
+                        ),
+                      ),
                     ),
                   );
                 },

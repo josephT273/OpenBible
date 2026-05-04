@@ -1,5 +1,6 @@
 import 'package:flutter/cupertino.dart';
 import 'package:openbible/theme/open_bible_theme.dart';
+import 'package:openbible/utils/bible_loader.dart';
 import 'package:provider/provider.dart';
 
 class SplashScreen extends StatefulWidget {
@@ -58,10 +59,25 @@ class _SplashScreenState extends State<SplashScreen>
     await Future.delayed(const Duration(milliseconds: 300));
     _fadeController.forward();
     await Future.delayed(const Duration(milliseconds: 2000));
-    if (mounted) {
-      Navigator.pop(context);
+
+    if (!mounted) return;
+
+    final hasBibles = await hasAnyDownloadedBibles();
+
+    if (!mounted) return;
+
+    if (hasBibles) {
       Navigator.of(context).pushReplacementNamed('/');
+    } else {
+      Navigator.of(context).pushReplacementNamed('/manager');
     }
+  }
+
+  Future<bool> hasAnyDownloadedBibles() async {
+    final loader = BibleLoader();
+
+    final versions = await loader.getDownloadedBibles();
+    return versions.isNotEmpty;
   }
 
   @override

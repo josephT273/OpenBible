@@ -20,6 +20,20 @@ class BibleProvider extends ChangeNotifier {
   VoidCallback? onVersionChanged;
   bool get hasDownloadedBibles => _hasDownloadedBibles;
 
+  BibleVersion getDefaultSplitA() {
+    return _currentVersion ?? _versions.first;
+  }
+
+  BibleVersion getDefaultSplitB() {
+    if (_versions.length == 1) return _versions.first;
+
+    final current = _currentVersion ?? _versions.first;
+
+    final others = _versions.where((v) => v.id != current.id).toList();
+
+    return others.isNotEmpty ? others.first : _versions.first;
+  }
+
   Future<void> loadVersions() async {
     _isLoading = true;
     _error = null;
@@ -39,7 +53,8 @@ class BibleProvider extends ChangeNotifier {
 
       _hasDownloadedBibles = _versions.isNotEmpty;
 
-      if (savedVersionId != null && _versions.any((v) => v.id == savedVersionId)) {
+      if (savedVersionId != null &&
+          _versions.any((v) => v.id == savedVersionId)) {
         _currentVersion = _versions.firstWhere((v) => v.id == savedVersionId);
       } else if (_versions.isNotEmpty) {
         _currentVersion = _versions.first;
@@ -68,7 +83,9 @@ class BibleProvider extends ChangeNotifier {
 
     if (!await targetFile.exists()) {
       try {
-        final byteData = await rootBundle.load('assets/bible/amharic_daily.sqlite');
+        final byteData = await rootBundle.load(
+          'assets/bible/amharic_daily.sqlite',
+        );
         await targetFile.writeAsBytes(byteData.buffer.asUint8List());
       } catch (e) {
         debugPrint('Error copying amharic_daily.sqlite: $e');
@@ -110,19 +127,23 @@ class BibleProvider extends ChangeNotifier {
         coverImage: '',
       );
     }
-    
+
     // Initialize reading progress for this new version if not already set
     final settingsBox = await Hive.openBox("settings");
     if (!settingsBox.containsKey("lastBook_${version.file}")) {
       await settingsBox.put("lastBook_${version.file}", "");
     }
-    
+
     // Always update the global pointers to this version's last known state
-    String lastBook = settingsBox.get("lastBook_${version.file}") as String? ?? "";
+    String lastBook =
+        settingsBox.get("lastBook_${version.file}") as String? ?? "";
     await settingsBox.put("lastBook", lastBook);
-    await settingsBox.put("lastChapter", 1); // We can default chapter to 1 or load if we saved it per version. For now, chapter 1.
+    await settingsBox.put(
+      "lastChapter",
+      1,
+    ); // We can default chapter to 1 or load if we saved it per version. For now, chapter 1.
     await settingsBox.put("lastVersion", version.file);
-    
+
     await setCurrentVersion(version);
   }
 }
