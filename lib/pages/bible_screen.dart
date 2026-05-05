@@ -1013,28 +1013,28 @@ class _BibleScreenState extends State<BibleScreen> with WidgetsBindingObserver {
                         },
                         filled: true,
                       ),
-                      const SizedBox(width: 8),
-                      _actionBtn(
-                        ctx,
-                        isBookmarked
-                            ? CupertinoIcons.bookmark_fill
-                            : CupertinoIcons.bookmark,
-                        isBookmarked ? 'Remove' : 'Bookmark',
-                        isBookmarked
-                            ? bookmarkColor.withValues(alpha: 0.15)
-                            : fillColor,
-                        isBookmarked ? bookmarkColor : primary,
-                        () async {
-                          await _toggleBookmark(
-                            verseText,
-                            verseReference,
-                            book,
-                            chapter,
-                            verse,
-                          );
-                          Navigator.pop(ctx);
-                        },
-                      ),
+                      // const SizedBox(width: 8),
+                      // _actionBtn(
+                      //   ctx,
+                      //   isBookmarked
+                      //       ? CupertinoIcons.bookmark_fill
+                      //       : CupertinoIcons.bookmark,
+                      //   isBookmarked ? 'Remove' : 'Bookmark',
+                      //   isBookmarked
+                      //       ? bookmarkColor.withValues(alpha: 0.15)
+                      //       : fillColor,
+                      //   isBookmarked ? bookmarkColor : primary,
+                      //   () async {
+                      //     await _toggleBookmark(
+                      //       verseText,
+                      //       verseReference,
+                      //       book,
+                      //       chapter,
+                      //       verse,
+                      //     );
+                      //     Navigator.pop(ctx);
+                      //   },
+                      // ),
                       const SizedBox(width: 8),
                       _actionBtn(
                         ctx,
