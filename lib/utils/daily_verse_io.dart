@@ -1,16 +1,15 @@
+import 'dart:convert';
 import 'package:hive_flutter/hive_flutter.dart';
 import 'package:openbible/utils/bible_loader.dart';
 
 Future<Map<String, dynamic>?> loadDailyVerseFromDatabase() async {
-  // 1. Get the verse reference (book_id, chapter, verse) from amharic_daily.sqlite
   final reference = await _getDailyVerseReference();
   if (reference == null) return null;
 
-  // 2. Get the actual verse text AND book name from the active Bible using that reference
-  final verseData = await _getVerseFromActiveBible(
+  final verseData = await _getVersesFromActiveBible(
     reference['bookId'] as int,
-    reference['chapterNum'] as int,
-    reference['verseNum'] as int,
+    reference['chapter'] as int,
+    reference['verses'] as List<int>,
   );
 
   if (verseData == null ||
@@ -20,25 +19,24 @@ Future<Map<String, dynamic>?> loadDailyVerseFromDatabase() async {
   }
 
   return {
-    'verse':
-        '${verseData['bookTitle']} ${reference['chapterNum']}:${reference['verseNum']}',
+    'verse': verseData['verse'],
     'text': verseData['text'],
     'bookTitle': verseData['bookTitle'] as String,
-    'chapterNum': reference['chapterNum'].toString(),
-    'verseNum': reference['verseNum'].toString(),
+    'chapterNum': reference['chapter'].toString(),
+    'verseNum': verseData['verseNum'] as String,
   };
 }
 
 Future<Map<String, dynamic>?> _getDailyVerseReference() async {
   final loader = BibleLoader();
-  final dailyDbName = 'amharic_daily.sqlite';
+  const dailyDbName = 'daily_verses.sqlite';
 
   try {
     if (!await loader.isBibleDownloaded(dailyDbName)) return null;
     await loader.openBible(dailyDbName);
 
     final countResult = await loader.query(
-      'SELECT COUNT(*) as count FROM verses',
+      'SELECT COUNT(*) as count FROM daily_verses',
     );
     if (countResult.isEmpty) return null;
 
@@ -50,35 +48,28 @@ Future<Map<String, dynamic>?> _getDailyVerseReference() async {
     final index = dayOfYear % total;
 
     final result = await loader.query(
-      '''
-      SELECT b.id as bookId,
-             b.name as bookTitle,
-             v.chapter as chapterNum,
-             v.verse as verseNum,
-             v.text as verseText
-      FROM verses v
-      JOIN books b ON v.book_id = b.id
-      LIMIT 1 OFFSET ?
-      ''',
+      'SELECT book_id, name, chapter, verses FROM daily_verses LIMIT 1 OFFSET ?',
       [index],
     );
 
     if (result.isEmpty) return null;
 
     final row = result.first;
-    final bookId = int.tryParse(row['bookId'].toString()) ?? 0;
-    final bookTitle = row['bookTitle'].toString();
-    final chapterNum = int.tryParse(row['chapterNum'].toString()) ?? 0;
-    final verseNum = int.tryParse(row['verseNum'].toString()) ?? 0;
+    final bookId = int.tryParse(row['book_id'].toString()) ?? 0;
+    final chapter = int.tryParse(row['chapter'].toString()) ?? 0;
+    final versesJson = row['verses'].toString();
+    final name = row['name'].toString();
 
-    if (bookId == 0 || chapterNum == 0 || verseNum == 0) return null;
+    final List<dynamic> parsed = json.decode(versesJson);
+    final verses = parsed.map((e) => e as int).toList();
+
+    if (bookId == 0 || chapter == 0 || verses.isEmpty) return null;
 
     return {
-      'verse': '$bookTitle $chapterNum:$verseNum',
       'bookId': bookId,
-      'bookTitle': bookTitle,
-      'chapterNum': chapterNum,
-      'verseNum': verseNum,
+      'bookTitle': name,
+      'chapter': chapter,
+      'verses': verses,
     };
   } catch (_) {
     return null;
@@ -87,10 +78,10 @@ Future<Map<String, dynamic>?> _getDailyVerseReference() async {
   }
 }
 
-Future<Map<String, String>?> _getVerseFromActiveBible(
+Future<Map<String, dynamic>?> _getVersesFromActiveBible(
   int bookId,
-  int chapterNum,
-  int verseNum,
+  int chapter,
+  List<int> verseList,
 ) async {
   final settingsBox = await Hive.openBox('settings');
   final lastVersion = settingsBox.get('lastVersion') as String?;
@@ -105,29 +96,67 @@ Future<Map<String, String>?> _getVerseFromActiveBible(
     if (!await loader.isBibleDownloaded(dbName)) return null;
     await loader.openBible(dbName);
 
+    final placeholders = verseList.map((_) => '?').join(',');
     final result = await loader.query(
       '''
       SELECT b.name as bookTitle,
+             v.verse as verseNum,
              v.text as verseText
       FROM verses v
       JOIN books b ON v.book_id = b.id
-      WHERE v.book_id = ? AND v.chapter = ? AND v.verse = ?
+      WHERE v.book_id = ? AND v.chapter = ? AND v.verse IN ($placeholders)
+      ORDER BY v.verse ASC
       ''',
-      [bookId, chapterNum, verseNum],
+      [bookId, chapter, ...verseList],
     );
 
     if (result.isEmpty) return null;
 
+    final bookTitle = result.first['bookTitle'].toString();
+    final combinedText = result
+        .map((r) => r['verseText']
+            .toString()
+            .replaceAll(RegExp(r'\{[HG]\d+\}'), '')
+            .trim())
+        .join(' ');
+
+    final sortedVerses = verseList..sort();
+    final refStr = _formatReference(bookTitle, chapter, sortedVerses);
+
     return {
-      'bookTitle': result.first['bookTitle'].toString(),
-      'text': result.first['verseText']
-          .toString()
-          .replaceAll(RegExp(r'\{[HG]\d+\}'), '')
-          .trim(),
+      'bookTitle': bookTitle,
+      'text': combinedText,
+      'verse': refStr,
+      'verseNum': sortedVerses.map((v) => v.toString()).join(','),
     };
   } catch (_) {
     return null;
   } finally {
     loader.close();
   }
+}
+
+String _formatReference(String book, int chapter, List<int> verses) {
+  if (verses.length == 1) {
+    return '$book $chapter:${verses[0]}';
+  }
+
+  final ranges = <String>[];
+  int? start;
+  int? prev;
+
+  for (final v in verses) {
+    if (start == null) {
+      start = v;
+    } else if (prev != null && v != prev + 1) {
+      ranges.add(start == prev ? '$start' : '$start-$prev');
+      start = v;
+    }
+    prev = v;
+  }
+  if (start != null) {
+    ranges.add(prev != null && start == prev ? '$start' : '$start-$prev');
+  }
+
+  return '$book $chapter:${ranges.join(', ')}';
 }

@@ -13,13 +13,37 @@ class DailyVerse extends ChangeNotifier {
     "text": "",
     "activeVersionText": null,
   };
+  DateTime? _lastLoadDate;
+  Timer? _refreshTimer;
 
   Map<String, dynamic> get todayVerse => _todayVerse;
+
+  DailyVerse() {
+    _startAutoRefresh();
+  }
+
+  void _startAutoRefresh() {
+    _refreshTimer?.cancel();
+    // Check every minute whether the day rolled over
+    _refreshTimer = Timer.periodic(
+      const Duration(minutes: 1),
+      (_) => _checkDayChange(),
+    );
+  }
+
+  void _checkDayChange() {
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    if (_lastLoadDate != null && today != _lastLoadDate) {
+      loadDailyVerse();
+    }
+  }
 
   Future<void> loadDailyVerse() async {
     final dbVerse = await loadDailyVerseFromDatabase();
     if (dbVerse != null) {
       _todayVerse = dbVerse;
+      _lastLoadDate = DateTime(DateTime.now().year, DateTime.now().month, DateTime.now().day);
       notifyListeners();
       return;
     }
@@ -34,6 +58,7 @@ class DailyVerse extends ChangeNotifier {
         )
         .toList();
     _updateTodayVerse();
+    _lastLoadDate = DateTime(DateTime.now().year, DateTime.now().month, DateTime.now().day);
     notifyListeners();
   }
 
@@ -65,5 +90,11 @@ class DailyVerse extends ChangeNotifier {
     } catch (e) {
       return {'book': verseRef, 'chapter': 1, 'verse': 1};
     }
+  }
+
+  @override
+  void dispose() {
+    _refreshTimer?.cancel();
+    super.dispose();
   }
 }

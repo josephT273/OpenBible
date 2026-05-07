@@ -79,7 +79,8 @@ class BibleLoader {
     for (final file in files) {
       if (file is File &&
           file.path.endsWith('.sqlite') &&
-          !file.path.endsWith('amharic_daily.sqlite')) {
+          !file.path.endsWith('amharic_daily.sqlite') &&
+          !file.path.endsWith('daily_verses.sqlite')) {
         final fileName = p.basename(file.path);
         String id = fileName.replaceAll('.sqlite', '');
         String name = id;

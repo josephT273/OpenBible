@@ -77,19 +77,30 @@ class BibleProvider extends ChangeNotifier {
       await directory.create(recursive: true);
     }
 
-    // Only copy amharic_daily.sqlite for daily verse reference
-    final targetPath = '${directory.path}/amharic_daily.sqlite';
-    final targetFile = File(targetPath);
+    await _copyAsset(
+      directory,
+      'assets/bible/amharic_daily.sqlite',
+      'amharic_daily.sqlite',
+    );
+    await _copyAsset(
+      directory,
+      'assets/verse/daily_verses.sqlite',
+      'daily_verses.sqlite',
+    );
+  }
 
-    if (!await targetFile.exists()) {
-      try {
-        final byteData = await rootBundle.load(
-          'assets/bible/amharic_daily.sqlite',
-        );
-        await targetFile.writeAsBytes(byteData.buffer.asUint8List());
-      } catch (e) {
-        debugPrint('Error copying amharic_daily.sqlite: $e');
-      }
+  Future<void> _copyAsset(
+    Directory dir,
+    String assetPath,
+    String fileName,
+  ) async {
+    final targetFile = File('${dir.path}/$fileName');
+    if (await targetFile.exists()) return;
+    try {
+      final byteData = await rootBundle.load(assetPath);
+      await targetFile.writeAsBytes(byteData.buffer.asUint8List());
+    } catch (e) {
+      debugPrint('Error copying $fileName: $e');
     }
   }
 
