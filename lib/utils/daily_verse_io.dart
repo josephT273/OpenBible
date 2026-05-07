@@ -15,8 +15,9 @@ Future<Map<String, dynamic>?> loadDailyVerseFromDatabase() async {
 
   if (verseData == null ||
       verseData['text'] == null ||
-      (verseData['text'] as String).isEmpty)
+      (verseData['text'] as String).isEmpty) {
     return null;
+  }
 
   return {
     'verse':

@@ -215,7 +215,9 @@ class _SplitScreenReaderState extends State<SplitScreenReader> {
                           },
                           child: Container(
                             width: 10,
-                            color: CupertinoColors.separator.withOpacity(0.25),
+                            color: CupertinoColors.separator.withValues(
+                              alpha: 0.25,
+                            ),
                             child: Center(
                               child: Container(
                                 width: 3,
