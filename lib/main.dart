@@ -10,6 +10,7 @@ import 'package:openbible/providers/bible_provider.dart';
 import 'package:openbible/providers/verse_bookmark_provider.dart';
 import 'package:openbible/theme/font_settings_provider.dart';
 import 'package:openbible/theme/open_bible_theme.dart';
+import 'package:openbible/providers/reading_plan_provider.dart';
 import 'package:openbible/utils/daily_verse.dart';
 import 'package:openbible/utils/home_widget_updater.dart';
 import 'package:provider/provider.dart';
@@ -36,6 +37,9 @@ void main() async {
   
   await bibleProvider.loadVersions();
 
+  final readingPlanProvider = ReadingPlanProvider();
+  await readingPlanProvider.load();
+
   runApp(
     MultiProvider(
       providers: [
@@ -46,6 +50,7 @@ void main() async {
         ),
         ChangeNotifierProvider.value(value: dailyVerse),
         ChangeNotifierProvider.value(value: bibleProvider),
+        ChangeNotifierProvider.value(value: readingPlanProvider),
       ],
       child: const MainPage(),
     ),

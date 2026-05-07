@@ -5,6 +5,7 @@ import 'package:openbible/models/notes.dart';
 import 'package:openbible/pages/note_edit_screen.dart';
 import 'package:openbible/theme/open_bible_theme.dart';
 import 'package:openbible/widgets/daily_verse_widget.dart';
+import 'package:openbible/widgets/reading_plan_progress_widget.dart';
 import 'package:provider/provider.dart';
 
 class HomeScreen extends StatefulWidget {
@@ -298,7 +299,11 @@ class _HomeScreenState extends State<HomeScreen> {
                         flex: 2,
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [DailyVerseWidget()],
+                          children: [
+                            const DailyVerseWidget(),
+                            const SizedBox(height: 8),
+                            const ReadingPlanProgressWidget(),
+                          ],
                         ),
                       ),
                       const SizedBox(width: 16),
@@ -312,6 +317,8 @@ class _HomeScreenState extends State<HomeScreen> {
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     const DailyVerseWidget(),
+                    const SizedBox(height: 8),
+                    const ReadingPlanProgressWidget(),
                     _buildRecentNotes(context),
                     const SizedBox(height: 20),
                   ],

@@ -9,6 +9,7 @@ import 'package:openbible/models/verse_bookmark.dart';
 import 'package:openbible/pages/bookmarks_screen.dart';
 import 'package:openbible/pages/verse_comparison_screen.dart';
 import 'package:openbible/providers/bible_provider.dart';
+import 'package:openbible/providers/reading_plan_provider.dart';
 import 'package:openbible/theme/font_settings_provider.dart';
 import 'package:openbible/utils/bible_class.dart';
 import 'package:openbible/utils/services.dart';
@@ -241,6 +242,7 @@ class _BibleScreenState extends State<BibleScreen> with WidgetsBindingObserver {
           bookBox.put(versionBookKey, book.title);
           if (book.title.isNotEmpty) {
             _saveRecentVerse(book.title, selectedChapter + 1, currentVersionId);
+            _autoMarkReadingPlan(book.title, selectedChapter + 1);
           }
           if (savedVerse != null) {
             Future.delayed(
@@ -1249,6 +1251,7 @@ class _BibleScreenState extends State<BibleScreen> with WidgetsBindingObserver {
     bibleFuture = loadBibleBook(bookKey, versionId).then((b) {
       if (b.title.isNotEmpty) {
         _saveRecentVerse(b.title, chapter + 1, versionId);
+        _autoMarkReadingPlan(b.title, chapter + 1);
       }
       return b;
     });
@@ -1256,5 +1259,55 @@ class _BibleScreenState extends State<BibleScreen> with WidgetsBindingObserver {
     if (persist) {
       saveBibleState(bookKey, chapter + 1, versionId);
     }
+  }
+
+  void _autoMarkReadingPlan(String book, int chapter) {
+    try {
+      final provider = context.read<ReadingPlanProvider>();
+      final todayPlans = provider.getAllTodaysPlans();
+      for (final tp in todayPlans) {
+        for (final a in tp['assignments'] as List<Map<String, dynamic>>) {
+          if (a['book'] == book && a['chapter'] == chapter && !(a['completed'] as bool)) {
+            provider.markCompleted(
+              a['planId'] as String,
+              a['date'] as String,
+              book,
+              chapter,
+            ).then((milestone) {
+              if (milestone != null && mounted) {
+                _showMilestoneDialog(milestone);
+              }
+            });
+          }
+        }
+      }
+    } catch (_) {}
+  }
+
+  void _showMilestoneDialog(int milestone) {
+    final gifts = {
+      3: '3-Day Streak! Keep going!',
+      7: 'One Week! You are building a great habit!',
+      14: 'Two Weeks Strong! Amazing dedication!',
+      30: 'One Month! You are a reading warrior!',
+      60: 'Two Months! Incredible commitment!',
+      90: '90 Days! The Word is transforming you!',
+      180: 'Half a Year! You are a true disciple!',
+      365: 'ONE YEAR! You have read through God\'s Word! Hallelujah!',
+    };
+    final msg = gifts[milestone] ?? 'Congratulations on your $milestone-day streak!';
+    showCupertinoDialog(
+      context: context,
+      builder: (ctx) => CupertinoAlertDialog(
+        title: const Text('🎉 Gift Unlocked!'),
+        content: Text(msg),
+        actions: [
+          CupertinoDialogAction(
+            child: const Text('Claim'),
+            onPressed: () => Navigator.pop(ctx),
+          ),
+        ],
+      ),
+    );
   }
 }
