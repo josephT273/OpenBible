@@ -3,6 +3,7 @@ import 'package:hive_flutter/hive_flutter.dart';
 import 'package:openbible/home_page.dart';
 import 'package:openbible/providers/bible_provider.dart';
 import 'package:openbible/utils/bible_helper.dart';
+import 'package:openbible/utils/services.dart';
 import 'package:provider/provider.dart';
 
 class SearchScreen extends StatefulWidget {
@@ -18,11 +19,22 @@ class _SearchScreenState extends State<SearchScreen> {
   bool _loading = false;
   bool _searchCurrentBookOnly = false;
   String? _currentBook;
+  List<String> _books = [];
 
   @override
   void initState() {
     super.initState();
     _loadCurrentBook();
+    _loadBooks();
+  }
+
+  Future<void> _loadBooks() async {
+    final provider = context.read<BibleProvider>();
+    final versionFile = provider.currentVersion?.file ?? 'KJV.sqlite';
+    final books = await getBooksList(versionFile);
+    if (mounted) {
+      setState(() => _books = books.keys.toList());
+    }
   }
 
   Future<void> _loadCurrentBook() async {
@@ -68,6 +80,71 @@ class _SearchScreenState extends State<SearchScreen> {
       text: TextSpan(style: TextStyle(fontSize: 16, color: label, decoration: TextDecoration.none),
           children: spans),
     );
+  }
+
+  void _showBookPicker() {
+    showCupertinoModalPopup(
+      context: context,
+      builder: (ctx) => CupertinoActionSheet(
+        title: const Text("Search in book"),
+        actions: [
+          CupertinoActionSheetAction(
+            onPressed: () {
+              setState(() {
+                _searchCurrentBookOnly = false;
+                _currentBook = null;
+              });
+              Navigator.pop(ctx);
+              _searchBooks();
+            },
+            child: Text(
+              "All Books",
+              style: TextStyle(
+                fontWeight: _searchCurrentBookOnly
+                    ? FontWeight.normal
+                    : FontWeight.bold,
+                color: _searchCurrentBookOnly
+                    ? null
+                    : CupertinoTheme.of(context).primaryColor,
+              ),
+            ),
+          ),
+          if (_books.isNotEmpty)
+            ..._books.map(
+              (book) => CupertinoActionSheetAction(
+                onPressed: () {
+                  setState(() {
+                    _currentBook = book;
+                    _searchCurrentBookOnly = true;
+                  });
+                  Navigator.pop(ctx);
+                  _searchBooks();
+                },
+                child: Text(
+                  book,
+                  style: TextStyle(
+                    fontWeight: _currentBook == book
+                        ? FontWeight.bold
+                        : FontWeight.normal,
+                    color: _currentBook == book
+                        ? CupertinoTheme.of(context).primaryColor
+                        : null,
+                  ),
+                ),
+              ),
+            ),
+        ],
+        cancelButton: CupertinoActionSheetAction(
+          isDefaultAction: true,
+          onPressed: () => Navigator.pop(ctx),
+          child: const Text("Cancel"),
+        ),
+      ),
+    );
+  }
+
+  void _searchBooks() {
+    if (_controller.text.isNotEmpty) _search(_controller.text);
   }
 
   void _search(String query) async {
@@ -131,36 +208,29 @@ class _SearchScreenState extends State<SearchScreen> {
           onChanged: _search,
           style: TextStyle(color: label, decoration: TextDecoration.none),
         ),
-        trailing: _currentBook != null
-            ? GestureDetector(
-                onTap: () {
-                  setState(
-                    () => _searchCurrentBookOnly = !_searchCurrentBookOnly,
-                  );
-                  if (_controller.text.isNotEmpty) _search(_controller.text);
-                },
-                child: Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 8,
-                    vertical: 4,
-                  ),
-                  decoration: BoxDecoration(
-                    color: _searchCurrentBookOnly ? primary : fillColor,
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: Text(
-                    _searchCurrentBookOnly ? _currentBook! : "All Books",
-                    style: TextStyle(
-                      fontSize: 12,
-                      color: _searchCurrentBookOnly
-                          ? onPrimary
-                          : secondaryLabel,
-                      decoration: TextDecoration.none,
-                    ),
-                  ),
-                ),
-              )
-            : null,
+        trailing: GestureDetector(
+          onTap: _showBookPicker,
+          child: Container(
+            padding: const EdgeInsets.symmetric(
+              horizontal: 8,
+              vertical: 4,
+            ),
+            decoration: BoxDecoration(
+              color: _searchCurrentBookOnly ? primary : fillColor,
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: Text(
+              _searchCurrentBookOnly && _currentBook != null
+                  ? _currentBook!
+                  : "All Books",
+              style: TextStyle(
+                fontSize: 12,
+                color: _searchCurrentBookOnly ? onPrimary : secondaryLabel,
+                decoration: TextDecoration.none,
+              ),
+            ),
+          ),
+        ),
       ),
       child: SafeArea(
         bottom: false,

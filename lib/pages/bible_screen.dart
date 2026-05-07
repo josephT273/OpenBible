@@ -146,9 +146,17 @@ class _BibleScreenState extends State<BibleScreen> with WidgetsBindingObserver {
       (b) => b.verseReference == verseReference,
     );
     if (existingIndex >= 0) {
-      await _db.deleteBookmark(_bookmarks[existingIndex]);
-      await _loadBookmarks();
-      if (mounted) _showToast('Bookmark removed');
+      final existing = _bookmarks[existingIndex];
+      if (selectedColor != null && existing.color != selectedColor) {
+        final updated = existing.copyWith(color: selectedColor);
+        await _db.updateBookmark(updated);
+        await _loadBookmarks();
+        if (mounted) _showToast('Bookmark color updated');
+      } else {
+        await _db.deleteBookmark(existing);
+        await _loadBookmarks();
+        if (mounted) _showToast('Bookmark removed');
+      }
     } else {
       await _db.addBookmark(
         VerseBookmark(
