@@ -67,9 +67,9 @@ class _SplashScreenState extends State<SplashScreen>
     if (!mounted) return;
 
     if (hasBibles) {
-      Navigator.of(context).pushReplacementNamed('/');
+      Navigator.of(context).pushNamedAndRemoveUntil('/', (route) => false);
     } else {
-      Navigator.of(context).pushReplacementNamed('/manager');
+      Navigator.of(context).pushNamedAndRemoveUntil('/manager', (route) => false);
     }
   }
 

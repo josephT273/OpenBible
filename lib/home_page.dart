@@ -18,7 +18,6 @@ class HomePage extends StatefulWidget {
 class HomePageState extends State<HomePage> {
   int _currentIndex = 0;
 
-
   static HomePageState? of(BuildContext context) =>
       context.findAncestorStateOfType<HomePageState>();
 

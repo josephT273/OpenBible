@@ -23,8 +23,8 @@ class UpdateService {
   }
 
   static bool isNewerVersion(String current, String remote) {
-    final curParts = current.split('.').map(int.parse).toList();
-    final remParts = remote.split('.').map(int.parse).toList();
+    final curParts = current.split('+').first.split('.').map(int.parse).toList();
+    final remParts = remote.split('+').first.split('.').map(int.parse).toList();
     for (int i = 0; i < max(curParts.length, remParts.length); i++) {
       final c = i < curParts.length ? curParts[i] : 0;
       final r = i < remParts.length ? remParts[i] : 0;
