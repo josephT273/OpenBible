@@ -11,10 +11,22 @@ import 'package:path_provider/path_provider.dart';
 class UpdateService {
   static const String apiBaseUrl = 'https://open-bible-mu.vercel.app';
 
+  static String _deviceArch() {
+    if (!Platform.isAndroid) return '';
+    try {
+      final result = Process.runSync('getprop', ['ro.product.cpu.abi']);
+      return result.stdout.toString().trim();
+    } catch (_) {
+      return '';
+    }
+  }
+
   static String get apiUrl {
     final platform = Platform
         .operatingSystem; // 'android', 'ios', 'windows', 'linux', 'macos'
-    return '$apiBaseUrl/api/update?platform=$platform';
+    final arch = _deviceArch();
+    return '$apiBaseUrl/api/update?platform=$platform'
+        '${arch.isNotEmpty ? '&arch=$arch' : ''}';
   }
 
   static Future<String> getCurrentVersion() async {
