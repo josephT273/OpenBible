@@ -84,6 +84,11 @@ class BibleProvider extends ChangeNotifier {
     );
     await _copyAsset(
       directory,
+      'assets/bible/KJV.sqlite',
+      'KJV.sqlite',
+    );
+    await _copyAsset(
+      directory,
       'assets/verse/daily_verses.sqlite',
       'daily_verses.sqlite',
     );

@@ -17,7 +17,7 @@ plugins {
 
 android {
     namespace = "com.joseph.openbible"
-    compileSdk = flutter.compileSdkVersion
+    compileSdk = 36
     ndkVersion = flutter.ndkVersion
 
     compileOptions {

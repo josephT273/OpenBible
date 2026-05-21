@@ -1,6 +1,9 @@
 import 'package:flutter/cupertino.dart';
+import 'package:openbible/models/update_info.dart';
 import 'package:openbible/theme/font_settings_provider.dart';
 import 'package:openbible/theme/open_bible_theme.dart';
+import 'package:openbible/utils/installer.dart';
+import 'package:openbible/utils/update_service.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -34,6 +37,164 @@ class _SettingsScreenState extends State<SettingsScreen> {
         buildNumber = info.buildNumber;
       });
     }
+  }
+
+  Future<void> _checkForUpdate() async {
+    showCupertinoDialog(
+      context: context,
+      barrierDismissible: false,
+      builder: (_) => const CupertinoAlertDialog(
+        title: Text('Checking...'),
+        content: CupertinoActivityIndicator(),
+      ),
+    );
+
+    try {
+      final current = await UpdateService.getCurrentVersion();
+      final updateInfo = await UpdateService.fetchUpdateInfo();
+
+      if (mounted) Navigator.pop(context);
+
+      if (updateInfo != null &&
+          UpdateService.isNewerVersion(current, updateInfo.version)) {
+        _showManualUpdateDialog(updateInfo);
+      } else {
+        _showUpToDateDialog();
+      }
+    } catch (e) {
+      if (mounted) {
+        Navigator.pop(context);
+        _showError('Check failed: $e');
+      }
+    }
+  }
+
+  void _showManualUpdateDialog(UpdateInfo info) {
+    showCupertinoDialog(
+      context: context,
+      barrierDismissible: false,
+      builder: (ctx) => CupertinoAlertDialog(
+        title: Text('Update Available (v${info.version})'),
+        content: Text(info.releaseNotes),
+        actions: [
+          CupertinoDialogAction(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('Later'),
+          ),
+          CupertinoDialogAction(
+            isDefaultAction: true,
+            onPressed: () {
+              Navigator.pop(ctx);
+              _downloadAndInstall(info);
+            },
+            child: const Text('Install Now'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _downloadAndInstall(UpdateInfo info) async {
+    final progressNotifier = ValueNotifier<double>(0.0);
+
+    showCupertinoDialog(
+      context: context,
+      barrierDismissible: false,
+      builder: (_) => CupertinoAlertDialog(
+        title: const Text('Downloading update...'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const SizedBox(height: 8),
+            ValueListenableBuilder<double>(
+              valueListenable: progressNotifier,
+              builder: (_, value, _) {
+                return ClipRRect(
+                  borderRadius: BorderRadius.circular(4),
+                  child: SizedBox(
+                    height: 6,
+                    child: Row(
+                      children: [
+                        Flexible(
+                          flex: (value * 100).round().clamp(0, 100),
+                          child: Container(
+                              color: CupertinoColors.activeBlue),
+                        ),
+                        if (value < 1.0)
+                          Flexible(
+                            flex: (100 - (value * 100).round()).clamp(0, 100),
+                            child: Container(
+                                color: CupertinoColors.systemGrey5),
+                          ),
+                      ],
+                    ),
+                  ),
+                );
+              },
+            ),
+            const SizedBox(height: 8),
+            ValueListenableBuilder<double>(
+              valueListenable: progressNotifier,
+              builder: (_, value, _) =>
+                  Text('${(value * 100).toStringAsFixed(0)}%'),
+            ),
+          ],
+        ),
+      ),
+    );
+
+    final localPath = await UpdateService.downloadUpdate(
+      info,
+      onProgress: (p) => progressNotifier.value = p,
+    );
+
+    if (mounted) Navigator.pop(context);
+
+    if (localPath == null) {
+      _showError('Download failed. Please try again later.');
+      return;
+    }
+
+    final isValid =
+        await UpdateService.verifyFileHash(localPath, info.fileHash);
+    if (!isValid) {
+      _showError('Downloaded file is corrupted. Please try again.');
+      return;
+    }
+
+    await PlatformInstaller.installUpdate(localPath);
+  }
+
+  void _showUpToDateDialog() {
+    showCupertinoDialog(
+      context: context,
+      builder: (ctx) => CupertinoAlertDialog(
+        title: const Text('Up to Date'),
+        content: const Text('You are running the latest version.'),
+        actions: [
+          CupertinoDialogAction(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('OK'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _showError(String message) {
+    showCupertinoDialog(
+      context: context,
+      builder: (ctx) => CupertinoAlertDialog(
+        title: const Text('Error'),
+        content: Text(message),
+        actions: [
+          CupertinoDialogAction(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('OK'),
+          ),
+        ],
+      ),
+    );
   }
 
   void _showAboutDialog(BuildContext context) {
@@ -550,6 +711,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
             title: 'About',
             subtitle: 'App version and information',
             onTap: () => _showAboutDialog(context),
+          ),
+          Container(height: 0.5, color: CupertinoColors.separator),
+          _buildRow(
+            icon: CupertinoIcons.cloud_download,
+            title: 'Check for Update',
+            subtitle: 'Check if a new version is available',
+            onTap: _checkForUpdate,
           ),
           Container(height: 0.5, color: CupertinoColors.separator),
           _buildRow(
