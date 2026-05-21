@@ -143,7 +143,11 @@ Future<void> _downloadAndInstall(UpdateInfo info) async {
     return;
   }
 
-  await PlatformInstaller.installUpdate(localPath);
+  try {
+    await PlatformInstaller.installUpdate(localPath);
+  } catch (e) {
+    _showErrorDialog('Installation failed: $e');
+  }
 }
 
 void _showErrorDialog(String message) {

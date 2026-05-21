@@ -162,7 +162,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
       return;
     }
 
-    await PlatformInstaller.installUpdate(localPath);
+    try {
+      await PlatformInstaller.installUpdate(localPath);
+    } catch (e) {
+      _showError('Installation failed: $e');
+    }
   }
 
   void _showUpToDateDialog() {

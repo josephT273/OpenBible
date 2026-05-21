@@ -2,6 +2,13 @@ import 'dart:io';
 import 'package:open_file/open_file.dart';
 import 'package:permission_handler/permission_handler.dart';
 
+class InstallException implements Exception {
+  final String message;
+  InstallException(this.message);
+  @override
+  String toString() => message;
+}
+
 class PlatformInstaller {
   static Future<void> installUpdate(String downloadedPath) async {
     if (Platform.isWindows) {
@@ -13,7 +20,6 @@ class PlatformInstaller {
     } else if (Platform.isMacOS) {
       await _installMacOS(downloadedPath);
     }
-    // iOS: you would redirect to App Store using the App Store URL from your API
   }
 
   // ---------- Windows ----------
@@ -47,9 +53,26 @@ Remove-Item $newExe -Force
 
   // ---------- Android ----------
   static Future<void> _installAndroid(String apkPath) async {
-    if (await Permission.storage.request().isGranted &&
-        await Permission.requestInstallPackages.request().isGranted) {
-      await OpenFile.open(apkPath);
+    final installGranted =
+        await Permission.requestInstallPackages.request().isGranted;
+    if (!installGranted) {
+      throw InstallException(
+        'Install permission denied. Enable "Install unknown apps" in settings.',
+      );
+    }
+
+    final result = await OpenFile.open(apkPath);
+
+    if (result.type != ResultType.done) {
+      await Process.run('am', [
+        'start',
+        '-a',
+        'android.intent.action.VIEW',
+        '-d',
+        'file://$apkPath',
+        '-t',
+        'application/vnd.android.package-archive',
+      ]);
     }
   }
 
