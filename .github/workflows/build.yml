@@ -49,17 +49,22 @@ jobs:
       - name: Get dependencies
         run: flutter pub get
 
-      - name: Build APK
-        run: flutter build apk --release
+      - name: Build APK (all architectures)
+        run: flutter build apk --release --obfuscate --split-debug-info=build/debug-info --tree-shake-icons
+
+      - name: Rename universal APK
+        run: cp build/app/outputs/flutter-apk/app-release.apk build/app/outputs/flutter-apk/OpenBible-universal.apk
 
       - name: Build AAB
-        run: flutter build appbundle --release
+        run: flutter build appbundle --release --obfuscate --split-debug-info=build/debug-info --tree-shake-icons
 
-      - name: Upload APK
+      - name: Upload APKs
         uses: actions/upload-artifact@v4
         with:
-          name: android-apk
-          path: build/app/outputs/flutter-apk/app-release.apk
+          name: android-apks
+          path: |
+            build/app/outputs/flutter-apk/app-*-release.apk
+            build/app/outputs/flutter-apk/OpenBible-universal.apk
 
       - name: Upload AAB
         uses: actions/upload-artifact@v4
@@ -221,9 +226,8 @@ jobs:
         run: |
           mkdir -p release
           # Rename and move artifacts with proper names
-          if [ -d "artifacts/android-apk" ]; then
-            cp -r artifacts/android-apk/* release/
-            mv release/app-release.apk release/OpenBible-android.apk
+          if [ -d "artifacts/android-apks" ]; then
+            cp -r artifacts/android-apks/* release/
           fi
           if [ -d "artifacts/android-aab" ]; then
             cp -r artifacts/android-aab/* release/

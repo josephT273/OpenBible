@@ -47,12 +47,10 @@ flutter:
         - asset: assets/fonts/Benaiah.otf
         - asset: assets/fonts/Benaiah.ttf
   assets:
-    - assets/images/profile.png
     - assets/images/app-icon-transparent.png
     - assets/verse/amharic_daily_verse.json
     - assets/verse/daily_verses.sqlite
     - assets/bible/amharic_daily.sqlite
     - assets/bible/KJV.sqlite
-    - shorebird.yaml
   # Enable these for release builds to optimize size
   # Note: tree-shaking is enabled by default in release mode
