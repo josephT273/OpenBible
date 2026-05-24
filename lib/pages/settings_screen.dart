@@ -1,5 +1,6 @@
 import 'package:flutter/cupertino.dart';
 import 'package:openbible/models/update_info.dart';
+import 'package:openbible/pages/feedback_screen.dart';
 import 'package:openbible/theme/font_settings_provider.dart';
 import 'package:openbible/theme/open_bible_theme.dart';
 import 'package:openbible/utils/installer.dart';
@@ -728,26 +729,20 @@ class _SettingsScreenState extends State<SettingsScreen> {
             icon: CupertinoIcons.question_circle,
             title: 'Feedback',
             subtitle: 'Send feedback for developer',
-            onTap: () async {
-              final uri = Uri.parse(
-                'https://open-bible-mu.vercel.app/feedback',
-              );
-              if (await canLaunchUrl(uri)) {
-                await launchUrl(uri, mode: LaunchMode.externalApplication);
-              }
-            },
+            onTap: () => Navigator.push(
+              context,
+              CupertinoPageRoute(builder: (_) => const FeedbackScreen()),
+            ),
           ),
           Container(height: 0.5, color: CupertinoColors.separator),
           _buildRow(
             icon: CupertinoIcons.heart_fill,
             title: 'Support the Developer',
             subtitle: 'Buy me a coffee via Gursha',
-            onTap: () async {
-              final uri = Uri.parse('https://www.gurshaplus.com/josepht273');
-              if (await canLaunchUrl(uri)) {
-                await launchUrl(uri, mode: LaunchMode.externalApplication);
-              }
-            },
+            onTap: () => launchUrl(
+              Uri.parse('https://www.gurshaplus.com/josepht273'),
+              mode: LaunchMode.externalApplication,
+            ),
           ),
         ],
       ),
