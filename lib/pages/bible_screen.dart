@@ -43,6 +43,8 @@ class _BibleScreenState extends State<BibleScreen> with WidgetsBindingObserver {
   int _multiSelectStart = 0;
   int _multiSelectEnd = 0;
 
+  int? _highlightedVerseIndex;
+
   @override
   void initState() {
     super.initState();
@@ -69,6 +71,15 @@ class _BibleScreenState extends State<BibleScreen> with WidgetsBindingObserver {
   void didChangeDependencies() {
     super.didChangeDependencies();
     final provider = context.watch<BibleProvider>();
+    final pending = provider.pendingNavigation;
+    if (pending != null && mounted) {
+      provider.clearPendingNavigation();
+      _navigateToVerse(
+        pending['bookId'] as int,
+        pending['chapter'] as int,
+        pending['verse'] as String?,
+      );
+    }
     final newVersion = provider.currentVersion?.file ?? "KJV";
     if (newVersion != currentVersionId && mounted) {
       currentVersionId = newVersion;
@@ -81,6 +92,23 @@ class _BibleScreenState extends State<BibleScreen> with WidgetsBindingObserver {
     if (state == AppLifecycleState.resumed) _checkForSearchVerse();
   }
 
+  Future<void> _navigateToVerse(int bookId, int chapter, String? verse) async {
+    if (!mounted) return;
+    setState(() {
+      currentBookKey = bookId;
+      selectedChapter = chapter - 1;
+      bibleFuture = loadBibleBook(bookId, currentVersionId).then((book) {
+        if (verse != null) {
+          Future.delayed(
+            const Duration(milliseconds: 500),
+            () => _flashVerse(verse),
+          );
+        }
+        return book;
+      });
+    });
+  }
+
   Future<void> _checkForSearchVerse() async {
     final bookBox = await Hive.openBox("settings");
     final savedBook = bookBox.get("lastBook");
@@ -88,6 +116,8 @@ class _BibleScreenState extends State<BibleScreen> with WidgetsBindingObserver {
     final savedVerse = bookBox.get("lastVerse") as String?;
     if (savedBook != null && savedChapter != null && mounted) {
       await bookBox.delete("lastVerse");
+      await bookBox.delete("lastBook");
+      await bookBox.delete("lastChapter");
       // Resolve book name to ID if stored as string (backward compat)
       int bookId;
       if (savedBook is int) {
@@ -96,19 +126,7 @@ class _BibleScreenState extends State<BibleScreen> with WidgetsBindingObserver {
         final resolved = await getBookId(savedBook as String, currentVersionId);
         bookId = resolved ?? 0;
       }
-      setState(() {
-        currentBookKey = bookId;
-        selectedChapter = savedChapter - 1;
-        bibleFuture = loadBibleBook(bookId, currentVersionId).then((book) {
-          if (savedVerse != null) {
-            Future.delayed(
-              const Duration(milliseconds: 500),
-              () => _scrollToVerse(savedVerse),
-            );
-          }
-          return book;
-        });
-      });
+      _navigateToVerse(bookId, savedChapter, savedVerse);
     }
   }
 
@@ -275,7 +293,7 @@ class _BibleScreenState extends State<BibleScreen> with WidgetsBindingObserver {
           if (savedVerse != null) {
             Future.delayed(
               const Duration(milliseconds: 500),
-              () => _scrollToVerse(savedVerse),
+              () => _flashVerse(savedVerse),
             );
           }
           _updateReadingStreak();
@@ -285,14 +303,27 @@ class _BibleScreenState extends State<BibleScreen> with WidgetsBindingObserver {
     }
   }
 
-  void _scrollToVerse(String verseNum) {
-    final index =
-        int.tryParse(
+  Future<void> _flashVerse(String verseNum) async {
+    if (!mounted) return;
+    final zeroBased =
+        (int.tryParse(
           verseNum.contains('-') ? verseNum.split('-')[0] : verseNum,
         ) ??
+        1) -
         1;
-    if (index > 0 && index <= _scrollController.position.maxScrollExtent) {
-      _scrollController.jumpTo((index - 1) * 50);
+    if (zeroBased < 0) return;
+
+    if (zeroBased <= _scrollController.position.maxScrollExtent) {
+      _scrollController.jumpTo(zeroBased * 50);
+    }
+
+    for (int i = 0; i < 3; i++) {
+      if (!mounted) return;
+      setState(() => _highlightedVerseIndex = zeroBased);
+      await Future.delayed(const Duration(milliseconds: 300));
+      if (!mounted) return;
+      setState(() => _highlightedVerseIndex = null);
+      await Future.delayed(const Duration(milliseconds: 200));
     }
   }
 
@@ -578,9 +609,11 @@ class _BibleScreenState extends State<BibleScreen> with WidgetsBindingObserver {
                         },
                         child: Container(
                           decoration: BoxDecoration(
-                            color: isSelected
-                                ? CupertinoColors.systemTeal.withValues(alpha: 0.15)
-                                : null,
+                            color: _highlightedVerseIndex == index
+                                ? CupertinoColors.systemYellow.withValues(alpha: 0.3)
+                                : isSelected
+                                    ? CupertinoColors.systemTeal.withValues(alpha: 0.15)
+                                    : null,
                             border: Border(
                               left: isBookmarked
                                   ? BorderSide(color: bookmarkColor, width: 4)
@@ -1306,8 +1339,15 @@ class _BibleScreenState extends State<BibleScreen> with WidgetsBindingObserver {
             setState(() => _multiSelectMode = false);
           }),
           const SizedBox(width: 12),
-          _barBtn(CupertinoIcons.bookmark, primary, () {
-            _toggleBookmark(combinedText, ref, book.title, selectedChapter + 1, '1-${selectedVerses.length}');
+          _barBtn(CupertinoIcons.bookmark, primary, () async {
+            for (final v in selectedVerses) {
+              final vRef = '${book.title} ${selectedChapter + 1}:${v.verse}';
+              await _toggleBookmark(
+                _cleanVerseText(v.text), vRef, book.title,
+                selectedChapter + 1, v.verse,
+              );
+            }
+            await _loadBookmarks();
             setState(() => _multiSelectMode = false);
           }),
           const SizedBox(width: 12),
