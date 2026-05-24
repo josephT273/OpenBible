@@ -1,6 +1,7 @@
 import 'package:flutter/cupertino.dart';
 import 'package:openbible/theme/open_bible_theme.dart';
 import 'package:openbible/utils/bible_loader.dart';
+import 'package:package_info_plus/package_info_plus.dart';
 import 'package:provider/provider.dart';
 
 class SplashScreen extends StatefulWidget {
@@ -19,6 +20,7 @@ class _SplashScreenState extends State<SplashScreen>
   late Animation<double> _logoRotationAnimation;
   late Animation<Offset> _textSlideAnimation;
   late Animation<double> _fadeAnimation;
+  String version = '';
 
   @override
   void initState() {
@@ -53,6 +55,12 @@ class _SplashScreenState extends State<SplashScreen>
   }
 
   void _startAnimations() async {
+    final info = await PackageInfo.fromPlatform();
+    if (mounted) {
+      setState(() {
+        version = info.version;
+      });
+    }
     _logoController.forward();
     await Future.delayed(const Duration(milliseconds: 500));
     _textController.forward();
@@ -69,7 +77,9 @@ class _SplashScreenState extends State<SplashScreen>
     if (hasBibles) {
       Navigator.of(context).pushNamedAndRemoveUntil('/', (route) => false);
     } else {
-      Navigator.of(context).pushNamedAndRemoveUntil('/manager', (route) => false);
+      Navigator.of(
+        context,
+      ).pushNamedAndRemoveUntil('/manager', (route) => false);
     }
   }
 
@@ -174,7 +184,7 @@ class _SplashScreenState extends State<SplashScreen>
               FadeTransition(
                 opacity: _fadeAnimation,
                 child: Text(
-                  'Version 1.0.0',
+                  'Version $version',
                   style: TextStyle(
                     fontSize: 12,
                     color: secondaryLabel.withValues(alpha: 0.7),

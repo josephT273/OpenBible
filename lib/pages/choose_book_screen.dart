@@ -18,9 +18,9 @@ class _ChooseBookScreenState extends State<ChooseBookScreen> {
   int _testament = 0;
 
   // handle sent data from another page
-  // Args {bookFile: Genesis, chapter: 8, versionId: EN-English_asv.sqlite}
-  // Args {bookFile: selectedVerion[Genesis], chapter: 8, versionId: Amharic.sqlite}
-  String? bookFileArg;
+  // Args {bookFile: 1, chapter: 8, versionId: EN-English_asv.sqlite}
+  // Args {bookFile: 1, chapter: 8, versionId: Amharic.sqlite}
+  dynamic bookFileArg;
   int? chapterArg;
   bool _hasChanges = false;
   int? _incomingBookId;
@@ -71,22 +71,12 @@ class _ChooseBookScreenState extends State<ChooseBookScreen> {
     }
   }
 
-  String? _resolveBookById(int? id) {
-    if (id == null) return null;
-
-    for (final entry in _booksData.entries) {
-      if (entry.value['id'] == id) {
-        return entry.key;
-      }
-    }
-    return null;
-  }
-
   void _selectChapter(int chapter) {
     final versionFile =
         context.read<BibleProvider>().currentVersion?.file ?? '';
+    final bookId = _booksData[_selectedBook]?['id'] as int? ?? 0;
     Navigator.pop(context, {
-      "bookFile": _selectedBook,
+      "bookFile": bookId,
       "chapter": chapter,
       "versionId": versionFile,
     });
@@ -442,14 +432,18 @@ class _ChooseBookScreenState extends State<ChooseBookScreen> {
     final versionFile =
         context.read<BibleProvider>().currentVersion?.file ?? '';
 
-    String? resolvedBook;
+    int resolvedBook;
 
     if (_selectedBook != null) {
-      resolvedBook = _selectedBook;
+      resolvedBook = _booksData[_selectedBook]?['id'] as int? ?? 0;
     } else if (_hasChanges) {
-      resolvedBook = _resolveBookById(_incomingBookId);
+      resolvedBook = _incomingBookId ?? 0;
+    } else if (bookFileArg != null) {
+      resolvedBook = bookFileArg is int
+          ? bookFileArg!
+          : (_booksData[bookFileArg]?['id'] as int? ?? 0);
     } else {
-      resolvedBook = bookFileArg;
+      resolvedBook = 0;
     }
 
     Navigator.pop(context, {

@@ -5,7 +5,10 @@ import 'package:openbible/utils/services.dart';
 import 'package:provider/provider.dart';
 
 class SplitScreenReader extends StatefulWidget {
-  const SplitScreenReader({super.key});
+  final int? initialBook;
+  final int? initialChapter;
+
+  const SplitScreenReader({super.key, this.initialBook, this.initialChapter});
 
   @override
   State<SplitScreenReader> createState() => _SplitScreenReaderState();
@@ -15,7 +18,7 @@ class _SplitScreenReaderState extends State<SplitScreenReader> {
   bool _isVertical = false; // false = side by side, true = top/bottom
 
   int _chapter = 0;
-  String _book = '';
+  int _book = 0;
 
   String _versionA = '';
   Future<BibleBook>? _futureA;
@@ -37,14 +40,14 @@ class _SplitScreenReaderState extends State<SplitScreenReader> {
     _versionA = a.file;
     _versionB = b.file;
 
-    _book = '';
-    _chapter = 0;
+    _book = widget.initialBook ?? 0;
+    _chapter = (widget.initialChapter ?? 1) - 1;
 
     _futureA = _load(_book, _versionA);
     _futureB = _load(_book, _versionB);
   }
 
-  Future<BibleBook> _load(String book, String version) =>
+  Future<BibleBook> _load(int book, String version) =>
       loadBibleBook(book, version);
 
   void _pickVersion(bool isA) {
@@ -145,7 +148,7 @@ class _SplitScreenReaderState extends State<SplitScreenReader> {
 
     if (result is! Map) return;
 
-    final bookKey = result["bookFile"] as String;
+    final bookKey = result["bookFile"] as int;
     final chap = result["chapter"] as int;
 
     setState(() {
