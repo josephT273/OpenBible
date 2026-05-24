@@ -83,7 +83,13 @@ class _MainPageState extends State<MainPage> {
         "/": (context) => const HomePage(),
         "/books": (context) => const ChooseBookScreen(),
         "/manager": (context) => const BibleManagerScreen(),
-        "/split": (context) => const SplitScreenReader(),
+        "/split": (context) {
+          final args = ModalRoute.of(context)?.settings.arguments as Map?;
+          return SplitScreenReader(
+            initialBook: args?['bookId'] as int?,
+            initialChapter: args?['chapter'] as int?,
+          );
+        },
       },
     );
   }

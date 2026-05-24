@@ -2,7 +2,7 @@ import 'package:openbible/utils/bible_class.dart';
 import 'package:openbible/utils/bible_models.dart' as bible_models;
 import 'package:openbible/utils/bible_loader.dart';
 
-Future<BibleBook> loadBibleBook(String bookKey, String versionId) async {
+Future<BibleBook> loadBibleBook(int bookId, String versionId) async {
   final loader = BibleLoader();
   String dbName = versionId.endsWith('.sqlite')
       ? versionId
@@ -32,9 +32,9 @@ Future<BibleBook> loadBibleBook(String bookKey, String versionId) async {
     return BibleBook(title: '', abbv: '', chapters: []);
   }
 
-  // Find book by name matching bookKey (or fallback to first)
+  // Find book by id (consistent across translations)
   bible_models.Book book = dbBooks.firstWhere(
-    (b) => b.name == bookKey,
+    (b) => b.id == bookId,
     orElse: () => dbBooks.first,
   );
 
@@ -58,6 +58,11 @@ Future<BibleBook> loadBibleBook(String bookKey, String versionId) async {
 
   loader.close();
   return BibleBook(title: book.name, abbv: '', chapters: chapters);
+}
+
+Future<int?> getBookId(String bookName, String versionId) async {
+  final books = await getBooksList(versionId);
+  return books[bookName]?['id'] as int?;
 }
 
 Future<Map<String, Map<String, dynamic>>> getBooksList(String versionId) async {

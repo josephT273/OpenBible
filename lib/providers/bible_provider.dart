@@ -151,9 +151,8 @@ class BibleProvider extends ChangeNotifier {
     }
 
     // Always update the global pointers to this version's last known state
-    String lastBook =
-        settingsBox.get("lastBook_${version.file}") as String? ?? "";
-    await settingsBox.put("lastBook", lastBook);
+    final stored = settingsBox.get("lastBook_${version.file}");
+    await settingsBox.put("lastBook", stored ?? "");
     await settingsBox.put(
       "lastChapter",
       1,

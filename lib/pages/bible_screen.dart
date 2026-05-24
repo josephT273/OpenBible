@@ -25,7 +25,7 @@ class BibleScreen extends StatefulWidget {
 
 class _BibleScreenState extends State<BibleScreen> with WidgetsBindingObserver {
   late Future<BibleBook> bibleFuture;
-  String currentBookKey = "";
+  int currentBookKey = 0;
   String currentVersionId = "KJV";
   int selectedChapter = 0;
   bool _initialized = false;
@@ -78,15 +78,23 @@ class _BibleScreenState extends State<BibleScreen> with WidgetsBindingObserver {
 
   Future<void> _checkForSearchVerse() async {
     final bookBox = await Hive.openBox("settings");
-    final savedBook = bookBox.get("lastBook") as String?;
+    final savedBook = bookBox.get("lastBook");
     final savedChapter = bookBox.get("lastChapter") as int?;
     final savedVerse = bookBox.get("lastVerse") as String?;
     if (savedBook != null && savedChapter != null && mounted) {
       await bookBox.delete("lastVerse");
+      // Resolve book name to ID if stored as string (backward compat)
+      int bookId;
+      if (savedBook is int) {
+        bookId = savedBook;
+      } else {
+        final resolved = await getBookId(savedBook as String, currentVersionId);
+        bookId = resolved ?? 0;
+      }
       setState(() {
-        currentBookKey = savedBook;
+        currentBookKey = bookId;
         selectedChapter = savedChapter - 1;
-        bibleFuture = loadBibleBook(savedBook, currentVersionId).then((book) {
+        bibleFuture = loadBibleBook(bookId, currentVersionId).then((book) {
           if (savedVerse != null) {
             Future.delayed(
               const Duration(milliseconds: 500),
@@ -217,16 +225,31 @@ class _BibleScreenState extends State<BibleScreen> with WidgetsBindingObserver {
     final bookBox = await Hive.openBox("settings");
     final savedVersion = bookBox.get("lastVersion") as String?;
     final savedVerse = bookBox.get("lastVerse") as String?;
-    final savedBook = bookBox.get("lastBook") as String?;
+    final savedBook = bookBox.get("lastBook");
     final savedChapter = bookBox.get("lastChapter") as int?;
     final provider = context.read<BibleProvider>();
     currentVersionId = savedVersion ?? provider.currentVersion?.file ?? "KJV";
     final isSearchNavigation = savedBook != null && savedChapter != null;
     final versionBookKey = "lastBook_$currentVersionId";
-    currentBookKey = isSearchNavigation
-        ? savedBook
-        : (bookBox.get(versionBookKey) as String? ?? '');
-    selectedChapter = isSearchNavigation ? savedChapter - 1 : 0;
+
+    // Resolve stored book value to int ID
+    Future<int> resolveStoredBook(dynamic val) async {
+      if (val is int) return val;
+      if (val is String && val.isNotEmpty) {
+        final resolved = await getBookId(val, currentVersionId);
+        return resolved ?? 0;
+      }
+      return 0;
+    }
+
+    if (isSearchNavigation) {
+      currentBookKey = await resolveStoredBook(savedBook);
+      selectedChapter = savedChapter - 1;
+    } else {
+      final stored = bookBox.get(versionBookKey);
+      currentBookKey = await resolveStoredBook(stored);
+      selectedChapter = 0;
+    }
 
     _initialized = true;
     if (isSearchNavigation) {
@@ -239,7 +262,7 @@ class _BibleScreenState extends State<BibleScreen> with WidgetsBindingObserver {
         bibleFuture = loadBibleBook(currentBookKey, currentVersionId).then((
           book,
         ) {
-          bookBox.put(versionBookKey, book.title);
+          bookBox.put(versionBookKey, currentBookKey);
           if (book.title.isNotEmpty) {
             _saveRecentVerse(book.title, selectedChapter + 1, currentVersionId);
             _autoMarkReadingPlan(book.title, selectedChapter + 1);
@@ -361,9 +384,9 @@ class _BibleScreenState extends State<BibleScreen> with WidgetsBindingObserver {
     }
   }
 
-  void saveBibleState(String bookKey, int chapter, String versionId) async {
+  void saveBibleState(int bookId, int chapter, String versionId) async {
     final bookBox = await Hive.openBox("settings");
-    await bookBox.put("lastBook", bookKey);
+    await bookBox.put("lastBook", bookId);
     await bookBox.put("lastChapter", chapter);
     await bookBox.put("lastVersion", versionId);
   }
@@ -445,7 +468,7 @@ class _BibleScreenState extends State<BibleScreen> with WidgetsBindingObserver {
                   },
                 );
                 if (result != null && result is Map) {
-                  final bookKey = result["bookFile"] as String;
+                  final bookKey = result["bookFile"] as int;
                   final chap = result["chapter"] as int;
                   final versionId = result["versionId"] as String;
                   _setBibleState(
@@ -463,7 +486,10 @@ class _BibleScreenState extends State<BibleScreen> with WidgetsBindingObserver {
               children: [
                 CupertinoButton(
                   padding: EdgeInsets.zero,
-                  onPressed: () => Navigator.pushNamed(context, '/split'),
+                  onPressed: () => Navigator.pushNamed(context, '/split', arguments: {
+                    'bookId': currentBookKey,
+                    'chapter': selectedChapter + 1,
+                  }),
                   child: const Icon(CupertinoIcons.doc_on_doc, size: 20),
                 ),
                 CupertinoButton(
@@ -643,7 +669,7 @@ class _BibleScreenState extends State<BibleScreen> with WidgetsBindingObserver {
                               "/books",
                             );
                             if (result != null && result is Map) {
-                              final bookKey = result["bookFile"] as String;
+                              final bookKey = result["bookFile"] as int;
                               final chap = result["chapter"] as int;
                               final versionId = result["versionId"] as String;
                               _setBibleState(
@@ -769,10 +795,11 @@ class _BibleScreenState extends State<BibleScreen> with WidgetsBindingObserver {
                     final chap = r['chapter'] as int;
                     final vId = r['versionId'] as String;
                     return GestureDetector(
-                      onTap: () {
+                      onTap: () async {
                         Navigator.pop(ctx);
+                        final bookId = await getBookId(bookName, vId);
                         _setBibleState(
-                          bookKey: bookName,
+                          bookKey: bookId ?? 0,
                           chapter: chap - 1,
                           versionId: vId,
                         );
@@ -1056,6 +1083,7 @@ class _BibleScreenState extends State<BibleScreen> with WidgetsBindingObserver {
                             CupertinoPageRoute(
                               builder: (_) => VerseComparisonScreen(
                                 bookName: book,
+                                bookId: currentBookKey,
                                 chapter: chapter,
                                 verseNumber: verse,
                               ),
@@ -1237,7 +1265,7 @@ class _BibleScreenState extends State<BibleScreen> with WidgetsBindingObserver {
   }
 
   void _setBibleState({
-    required String bookKey,
+    required int bookKey,
     required int chapter,
     required String versionId,
     bool persist = true,

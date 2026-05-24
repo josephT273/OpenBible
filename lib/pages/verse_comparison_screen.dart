@@ -5,12 +5,14 @@ import 'package:provider/provider.dart';
 
 class VerseComparisonScreen extends StatefulWidget {
   final String bookName;
+  final int bookId;
   final int chapter;
   final String verseNumber;
 
   const VerseComparisonScreen({
     super.key,
     required this.bookName,
+    required this.bookId,
     required this.chapter,
     required this.verseNumber,
   });
@@ -31,6 +33,11 @@ class _VerseComparisonScreenState extends State<VerseComparisonScreen> {
 
   Future<void> _load() async {
     final versions = context.read<BibleProvider>().versions;
+    if (versions.isEmpty) {
+      if (mounted) setState(() => _isLoading = false);
+      return;
+    }
+
     final results = <Map<String, String>>[];
     final verseIdx = widget.verseNumber.contains('-')
         ? widget.verseNumber.split('-')[0]
@@ -38,7 +45,7 @@ class _VerseComparisonScreenState extends State<VerseComparisonScreen> {
 
     for (final v in versions) {
       try {
-        final book = await loadBibleBook(widget.bookName, v.file);
+        final book = await loadBibleBook(widget.bookId, v.file);
         if (book.chapters.isEmpty) continue;
         final chapIdx = widget.chapter - 1;
         if (chapIdx < 0 || chapIdx >= book.chapters.length) continue;
