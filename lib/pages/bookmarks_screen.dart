@@ -75,13 +75,7 @@ class _BookmarksScreenState extends State<BookmarksScreen> {
                 decoration: BoxDecoration(
                   color: surface,
                   borderRadius: BorderRadius.circular(20),
-                  boxShadow: [
-                    BoxShadow(
-                      color: CupertinoColors.systemGrey3.withValues(alpha: 0.4),
-                      blurRadius: 16,
-                      offset: const Offset(0, 6),
-                    ),
-                  ],
+
                 ),
                 child: ClipRRect(
                   borderRadius: BorderRadius.circular(20),

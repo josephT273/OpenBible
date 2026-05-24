@@ -175,8 +175,10 @@ class _SearchScreenState extends State<SearchScreen> {
     final book = verse['book'] as String?;
     final chapter = verse['chapter'] as int?;
     if (book == null || chapter == null) return;
-    final settingsBox = await Hive.openBox("settings");
     final provider = context.read<BibleProvider>();
+    final versionId = provider.currentVersion?.file ?? "KJV";
+    final bookId = await getBookId(book, versionId);
+    final settingsBox = await Hive.openBox("settings");
     await settingsBox.put(
       "lastVersion",
       provider.currentVersion?.file ?? "KJV.sqlite",
@@ -184,6 +186,7 @@ class _SearchScreenState extends State<SearchScreen> {
     await settingsBox.put("lastBook", book);
     await settingsBox.put("lastChapter", chapter);
     await settingsBox.put("lastVerse", verse['verse'] as String?);
+    provider.triggerNavigation(bookId ?? 0, chapter, verse['verse'] as String?);
     if (mounted) HomePageState.of(context)?.goToBible();
   }
 

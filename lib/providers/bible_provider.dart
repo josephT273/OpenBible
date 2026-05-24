@@ -20,6 +20,22 @@ class BibleProvider extends ChangeNotifier {
   VoidCallback? onVersionChanged;
   bool get hasDownloadedBibles => _hasDownloadedBibles;
 
+  Map<String, dynamic>? _pendingNavigation;
+  Map<String, dynamic>? get pendingNavigation => _pendingNavigation;
+
+  void triggerNavigation(int bookId, int chapter, String? verse) {
+    _pendingNavigation = {
+      'bookId': bookId,
+      'chapter': chapter,
+      'verse': verse,
+    };
+    notifyListeners();
+  }
+
+  void clearPendingNavigation() {
+    _pendingNavigation = null;
+  }
+
   BibleVersion getDefaultSplitA() {
     return _currentVersion ?? _versions.first;
   }
