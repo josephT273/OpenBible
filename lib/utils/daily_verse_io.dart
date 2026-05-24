@@ -84,8 +84,10 @@ Future<Map<String, dynamic>?> _getVersesFromActiveBible(
   List<int> verseList,
 ) async {
   final settingsBox = await Hive.openBox('settings');
-  final lastVersion = settingsBox.get('lastVersion') as String?;
-  if (lastVersion == null || lastVersion.isEmpty) return null;
+  String? lastVersion = settingsBox.get('lastVersion') as String?;
+  if (lastVersion == null || lastVersion.isEmpty) {
+    lastVersion = 'KJV';
+  }
 
   String dbName = lastVersion.endsWith('.sqlite')
       ? lastVersion
