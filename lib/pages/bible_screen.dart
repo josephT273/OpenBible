@@ -38,6 +38,11 @@ class _BibleScreenState extends State<BibleScreen> with WidgetsBindingObserver {
   // Recent verses: list of {book, chapter, versionId}
   List<Map<String, dynamic>> _recentVerses = [];
 
+  // Multi-verse selection state
+  bool _multiSelectMode = false;
+  int _multiSelectStart = 0;
+  int _multiSelectEnd = 0;
+
   @override
   void initState() {
     super.initState();
@@ -534,17 +539,43 @@ class _BibleScreenState extends State<BibleScreen> with WidgetsBindingObserver {
                               verseText.title !=
                                   chapter.verses[index - 1].title);
 
+                      final isSelected = _multiSelectMode &&
+                          index >= _multiSelectStart &&
+                          index <= _multiSelectEnd;
+
                       return GestureDetector(
-                        onTap: () => _showVerseOptions(
-                          context,
-                          _cleanVerseText(verseText.text),
-                          verseReference,
-                          book.title,
-                          selectedChapter + 1,
-                          verseText.verse,
-                        ),
+                        onTap: () {
+                          if (_multiSelectMode) {
+                            setState(() {
+                              if (index < _multiSelectStart) {
+                                _multiSelectStart = index;
+                              } else {
+                                _multiSelectEnd = index;
+                              }
+                            });
+                          } else {
+                            _showVerseOptions(
+                              context,
+                              _cleanVerseText(verseText.text),
+                              verseReference,
+                              book.title,
+                              selectedChapter + 1,
+                              verseText.verse,
+                            );
+                          }
+                        },
+                        onLongPress: () {
+                          setState(() {
+                            _multiSelectMode = true;
+                            _multiSelectStart = index;
+                            _multiSelectEnd = index;
+                          });
+                        },
                         child: Container(
                           decoration: BoxDecoration(
+                            color: isSelected
+                                ? CupertinoColors.systemTeal.withValues(alpha: 0.15)
+                                : null,
                             border: Border(
                               left: isBookmarked
                                   ? BorderSide(color: bookmarkColor, width: 4)
@@ -613,128 +644,9 @@ class _BibleScreenState extends State<BibleScreen> with WidgetsBindingObserver {
                     },
                   ),
                 ),
-                Container(
-                  height: 56,
-                  color: surface,
-                  padding: const EdgeInsets.symmetric(horizontal: 8),
-                  child: Row(
-                    children: [
-                      CupertinoButton(
-                        padding: const EdgeInsets.symmetric(horizontal: 8),
-                        onPressed: _recentVerses.isNotEmpty
-                            ? () => _showRecentModal()
-                            : null,
-                        child: Icon(
-                          CupertinoIcons.clock,
-                          size: 20,
-                          color: _recentVerses.isNotEmpty
-                              ? primary
-                              : CupertinoColors.inactiveGray,
-                        ),
-                      ),
-                      CupertinoButton(
-                        padding: const EdgeInsets.symmetric(horizontal: 12),
-                        onPressed: selectedChapter > 0
-                            ? () {
-                                _setBibleState(
-                                  bookKey: currentBookKey,
-                                  chapter: selectedChapter - 1,
-                                  versionId: currentVersionId,
-                                );
-                              }
-                            : null,
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            const Icon(CupertinoIcons.chevron_left, size: 16),
-                            const SizedBox(width: 4),
-                            Text(
-                              selectedChapter > 0 ? '$selectedChapter' : '',
-                              style: TextStyle(
-                                fontSize: 13,
-                                color: selectedChapter > 0
-                                    ? primary
-                                    : CupertinoColors.inactiveGray,
-                                decoration: TextDecoration.none,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      Expanded(
-                        child: GestureDetector(
-                          onTap: () async {
-                            final result = await Navigator.pushNamed(
-                              context,
-                              "/books",
-                            );
-                            if (result != null && result is Map) {
-                              final bookKey = result["bookFile"] as int;
-                              final chap = result["chapter"] as int;
-                              final versionId = result["versionId"] as String;
-                              _setBibleState(
-                                bookKey: bookKey,
-                                chapter: chap - 1,
-                                versionId: versionId,
-                              );
-                            }
-                          },
-                          child: Container(
-                            margin: const EdgeInsets.symmetric(vertical: 10),
-                            decoration: BoxDecoration(
-                              color: CupertinoColors
-                                  .secondarySystemGroupedBackground
-                                  .resolveFrom(context),
-                              borderRadius: BorderRadius.circular(10),
-                            ),
-                            alignment: Alignment.center,
-                            child: Text(
-                              '${book.title}  ·  Ch. ${selectedChapter + 1} / ${book.chapters.length}',
-                              style: TextStyle(
-                                fontSize: 13,
-                                fontWeight: FontWeight.w600,
-                                color: primary,
-                                decoration: TextDecoration.none,
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
-                      CupertinoButton(
-                        padding: const EdgeInsets.symmetric(horizontal: 12),
-                        onPressed: selectedChapter < book.chapters.length - 1
-                            ? () {
-                                _setBibleState(
-                                  bookKey: currentBookKey,
-                                  chapter: selectedChapter + 1,
-                                  versionId: currentVersionId,
-                                );
-                              }
-                            : null,
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Text(
-                              selectedChapter < book.chapters.length - 1
-                                  ? '${selectedChapter + 2}'
-                                  : '',
-                              style: TextStyle(
-                                fontSize: 13,
-                                color:
-                                    selectedChapter < book.chapters.length - 1
-                                    ? primary
-                                    : CupertinoColors.inactiveGray,
-                                decoration: TextDecoration.none,
-                              ),
-                            ),
-                            const SizedBox(width: 4),
-                            const Icon(CupertinoIcons.chevron_right, size: 16),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
+                _multiSelectMode
+                    ? _buildMultiSelectBar(primary, secondaryLabel, surface, book, chapter)
+                    : _buildNavBar(primary, secondaryLabel, surface, book, chapter),
               ],
             ),
           ),
@@ -1225,6 +1137,190 @@ class _BibleScreenState extends State<BibleScreen> with WidgetsBindingObserver {
     );
   }
 
+  Widget _buildNavBar(Color primary, Color secondaryLabel, Color surface, BibleBook book, BibleChapter chapter) {
+    return Container(
+      height: 56,
+      color: surface,
+      padding: const EdgeInsets.symmetric(horizontal: 8),
+      child: Row(
+        children: [
+          CupertinoButton(
+            padding: const EdgeInsets.symmetric(horizontal: 8),
+            onPressed: _recentVerses.isNotEmpty
+                ? () => _showRecentModal()
+                : null,
+            child: Icon(
+              CupertinoIcons.clock,
+              size: 20,
+              color: _recentVerses.isNotEmpty
+                  ? primary
+                  : CupertinoColors.inactiveGray,
+            ),
+          ),
+          CupertinoButton(
+            padding: const EdgeInsets.symmetric(horizontal: 12),
+            onPressed: selectedChapter > 0
+                ? () {
+                    _setBibleState(
+                      bookKey: currentBookKey,
+                      chapter: selectedChapter - 1,
+                      versionId: currentVersionId,
+                    );
+                  }
+                : null,
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Icon(CupertinoIcons.chevron_left, size: 16),
+                const SizedBox(width: 4),
+                Text(
+                  selectedChapter > 0 ? '$selectedChapter' : '',
+                  style: TextStyle(
+                    fontSize: 13,
+                    color: selectedChapter > 0
+                        ? primary
+                        : CupertinoColors.inactiveGray,
+                    decoration: TextDecoration.none,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          Expanded(
+            child: GestureDetector(
+              onTap: () async {
+                final result = await Navigator.pushNamed(
+                  context,
+                  "/books",
+                );
+                if (result != null && result is Map) {
+                  final bookKey = result["bookFile"] as int;
+                  final chap = result["chapter"] as int;
+                  final versionId = result["versionId"] as String;
+                  _setBibleState(
+                    bookKey: bookKey,
+                    chapter: chap - 1,
+                    versionId: versionId,
+                  );
+                }
+              },
+              child: Container(
+                margin: const EdgeInsets.symmetric(vertical: 10),
+                decoration: BoxDecoration(
+                  color: CupertinoColors
+                      .secondarySystemGroupedBackground
+                      .resolveFrom(context),
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                alignment: Alignment.center,
+                child: Text(
+                  '${book.title}  ·  Ch. ${selectedChapter + 1} / ${book.chapters.length}',
+                  style: TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                    color: primary,
+                    decoration: TextDecoration.none,
+                  ),
+                ),
+              ),
+            ),
+          ),
+          CupertinoButton(
+            padding: const EdgeInsets.symmetric(horizontal: 12),
+            onPressed: selectedChapter < book.chapters.length - 1
+                ? () {
+                    _setBibleState(
+                      bookKey: currentBookKey,
+                      chapter: selectedChapter + 1,
+                      versionId: currentVersionId,
+                    );
+                  }
+                : null,
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  selectedChapter < book.chapters.length - 1
+                      ? '${selectedChapter + 2}'
+                      : '',
+                  style: TextStyle(
+                    fontSize: 13,
+                    color:
+                        selectedChapter < book.chapters.length - 1
+                        ? primary
+                        : CupertinoColors.inactiveGray,
+                    decoration: TextDecoration.none,
+                  ),
+                ),
+                const SizedBox(width: 4),
+                const Icon(CupertinoIcons.chevron_right, size: 16),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildMultiSelectBar(Color primary, Color secondaryLabel, Color surface, BibleBook book, BibleChapter chapter) {
+    final count = _multiSelectEnd - _multiSelectStart + 1;
+    final selectedVerses = chapter.verses.sublist(_multiSelectStart, _multiSelectEnd + 1);
+    final combinedText = selectedVerses.map((v) => _cleanVerseText(v.text)).join(' ');
+    final firstRef = '${book.title} ${selectedChapter + 1}:${selectedVerses.first.verse}';
+    final lastRef = '${book.title} ${selectedChapter + 1}:${selectedVerses.last.verse}';
+    final ref = firstRef == lastRef ? firstRef : '$firstRef-${selectedVerses.last.verse}';
+
+    return Container(
+      height: 56,
+      color: surface,
+      padding: const EdgeInsets.symmetric(horizontal: 8),
+      child: Row(
+        children: [
+          Icon(CupertinoIcons.selection_pin_in_out, size: 16, color: primary),
+          const SizedBox(width: 6),
+          Text(
+            '$count',
+            style: TextStyle(
+              fontSize: 14,
+              fontWeight: FontWeight.w600,
+              color: primary,
+              decoration: TextDecoration.none,
+            ),
+          ),
+          const Spacer(),
+          _barBtn(CupertinoIcons.doc_on_doc, primary, () {
+            Clipboard.setData(ClipboardData(text: '$combinedText\n\n$ref'));
+            _showToast('Verses copied');
+            setState(() => _multiSelectMode = false);
+          }),
+          const SizedBox(width: 12),
+          _barBtn(CupertinoIcons.share, primary, () {
+            SharePlus.instance.share(
+              ShareParams(text: '$combinedText\n\n$ref', title: 'Bible: $ref'),
+            );
+            setState(() => _multiSelectMode = false);
+          }),
+          const SizedBox(width: 12),
+          _barBtn(CupertinoIcons.bookmark, primary, () {
+            _toggleBookmark(combinedText, ref, book.title, selectedChapter + 1, '1-${selectedVerses.length}');
+            setState(() => _multiSelectMode = false);
+          }),
+          const SizedBox(width: 12),
+          _barBtn(CupertinoIcons.xmark, CupertinoColors.inactiveGray, () {
+            setState(() => _multiSelectMode = false);
+          }),
+        ],
+      ),
+    );
+  }
+
+  Widget _barBtn(IconData icon, Color color, VoidCallback onTap) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Icon(icon, size: 22, color: color),
+    );
+  }
+
   Widget _actionBtn(
     BuildContext ctx,
     IconData icon,
@@ -1274,6 +1370,7 @@ class _BibleScreenState extends State<BibleScreen> with WidgetsBindingObserver {
       currentBookKey = bookKey;
       selectedChapter = chapter;
       currentVersionId = versionId;
+      _multiSelectMode = false;
     });
 
     bibleFuture = loadBibleBook(bookKey, versionId).then((b) {
