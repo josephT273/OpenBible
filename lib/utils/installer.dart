@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 import 'package:open_file/open_file.dart';
 import 'package:permission_handler/permission_handler.dart';
@@ -10,6 +11,10 @@ class InstallException implements Exception {
 }
 
 class PlatformInstaller {
+  /// Number of seconds to wait before the current process exits,
+  /// giving the updater script time to start watching.
+  static const int _exitDelaySec = 3;
+
   static Future<void> installUpdate(String downloadedPath) async {
     if (Platform.isWindows) {
       await _installWindows(downloadedPath);
@@ -27,32 +32,46 @@ class PlatformInstaller {
     final currentExe = Platform.resolvedExecutable;
     final tempDir = await Directory.systemTemp.createTemp();
     final scriptPath = '${tempDir.path}/updater.ps1';
-    const scriptContent = r'''
-param($currentExe, $newExe, $launchExe)
-Start-Sleep -Seconds 2
-while (Get-Process -Name "my_app" -ErrorAction SilentlyContinue) { Start-Sleep -Seconds 1 }
+    // Use the actual executable name (without path) for process detection
+    final exeName = currentExe.split(RegExp(r'[/\\]')).last.replaceAll('.exe', '');
+    final scriptContent = r'''
+param($currentExe, $newExe, $launchExe, $exeName)
+Start-Sleep -Seconds 3
+while (Get-Process -Name $exeName -ErrorAction SilentlyContinue) { Start-Sleep -Seconds 1 }
 Copy-Item -Path $newExe -Destination $currentExe -Force
 Start-Process $launchExe
 Remove-Item $newExe -Force
+Remove-Item $launchExe -Force
 ''';
     await File(scriptPath).writeAsString(scriptContent);
-    await Process.run('powershell', [
+    // Launch script detached so it survives our exit
+    await Process.start('powershell', [
       '-ExecutionPolicy',
       'Bypass',
+      '-WindowStyle', 'Hidden',
       '-File',
       scriptPath,
-      '-currentExe',
-      currentExe,
-      '-newExe',
-      newExePath,
-      '-launchExe',
-      currentExe,
+      '-currentExe', currentExe,
+      '-newExe', newExePath,
+      '-launchExe', currentExe,
+      '-exeName', exeName,
     ]);
+    await Future.delayed(Duration(seconds: _exitDelaySec));
     exit(0);
   }
 
   // ---------- Android ----------
   static Future<void> _installAndroid(String apkPath) async {
+    // Try system package installer via pm command first
+    try {
+      final result = await Process.run('pm', ['install', '-r', apkPath]);
+      if (result.exitCode == 0) {
+        // Success — Android will handle installation in the background
+        return;
+      }
+    } catch (_) {}
+
+    // Fallback: request permission and use OpenFile / intent
     final installGranted =
         await Permission.requestInstallPackages.request().isGranted;
     if (!installGranted) {
@@ -62,14 +81,13 @@ Remove-Item $newExe -Force
     }
 
     final result = await OpenFile.open(apkPath);
-
     if (result.type != ResultType.done) {
       await Process.run('am', [
         'start',
         '-a',
         'android.intent.action.VIEW',
         '-d',
-        'file://$apkPath',
+        Uri.file(apkPath).toString(),
         '-t',
         'application/vnd.android.package-archive',
       ]);
@@ -110,7 +128,9 @@ Remove-Item $newExe -Force
     }
 
     await Process.run('chmod', ['+x', binPath]);
-    await Process.start(binPath, []);
+    // Start new process detached so it survives our exit
+    await Process.start(binPath, [], mode: ProcessStartMode.detached);
+    await Future.delayed(Duration(seconds: _exitDelaySec));
     exit(0);
   }
 
@@ -128,17 +148,20 @@ Remove-Item $newExe -Force
 
   // ---------- macOS ----------
   static Future<void> _installMacOS(String newAppPath) async {
+    final appName = newAppPath.split(RegExp(r'[/\\]')).last.replaceAll('.app', '');
     final tempDir = await Directory.systemTemp.createTemp();
     final scriptPath = '${tempDir.path}/updater.sh';
-    const scriptContent = '''#!/bin/bash
-sleep 2
-while pgrep -x "MyApp"; do sleep 1; done
-rm -rf "/Applications/MyApp.app"
-mv "\$1" "/Applications/MyApp.app"
-open "/Applications/MyApp.app"''';
+    final scriptContent = '''#!/bin/bash
+sleep 3
+while pgrep -x "$appName"; do sleep 1; done
+rm -rf "/Applications/$appName.app"
+mv "\$1" "/Applications/$appName.app"
+open "/Applications/$appName.app"''';
     await File(scriptPath).writeAsString(scriptContent);
     await Process.run('chmod', ['+x', scriptPath]);
-    await Process.run(scriptPath, [newAppPath]);
+    // Launch script detached so it survives our exit
+    await Process.start(scriptPath, [newAppPath], mode: ProcessStartMode.detached);
+    await Future.delayed(Duration(seconds: _exitDelaySec));
     exit(0);
   }
 }
