@@ -499,10 +499,15 @@ class _BibleScreenState extends State<BibleScreen> with WidgetsBindingObserver {
                 ),
                 CupertinoButton(
                   padding: EdgeInsets.zero,
-                  onPressed: () => Navigator.push(
-                    context,
-                    CupertinoPageRoute(builder: (_) => BookmarksScreen()),
-                  ),
+                  onPressed: () async {
+                    final result = await Navigator.push(
+                      context,
+                      CupertinoPageRoute(builder: (_) => BookmarksScreen()),
+                    );
+                    if (result is Map && result['navigateToVerse'] == true) {
+                      _checkForSearchVerse();
+                    }
+                  },
                   child: const Icon(CupertinoIcons.bookmark, size: 22),
                 ),
               ],
