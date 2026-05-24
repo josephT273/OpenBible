@@ -16,6 +16,43 @@ import 'package:provider/provider.dart';
 final GlobalKey<NavigatorState> navigatorKey = GlobalKey<NavigatorState>();
 bool _isUpdateDialogShowing = false;
 
+/// Hive keys for update snooze
+const String _snoozeUntilKey = 'update_snooze_until';
+const String _snoozeCountKey = 'update_snooze_count';
+const String _snoozeVersionKey = 'update_snooze_version';
+
+/// Snooze duration that grows with each dismiss
+Duration _snoozeDuration(int count) {
+  const durations = [
+    Duration(days: 1),
+    Duration(days: 3),
+    Duration(days: 7),
+    Duration(days: 30),
+  ];
+  return durations[count.clamp(0, durations.length - 1)];
+}
+
+Future<Box> _settingsBox() => Hive.openBox('settings');
+
+Future<void> _saveSnooze(String version) async {
+  final box = await _settingsBox();
+  final count = (box.get(_snoozeCountKey, defaultValue: 0) as int) + 1;
+  final until = DateTime.now().add(_snoozeDuration(count)).millisecondsSinceEpoch;
+  await box.put(_snoozeUntilKey, until);
+  await box.put(_snoozeCountKey, count);
+  await box.put(_snoozeVersionKey, version);
+}
+
+Future<bool> _isSnoozed(String version) async {
+  final box = await _settingsBox();
+  final savedVersion = box.get(_snoozeVersionKey) as String?;
+  // Reset snooze if the available version changed
+  if (savedVersion != version) return false;
+  final until = box.get(_snoozeUntilKey) as int?;
+  if (until == null) return false;
+  return DateTime.now().millisecondsSinceEpoch < until;
+}
+
 void _startBackgroundCheck() {
   Future.delayed(const Duration(seconds: 3), _checkForUpdateAndPrompt);
   Timer.periodic(const Duration(hours: 4), (timer) async {
@@ -31,7 +68,7 @@ Future<void> _checkForUpdateAndPrompt() async {
 
     if (updateInfo != null &&
         UpdateService.isNewerVersion(current, updateInfo.version)) {
-      if (!_isUpdateDialogShowing) {
+      if (!_isUpdateDialogShowing && !await _isSnoozed(updateInfo.version)) {
         _isUpdateDialogShowing = true;
         _showUpdateDialog(updateInfo);
       }
@@ -55,6 +92,7 @@ void _showUpdateDialog(UpdateInfo info) {
         CupertinoDialogAction(
           onPressed: () {
             _isUpdateDialogShowing = false;
+            _saveSnooze(info.version);
             Navigator.pop(context);
           },
           child: const Text('Later'),
