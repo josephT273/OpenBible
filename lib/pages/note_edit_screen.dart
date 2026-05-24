@@ -15,6 +15,7 @@ class _NoteEditScreenState extends State<NoteEditScreen> {
   int? noteId;
   int? localId;
   String? verse;
+  bool _hasEdited = false;
 
   @override
   void initState() {
@@ -26,6 +27,12 @@ class _NoteEditScreenState extends State<NoteEditScreen> {
       localId = widget.note!.localId;
       verse = widget.note!.verse;
     }
+    _titleController.addListener(_onEdit);
+    _contentController.addListener(_onEdit);
+  }
+
+  void _onEdit() {
+    if (!_hasEdited) setState(() => _hasEdited = true);
   }
 
   @override
@@ -36,75 +43,72 @@ class _NoteEditScreenState extends State<NoteEditScreen> {
   }
 
   void _save() {
-    final title = _titleController.text;
+    final title = _titleController.text.trim();
     if (title.isNotEmpty) {
-      Navigator.pop(context, {"content": _contentController.text, "title": title, "id": noteId, "localId": localId, "verse": verse});
-    } else {
-      _showToast("Can't save empty note");
+      Navigator.pop(context, {
+        "content": _contentController.text.trim(),
+        "title": title,
+        "id": noteId,
+        "localId": localId,
+        "verse": verse,
+      });
     }
-  }
-
-  void _showToast(String message) {
-    final overlay = Overlay.of(context);
-    final entry = OverlayEntry(
-      builder: (_) => Positioned(
-        bottom: 80, left: 0, right: 0,
-        child: Center(
-          child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-            decoration: BoxDecoration(
-              color: CupertinoColors.secondarySystemGroupedBackground.resolveFrom(context),
-              borderRadius: BorderRadius.circular(20),
-              boxShadow: [BoxShadow(color: CupertinoColors.black.withValues(alpha: 0.15), blurRadius: 8)],
-            ),
-            child: Text(message, style: const TextStyle(color: CupertinoColors.destructiveRed, fontSize: 14, decoration: TextDecoration.none)),
-          ),
-        ),
-      ),
-    );
-    overlay.insert(entry);
-    Future.delayed(const Duration(seconds: 3), entry.remove);
   }
 
   @override
   Widget build(BuildContext context) {
-    final label = CupertinoColors.label.resolveFrom(context);
-    final secondaryLabel = CupertinoColors.secondaryLabel.resolveFrom(context);
+    final bg = CupertinoColors.tertiarySystemGroupedBackground.resolveFrom(context);
 
     return CupertinoPageScaffold(
       navigationBar: CupertinoNavigationBar(
-        leading: CupertinoButton(padding: EdgeInsets.zero, onPressed: _save, child: const Icon(CupertinoIcons.floppy_disk)),
-        middle: Text(widget.note != null ? "Edit Note" : "Create Note"),
-        trailing: CupertinoButton(padding: EdgeInsets.zero, onPressed: () => Navigator.pop(context), child: const Icon(CupertinoIcons.xmark_circle, color: CupertinoColors.destructiveRed)),
+        leading: CupertinoButton(
+          padding: EdgeInsets.zero,
+          onPressed: () => Navigator.pop(context),
+          child: const Icon(CupertinoIcons.back),
+        ),
+        middle: Text(widget.note != null ? "Edit Note" : "New Note"),
+        trailing: CupertinoButton(
+          padding: EdgeInsets.zero,
+          onPressed: _save,
+          child: const Text("Save"),
+        ),
       ),
       child: SafeArea(
         child: Padding(
-          padding: const EdgeInsets.all(8),
-          child: SingleChildScrollView(
-            child: Column(
-              children: [
-                CupertinoTextField(
-                  autocorrect: true,
-                  controller: _titleController,
-                  placeholder: "Title",
-                  decoration: null,
-                  textInputAction: TextInputAction.next,
-                  style: TextStyle(color: label, fontSize: 18, fontWeight: FontWeight.w600, decoration: TextDecoration.none),
-                  placeholderStyle: TextStyle(color: secondaryLabel, fontSize: 18, decoration: TextDecoration.none),
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            children: [
+              CupertinoTextField(
+                controller: _titleController,
+                placeholder: "Title",
+                decoration: BoxDecoration(
+                  color: bg,
+                  borderRadius: BorderRadius.circular(10),
                 ),
-                Container(height: 0.5, color: CupertinoColors.separator),
-                CupertinoTextField(
-                  autocorrect: true,
-                  decoration: null,
-                  placeholder: "Content",
-                  keyboardType: TextInputType.multiline,
+                padding: const EdgeInsets.all(12),
+                textInputAction: TextInputAction.next,
+                style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w600, decoration: TextDecoration.none),
+                placeholderStyle: const TextStyle(fontSize: 18, decoration: TextDecoration.none),
+              ),
+              const SizedBox(height: 12),
+              Expanded(
+                child: CupertinoTextField(
                   controller: _contentController,
+                  placeholder: "Start writing...",
+                  decoration: BoxDecoration(
+                    color: bg,
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  padding: const EdgeInsets.all(12),
+                  keyboardType: TextInputType.multiline,
                   maxLines: null,
-                  style: TextStyle(color: label, fontSize: 16, decoration: TextDecoration.none),
-                  placeholderStyle: TextStyle(color: secondaryLabel, fontSize: 16, decoration: TextDecoration.none),
+                  expands: true,
+                  textAlignVertical: TextAlignVertical.top,
+                  style: const TextStyle(fontSize: 16, decoration: TextDecoration.none),
+                  placeholderStyle: const TextStyle(fontSize: 16, decoration: TextDecoration.none),
                 ),
-              ],
-            ),
+              ),
+            ],
           ),
         ),
       ),

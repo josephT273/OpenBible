@@ -39,20 +39,43 @@ class _NotesScreenState extends State<NotesScreen> {
     final title = result["title"] as String? ?? "";
     final content = result["content"] as String? ?? "";
     if (title.isEmpty && content.isEmpty) return;
-    await NoteDatabase().addNote(
-      Note(
-        title: title,
-        content: content,
-        verse: result["verse"] as String?,
-        verseReference: result["verseReference"] as String?,
-        book: result["book"] as String?,
-        chapter: result["chapter"] as int?,
-        verseNumber: result["verseNumber"] as String?,
-        date: DateTime.now(),
-        isBookmark: false,
-        isLocalOnly: true,
-      ),
-    );
+    final localId = result["localId"] as int?;
+    final existingId = result["id"] as int?;
+    final now = DateTime.now();
+    if (localId != null) {
+      await NoteDatabase().updateNote(
+        Note(
+          id: existingId,
+          localId: localId,
+          title: title,
+          content: content,
+          verse: result["verse"] as String?,
+          verseReference: result["verseReference"] as String?,
+          book: result["book"] as String?,
+          chapter: result["chapter"] as int?,
+          verseNumber: result["verseNumber"] as String?,
+          date: now,
+          lastModified: now,
+          isBookmark: false,
+          isLocalOnly: true,
+        ),
+      );
+    } else {
+      await NoteDatabase().addNote(
+        Note(
+          title: title,
+          content: content,
+          verse: result["verse"] as String?,
+          verseReference: result["verseReference"] as String?,
+          book: result["book"] as String?,
+          chapter: result["chapter"] as int?,
+          verseNumber: result["verseNumber"] as String?,
+          date: now,
+          isBookmark: false,
+          isLocalOnly: true,
+        ),
+      );
+    }
     await _loadData();
   }
 
