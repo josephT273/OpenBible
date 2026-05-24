@@ -21,7 +21,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
   String packageName = '';
   String version = '';
   String buildNumber = '';
-
   @override
   void initState() {
     super.initState();
@@ -662,15 +661,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
     );
   }
 
-  @override
-  Widget build(BuildContext context) {
-    final themeProvider = Provider.of<ThemeProvider>(context);
-    final fontSettings = Provider.of<FontSettingsProvider>(context);
+  List<Widget> _buildContent(BuildContext context) {
+    final fontSettings = Provider.of<FontSettingsProvider>(context, listen: false);
     final primary = CupertinoTheme.of(context).primaryColor;
-
-    final content = [
+    return [
       _buildFontPreview(fontSettings),
-      // Font Family
       _buildSectionCard(
         children: [
           _buildRow(
@@ -683,22 +678,22 @@ class _SettingsScreenState extends State<SettingsScreen> {
       ),
       _buildFontSizeSlider(fontSettings),
       _buildFontWeightSelector(fontSettings),
-      // Appearance
       _buildSectionCard(
         children: [
           _buildRow(
             icon: CupertinoIcons.moon_fill,
             title: 'Dark Mode',
             subtitle: 'Toggle between light and dark theme',
-            trailing: CupertinoSwitch(
-              value: themeProvider.isDarkMode,
-              onChanged: themeProvider.toggleTheme,
-              activeTrackColor: primary,
+            trailing: Consumer<ThemeProvider>(
+              builder: (_, tp, _) => CupertinoSwitch(
+                value: tp.isDarkMode,
+                onChanged: tp.toggleTheme,
+                activeTrackColor: primary,
+              ),
             ),
           ),
         ],
       ),
-      // Bible Manager
       _buildSectionCard(
         children: [
           _buildRow(
@@ -709,7 +704,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
           ),
         ],
       ),
-      // App info
       _buildSectionCard(
         children: [
           _buildRow(
@@ -747,7 +741,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
           ),
         ],
       ),
-      // Reset
       _buildSectionCard(
         children: [
           _buildRow(
@@ -761,6 +754,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
       ),
       const SizedBox(height: 20),
     ];
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final label = CupertinoColors.label.resolveFrom(context);
 
     return CupertinoPageScaffold(
       navigationBar: CupertinoNavigationBar(middle: const Text("Settings")),
@@ -768,19 +766,39 @@ class _SettingsScreenState extends State<SettingsScreen> {
         child: LayoutBuilder(
           builder: (_, constraints) {
             if (constraints.maxWidth > 600) {
-              return Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Expanded(
-                    flex: 2,
-                    child: SingleChildScrollView(
-                      child: Column(children: content),
+              return Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 700),
+                  child: SingleChildScrollView(
+                    padding: const EdgeInsets.symmetric(
+                      vertical: 32,
+                      horizontal: 24,
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Settings',
+                          style: TextStyle(
+                            fontSize: 34,
+                            fontWeight: FontWeight.bold,
+                            color: label,
+                            decoration: TextDecoration.none,
+                          ),
+                        ),
+                        const SizedBox(height: 24),
+                        ..._buildContent(context),
+                      ],
                     ),
                   ),
-                ],
+                ),
               );
             }
-            return SingleChildScrollView(child: Column(children: content));
+            return SingleChildScrollView(
+              child: Column(
+                children: _buildContent(context),
+              ),
+            );
           },
         ),
       ),
