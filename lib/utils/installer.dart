@@ -141,11 +141,23 @@ Remove-Item $launchExe -Force
     // Make executable
     await Process.run('chmod', ['+x', appImagePath]);
 
-    // Copy to install location
+    // Rename old install out of the way first (avoids ETXTBUSY since it's running)
+    final oldFile = File(installPath);
+    if (oldFile.existsSync()) {
+      oldFile.renameSync(installPath + '.old');
+    }
+
+    // Copy new AppImage to install location (path is now free)
     await File(appImagePath).copy(installPath);
 
     // Remove downloaded file
     await File(appImagePath).delete();
+
+    // Clean up old backup
+    final backup = File(installPath + '.old');
+    if (backup.existsSync()) {
+      backup.deleteSync();
+    }
 
     // Extract icon + .desktop from the AppImage into a temp directory
     final tempDir = await Directory.systemTemp.createTemp('openbible_');
