@@ -1,4 +1,5 @@
 import 'package:flutter/cupertino.dart';
+import 'package:hive_flutter/hive_flutter.dart';
 import 'package:openbible/models/update_info.dart';
 import 'package:openbible/pages/feedback_screen.dart';
 import 'package:openbible/theme/font_settings_provider.dart';
@@ -21,10 +22,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
   String packageName = '';
   String version = '';
   String buildNumber = '';
+  bool testerModeEnabled = false;
   @override
   void initState() {
     super.initState();
     _loadPackageInfo();
+    _loadBetaMode();
   }
 
   Future<void> _loadPackageInfo() async {
@@ -39,6 +42,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
     }
   }
 
+  Future<void> _loadBetaMode() async {
+    final box = await Hive.openBox('settings');
+    final enabled = box.get('beta_tester_mode', defaultValue: false) as bool;
+    if (mounted) setState(() => testerModeEnabled = enabled);
+  }
+
   Future<void> _checkForUpdate() async {
     showCupertinoDialog(
       context: context,
@@ -51,7 +60,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
     try {
       final current = await UpdateService.getCurrentVersion();
-      final updateInfo = await UpdateService.fetchUpdateInfo();
+      final updateInfo = await UpdateService.fetchUpdateInfo(
+        isBeta: testerModeEnabled,
+      );
 
       if (mounted) Navigator.pop(context);
 
@@ -117,14 +128,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       children: [
                         Flexible(
                           flex: (value * 100).round().clamp(0, 100),
-                          child: Container(
-                              color: CupertinoColors.activeBlue),
+                          child: Container(color: CupertinoColors.activeBlue),
                         ),
                         if (value < 1.0)
                           Flexible(
                             flex: (100 - (value * 100).round()).clamp(0, 100),
                             child: Container(
-                                color: CupertinoColors.systemGrey5),
+                              color: CupertinoColors.systemGrey5,
+                            ),
                           ),
                       ],
                     ),
@@ -155,8 +166,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
       return;
     }
 
-    final isValid =
-        await UpdateService.verifyFileHash(localPath, info.fileHash);
+    final isValid = await UpdateService.verifyFileHash(
+      localPath,
+      info.fileHash,
+    );
     if (!isValid) {
       _showError('Downloaded file is corrupted. Please try again.');
       return;
@@ -198,6 +211,49 @@ class _SettingsScreenState extends State<SettingsScreen> {
           ),
         ],
       ),
+    );
+  }
+
+  void _showBetaTesterDialog(BuildContext context) {
+    showCupertinoDialog(
+      context: context,
+      builder: (ctx) {
+        bool localTesterMode = testerModeEnabled;
+
+        return StatefulBuilder(
+          builder: ((context, setDialogState) {
+            return CupertinoAlertDialog(
+              title: const Text("Want to be Tester?"),
+              content: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Text("Beta tester mode"),
+                  CupertinoSwitch(
+                    value: localTesterMode,
+                    onChanged: (value) {
+                      setDialogState(() {
+                        localTesterMode = value;
+                      });
+                      setState(() {
+                        testerModeEnabled = value;
+                      });
+                      Hive.openBox('settings').then(
+                        (box) => box.put('beta_tester_mode', value),
+                      );
+                    },
+                  ),
+                ],
+              ),
+              actions: [
+                CupertinoDialogAction(
+                  child: const Text("Close"),
+                  onPressed: () => Navigator.pop(ctx),
+                ),
+              ],
+            );
+          }),
+        );
+      },
     );
   }
 
@@ -662,7 +718,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
   }
 
   List<Widget> _buildContent(BuildContext context) {
-    final fontSettings = Provider.of<FontSettingsProvider>(context, listen: false);
+    final fontSettings = Provider.of<FontSettingsProvider>(
+      context,
+      listen: false,
+    );
     final primary = CupertinoTheme.of(context).primaryColor;
     return [
       _buildFontPreview(fontSettings),
@@ -761,7 +820,37 @@ class _SettingsScreenState extends State<SettingsScreen> {
     final label = CupertinoColors.label.resolveFrom(context);
 
     return CupertinoPageScaffold(
-      navigationBar: CupertinoNavigationBar(middle: const Text("Settings")),
+      navigationBar: CupertinoNavigationBar(
+        middle: GestureDetector(
+          child: testerModeEnabled
+              ? Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Text("Settings"),
+                    const SizedBox(width: 6),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 4,
+                        vertical: 2,
+                      ),
+                      decoration: BoxDecoration(
+                        color: CupertinoColors.systemYellow,
+                        borderRadius: BorderRadius.circular(4),
+                      ),
+                      child: const Text(
+                        "BETA",
+                        style: TextStyle(
+                          fontSize: 10,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                    ),
+                  ],
+                )
+              : const Text("Settings"),
+          onLongPress: () => _showBetaTesterDialog(context),
+        ),
+      ),
       child: SafeArea(
         child: LayoutBuilder(
           builder: (_, constraints) {
@@ -795,9 +884,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
               );
             }
             return SingleChildScrollView(
-              child: Column(
-                children: _buildContent(context),
-              ),
+              child: Column(children: _buildContent(context)),
             );
           },
         ),
