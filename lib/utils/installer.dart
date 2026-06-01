@@ -95,7 +95,94 @@ Remove-Item $launchExe -Force
   }
 
   // ---------- Linux ----------
-  static Future<void> _installLinux(String zipPath) async {
+  static Future<void> _installLinux(String filePath) async {
+    if (filePath.endsWith('.AppImage')) {
+      await _installLinuxAppImage(filePath);
+    } else {
+      await _installLinuxZip(filePath);
+    }
+  }
+
+  static Future<void> _installLinuxAppImage(String appImagePath) async {
+    final home = Platform.environment['HOME'] ?? '/tmp';
+    final binDir = Directory('$home/.local/bin');
+    if (!binDir.existsSync()) binDir.createSync(recursive: true);
+
+    final appsDir = Directory('$home/.local/share/applications');
+    if (!appsDir.existsSync()) appsDir.createSync(recursive: true);
+
+    final iconDir = Directory('$home/.local/share/icons/hicolor/256x256/apps');
+    if (!iconDir.existsSync()) iconDir.createSync(recursive: true);
+
+    final installPath = '${binDir.path}/OpenBible.AppImage';
+
+    // Make executable
+    await Process.run('chmod', ['+x', appImagePath]);
+
+    // Copy to install location
+    await File(appImagePath).copy(installPath);
+
+    // Remove downloaded file
+    await File(appImagePath).delete();
+
+    // Extract icon + .desktop from the AppImage into a temp directory
+    final tempDir = await Directory.systemTemp.createTemp('openbible_');
+    final extractDir = '${tempDir.path}/squashfs-root';
+
+    try {
+      await Process.run(
+        installPath,
+        ['--appimage-extract'],
+        workingDirectory: tempDir.path,
+      );
+
+      // Install icon
+      final extractedIcon = File('$extractDir/openbible.png');
+      final iconDest = '${iconDir.path}/openbible.png';
+      if (extractedIcon.existsSync()) {
+        await extractedIcon.copy(iconDest);
+      }
+
+      // Install .desktop file, ensuring Exec points to the installed AppImage
+      final extractedDesktop = File('$extractDir/openbible.desktop');
+      String desktopContent;
+      if (extractedDesktop.existsSync()) {
+        desktopContent = await extractedDesktop.readAsString();
+      } else {
+        desktopContent = '''[Desktop Entry]
+Name=OpenBible
+Comment=OpenBible – Bible application
+Exec=$installPath
+Icon=openbible
+Terminal=false
+Type=Application
+Categories=Education;
+''';
+      }
+      desktopContent = desktopContent.replaceAll(
+        RegExp(r'^Exec=.*', multiLine: true),
+        'Exec=$installPath',
+      );
+      desktopContent = desktopContent.replaceAll(
+        RegExp(r'^Icon=.*', multiLine: true),
+        'Icon=openbible',
+      );
+      await File('${appsDir.path}/openbible.desktop').writeAsString(desktopContent);
+    } finally {
+      // Clean up extracted files
+      if (Directory(extractDir).existsSync()) {
+        Directory(extractDir).deleteSync(recursive: true);
+      }
+      await tempDir.delete(recursive: true);
+    }
+
+    // Launch new version
+    await Process.start(installPath, [], mode: ProcessStartMode.detached);
+    await Future.delayed(Duration(seconds: _exitDelaySec));
+    exit(0);
+  }
+
+  static Future<void> _installLinuxZip(String zipPath) async {
     final home = Platform.environment['HOME'] ?? '/tmp';
     final installDir = Directory('$home/.local/share/openbible');
 
