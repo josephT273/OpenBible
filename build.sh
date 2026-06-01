@@ -262,8 +262,21 @@ build_windows() {
   echo "  Building Windows"
   echo "=========================================="
   flutter build windows --release -v $VERSION_ARGS
-  if $VERSIONED && [ -n "$VERSION" ]; then
-    cp -r build/windows/x64/runner/Release "$OUTPUT_DIR/windows-release-$VERSION" 2>/dev/null || true
+  local release_dir="build/windows/x64/runner/Release"
+  local ver="${VERSION:-1.0.0}"
+
+  if command -v iscc &>/dev/null; then
+    echo "  Compiling Inno Setup installer..."
+    iscc \
+      "/dAppVersion=$ver" \
+      "/dAppSourceDir=$release_dir" \
+      "/dAppOutputDir=$OUTPUT_DIR" \
+      "openbible.iss"
+  else
+    echo "  iscc not found. Copying release directory instead."
+    if $VERSIONED && [ -n "$VERSION" ]; then
+      cp -r "$release_dir" "$OUTPUT_DIR/windows-release-$VERSION" 2>/dev/null || true
+    fi
   fi
 }
 
