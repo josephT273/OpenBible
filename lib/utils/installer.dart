@@ -28,35 +28,15 @@ class PlatformInstaller {
   }
 
   // ---------- Windows ----------
-  static Future<void> _installWindows(String newExePath) async {
-    final currentExe = Platform.resolvedExecutable;
-    final tempDir = await Directory.systemTemp.createTemp();
-    final scriptPath = '${tempDir.path}/updater.ps1';
-    // Use the actual executable name (without path) for process detection
-    final exeName = currentExe.split(RegExp(r'[/\\]')).last.replaceAll('.exe', '');
-    final scriptContent = r'''
-param($currentExe, $newExe, $launchExe, $exeName)
-Start-Sleep -Seconds 3
-while (Get-Process -Name $exeName -ErrorAction SilentlyContinue) { Start-Sleep -Seconds 1 }
-Copy-Item -Path $newExe -Destination $currentExe -Force
-Start-Process $launchExe
-Remove-Item $newExe -Force
-Remove-Item $launchExe -Force
-''';
-    await File(scriptPath).writeAsString(scriptContent);
-    // Launch script detached so it survives our exit
-    await Process.start('powershell', [
-      '-ExecutionPolicy',
-      'Bypass',
-      '-WindowStyle', 'Hidden',
-      '-File',
-      scriptPath,
-      '-currentExe', currentExe,
-      '-newExe', newExePath,
-      '-launchExe', currentExe,
-      '-exeName', exeName,
-    ]);
-    await Future.delayed(Duration(seconds: _exitDelaySec));
+  static Future<void> _installWindows(String setupPath) async {
+    // The downloaded file is an installer/setup — just launch it and exit.
+    // The installer handles closing the old app, installing, and relaunching.
+    await Process.start(
+      setupPath,
+      [],
+      mode: ProcessStartMode.detached,
+    );
+    await Future.delayed(Duration(seconds: 2));
     exit(0);
   }
 
