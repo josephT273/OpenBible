@@ -63,8 +63,10 @@ void _startBackgroundCheck() {
 Future<void> _checkForUpdateAndPrompt() async {
   if (navigatorKey.currentContext == null) return;
   try {
+    final box = await _settingsBox();
+    final isBeta = box.get('beta_tester_mode', defaultValue: false) as bool;
     final current = await UpdateService.getCurrentVersion();
-    final updateInfo = await UpdateService.fetchUpdateInfo();
+    final updateInfo = await UpdateService.fetchUpdateInfo(isBeta: isBeta);
 
     if (updateInfo != null &&
         UpdateService.isNewerVersion(current, updateInfo.version)) {
@@ -217,15 +219,23 @@ class _HomeScreenState extends State<HomeScreen> {
   List<Note> _recentNotes = [];
   bool _isLoadingNotes = true;
   int _streakCount = 0;
+  bool _isBetaTester = false;
 
   @override
   void initState() {
     super.initState();
     _loadRecentNotes();
     _loadReadingStats();
+    _loadBetaMode();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _startBackgroundCheck();
     });
+  }
+
+  Future<void> _loadBetaMode() async {
+    final box = await Hive.openBox('settings');
+    final enabled = box.get('beta_tester_mode', defaultValue: false) as bool;
+    if (mounted) setState(() => _isBetaTester = enabled);
   }
 
   Future<void> _loadRecentNotes() async {
@@ -506,7 +516,32 @@ class _HomeScreenState extends State<HomeScreen> {
             ),
           ],
         ),
-        middle: const Text("Welcome"),
+        middle: _isBetaTester
+            ? Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Text("Welcome"),
+                  const SizedBox(width: 6),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 4,
+                      vertical: 2,
+                    ),
+                    decoration: BoxDecoration(
+                      color: CupertinoColors.systemYellow,
+                      borderRadius: BorderRadius.circular(4),
+                    ),
+                    child: const Text(
+                      "BETA",
+                      style: TextStyle(
+                        fontSize: 10,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                  ),
+                ],
+              )
+            : const Text("Welcome"),
         trailing: GestureDetector(
           onTap: () => themeProvider.toggleTheme(!isDark),
           child: Icon(

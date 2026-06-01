@@ -35,7 +35,12 @@ class UpdateService {
   }
 
   static bool isNewerVersion(String current, String remote) {
-    final curParts = current.split('+').first.split('.').map(int.parse).toList();
+    final curParts = current
+        .split('+')
+        .first
+        .split('.')
+        .map(int.parse)
+        .toList();
     final remParts = remote.split('+').first.split('.').map(int.parse).toList();
     for (int i = 0; i < max(curParts.length, remParts.length); i++) {
       final c = i < curParts.length ? curParts[i] : 0;
@@ -47,9 +52,9 @@ class UpdateService {
   }
 
   /// Returns null if no update is available (API returns 200 with null body)
-  static Future<UpdateInfo?> fetchUpdateInfo() async {
+  static Future<UpdateInfo?> fetchUpdateInfo({bool? isBeta = false}) async {
     try {
-      final response = await http.get(Uri.parse(apiUrl));
+      final response = await http.get(Uri.parse('$apiUrl&isBeta=$isBeta'));
       if (response.statusCode == 200) {
         // API returns null when no update exists for this platform
         if (response.body == 'null' || response.body.isEmpty) {

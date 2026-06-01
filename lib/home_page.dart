@@ -1,4 +1,5 @@
 import 'package:flutter/cupertino.dart';
+import 'package:hive_flutter/hive_flutter.dart';
 import 'package:openbible/pages/bible_screen.dart';
 import 'package:openbible/pages/home_screen.dart';
 import 'package:openbible/pages/notes_screen.dart';
@@ -17,12 +18,25 @@ class HomePage extends StatefulWidget {
 
 class HomePageState extends State<HomePage> {
   int _currentIndex = 0;
+  bool _isBetaTester = false;
 
   static HomePageState? of(BuildContext context) =>
       context.findAncestorStateOfType<HomePageState>();
 
   void goToTab(int index) => setState(() => _currentIndex = index);
   void goToBible() => setState(() => _currentIndex = 1);
+
+  @override
+  void initState() {
+    super.initState();
+    _loadBetaMode();
+  }
+
+  Future<void> _loadBetaMode() async {
+    final box = await Hive.openBox('settings');
+    final enabled = box.get('beta_tester_mode', defaultValue: false) as bool;
+    if (mounted) setState(() => _isBetaTester = enabled);
+  }
 
   Widget _buildPage() {
     switch (_currentIndex) {
@@ -106,6 +120,26 @@ class HomePageState extends State<HomePage> {
                                 fontSize: 14,
                               ),
                             ),
+                            if (_isBetaTester) ...[
+                              const SizedBox(width: 6),
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 4,
+                                  vertical: 2,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: CupertinoColors.systemYellow,
+                                  borderRadius: BorderRadius.circular(4),
+                                ),
+                                child: const Text(
+                                  "BETA",
+                                  style: TextStyle(
+                                    fontSize: 10,
+                                    fontWeight: FontWeight.bold,
+                                  ),
+                                ),
+                              ),
+                            ],
                           ],
                         ),
                       ),
@@ -193,40 +227,72 @@ class HomePageState extends State<HomePage> {
                     height: 0.5,
                     color: CupertinoColors.separator.withValues(alpha: 0.8),
                   ),
-                  SizedBox(
-                    height: 50,
-                    child: Row(
-                      children: List.generate(_labels.length, (i) {
-                        final isSelected = _currentIndex == i;
-                        return Expanded(
-                          child: CupertinoButton(
-                            padding: EdgeInsets.zero,
-                            onPressed: () => setState(() => _currentIndex = i),
-                            child: Column(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              children: [
-                                Icon(
-                                  _icons[i],
-                                  size: 22,
-                                  color: isSelected ? primary : secondaryLabel,
-                                ),
-                                Text(
-                                  _labels[i],
-                                  style: TextStyle(
-                                    fontSize: 10,
-                                    color: isSelected
-                                        ? primary
-                                        : secondaryLabel,
-                                    decoration: TextDecoration.none,
+                    SizedBox(
+                      height: 50,
+                      child: Row(
+                        children: List.generate(_labels.length, (i) {
+                          final isSelected = _currentIndex == i;
+                          return Expanded(
+                            child: CupertinoButton(
+                              padding: EdgeInsets.zero,
+                              onPressed: () => setState(() => _currentIndex = i),
+                              child: Column(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  Stack(
+                                    clipBehavior: Clip.none,
+                                    children: [
+                                      Icon(
+                                        _icons[i],
+                                        size: 22,
+                                        color: isSelected
+                                            ? primary
+                                            : secondaryLabel,
+                                      ),
+                                      if (_isBetaTester && i == 4)
+                                        Positioned(
+                                          right: -8,
+                                          top: -4,
+                                          child: Container(
+                                            padding:
+                                                const EdgeInsets.symmetric(
+                                              horizontal: 3,
+                                              vertical: 1,
+                                            ),
+                                            decoration: BoxDecoration(
+                                              color:
+                                                  CupertinoColors.systemYellow,
+                                              borderRadius:
+                                                  BorderRadius.circular(3),
+                                            ),
+                                            child: const Text(
+                                              "B",
+                                              style: TextStyle(
+                                                fontSize: 8,
+                                                fontWeight: FontWeight.bold,
+                                              ),
+                                            ),
+                                          ),
+                                        ),
+                                    ],
                                   ),
-                                ),
-                              ],
+                                  Text(
+                                    _labels[i],
+                                    style: TextStyle(
+                                      fontSize: 10,
+                                      color: isSelected
+                                          ? primary
+                                          : secondaryLabel,
+                                      decoration: TextDecoration.none,
+                                    ),
+                                  ),
+                                ],
+                              ),
                             ),
-                          ),
-                        );
-                      }),
+                          );
+                        }),
+                      ),
                     ),
-                  ),
                   SizedBox(height: MediaQuery.of(context).padding.bottom),
                 ],
               ),
