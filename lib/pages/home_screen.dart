@@ -53,9 +53,12 @@ Future<bool> _isSnoozed(String version) async {
   return DateTime.now().millisecondsSinceEpoch < until;
 }
 
+Timer? _backgroundTimer;
+
 void _startBackgroundCheck() {
+  _backgroundTimer?.cancel();
   Future.delayed(const Duration(seconds: 3), _checkForUpdateAndPrompt);
-  Timer.periodic(const Duration(hours: 4), (timer) async {
+  _backgroundTimer = Timer.periodic(const Duration(hours: 4), (timer) async {
     await _checkForUpdateAndPrompt();
   });
 }
@@ -110,10 +113,11 @@ void _showUpdateDialog(UpdateInfo info) {
         ),
       ],
     ),
-  ).then((_) => _isUpdateDialogShowing = false);
+  );
 }
 
 Future<void> _downloadAndInstall(UpdateInfo info) async {
+  _isUpdateDialogShowing = true;
   final progressNotifier = ValueNotifier<double>(0.0);
 
   final ctx = navigatorKey.currentContext;
@@ -173,12 +177,14 @@ Future<void> _downloadAndInstall(UpdateInfo info) async {
   }
 
   if (localPath == null) {
+    _isUpdateDialogShowing = false;
     _showErrorDialog('Download failed. Please try again later.');
     return;
   }
 
   final isValid = await UpdateService.verifyFileHash(localPath, info.fileHash);
   if (!isValid) {
+    _isUpdateDialogShowing = false;
     _showErrorDialog('Downloaded file is corrupted. Please try again.');
     return;
   }
@@ -186,6 +192,7 @@ Future<void> _downloadAndInstall(UpdateInfo info) async {
   try {
     await PlatformInstaller.installUpdate(localPath);
   } catch (e) {
+    _isUpdateDialogShowing = false;
     _showErrorDialog('Installation failed: $e');
   }
 }
@@ -230,6 +237,12 @@ class _HomeScreenState extends State<HomeScreen> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _startBackgroundCheck();
     });
+  }
+
+  @override
+  void dispose() {
+    _backgroundTimer?.cancel();
+    super.dispose();
   }
 
   Future<void> _loadBetaMode() async {
