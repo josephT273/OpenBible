@@ -74,11 +74,28 @@ class UpdateService {
     String filePath,
     String expectedHash,
   ) async {
-    final file = File(filePath);
-    final bytes = await file.readAsBytes();
-    final digest = sha256.convert(bytes);
-    final cleanExpected = expectedHash.replaceFirst('sha256:', '');
-    return digest.toString() == cleanExpected;
+    try {
+      final file = File(filePath);
+      final bytes = await file.readAsBytes();
+      final digest = sha256.convert(bytes);
+      final cleanExpected = expectedHash
+          .trim()
+          .replaceAll(RegExp(r'^sha[-\s]?256[:\s]?', caseSensitive: false), '')
+          .trim()
+          .toLowerCase();
+      final actual = digest.toString().toLowerCase();
+      if (actual != cleanExpected) {
+        print(
+          'Hash mismatch for $filePath\n'
+          '  expected: $cleanExpected\n'
+          '  actual:   $actual',
+        );
+      }
+      return actual == cleanExpected;
+    } catch (e) {
+      print('Hash verification failed: $e');
+      return false;
+    }
   }
 
   static Future<String?> downloadUpdate(
