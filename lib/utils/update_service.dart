@@ -86,7 +86,11 @@ class UpdateService {
     required Function(double) onProgress,
   }) async {
     final tempDir = await getTemporaryDirectory();
-    final fileExt = info.downloadUrl.split('.').last;
+    final uri = Uri.parse(info.downloadUrl);
+    final urlPath = uri.path;
+    final fileExt = urlPath.contains('.')
+        ? urlPath.substring(urlPath.lastIndexOf('.') + 1)
+        : 'bin';
     final localPath = '${tempDir.path}/update_${info.version}.$fileExt';
 
     final client = http.Client();

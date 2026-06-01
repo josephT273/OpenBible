@@ -96,10 +96,32 @@ Remove-Item $launchExe -Force
 
   // ---------- Linux ----------
   static Future<void> _installLinux(String filePath) async {
-    if (filePath.endsWith('.AppImage')) {
+    if (_isAppImage(filePath)) {
       await _installLinuxAppImage(filePath);
     } else {
       await _installLinuxZip(filePath);
+    }
+  }
+
+  /// Detects AppImage by extension or by ELF magic bytes.
+  static bool _isAppImage(String path) {
+    if (path.endsWith('.AppImage')) return true;
+    try {
+      final file = File(path);
+      if (!file.existsSync() || file.statSync().size < 64) return false;
+      final bytes = file.openSync(mode: FileMode.read);
+      try {
+        final header = bytes.readSync(64);
+        return header.length >= 64 &&
+            header[0] == 0x7f &&
+            header[1] == 0x45 && // E
+            header[2] == 0x4c && // L
+            header[3] == 0x46;  // F
+      } finally {
+        bytes.close();
+      }
+    } catch (_) {
+      return false;
     }
   }
 
