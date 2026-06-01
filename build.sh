@@ -4,7 +4,7 @@ set -e
 VERSION=""
 VERSIONED=false
 PLATFORM=""
-ANDROID_ARGS="--release --obfuscate --split-debug-info=build/debug-info --tree-shake-icons"
+ANDROID_ARGS="--release --obfuscate --split-debug-info=build/debug-info --tree-shake-icons -v"
 
 usage() {
   echo "Usage: $0 <platform> [-v <version>]"
@@ -82,10 +82,10 @@ build_ios() {
   echo "=========================================="
   echo "  Building iOS"
   echo "=========================================="
-  flutter build ios --no-codesign $VERSION_ARGS
+  flutter build ios --no-codesign -v $VERSION_ARGS
   echo ""
   echo "  Building iOS Archive"
-  flutter build ipa --no-codesign $VERSION_ARGS 2>/dev/null || echo "  IPA build skipped (requires codesign setup)"
+  flutter build ipa --no-codesign -v $VERSION_ARGS 2>/dev/null || echo "  IPA build skipped (requires codesign setup)"
   if $VERSIONED && [ -n "$VERSION" ]; then
     cp build/ios/iphoneos/Runner.app "$OUTPUT_DIR/openbible-$VERSION.app" 2>/dev/null || true
   fi
@@ -96,7 +96,7 @@ build_linux() {
   echo "=========================================="
   echo "  Building Linux"
   echo "=========================================="
-  flutter build linux --release $VERSION_ARGS
+  flutter build linux --release -v $VERSION_ARGS
   if $VERSIONED && [ -n "$VERSION" ]; then
     cp -r build/linux/x64/release/bundle "$OUTPUT_DIR/linux-bundle-$VERSION" 2>/dev/null || true
   fi
@@ -107,7 +107,7 @@ build_web() {
   echo "=========================================="
   echo "  Building Web"
   echo "=========================================="
-  flutter build web --release --pwa-strategy=none $VERSION_ARGS
+  flutter build web --release --pwa-strategy=none -v $VERSION_ARGS
   if $VERSIONED && [ -n "$VERSION" ]; then
     cp -r build/web "$OUTPUT_DIR/web-$VERSION" 2>/dev/null || true
   fi
@@ -118,7 +118,7 @@ build_windows() {
   echo "=========================================="
   echo "  Building Windows"
   echo "=========================================="
-  flutter build windows --release $VERSION_ARGS
+  flutter build windows --release -v $VERSION_ARGS
   if $VERSIONED && [ -n "$VERSION" ]; then
     cp -r build/windows/x64/runner/Release "$OUTPUT_DIR/windows-release-$VERSION" 2>/dev/null || true
   fi
@@ -129,7 +129,7 @@ build_macos() {
   echo "=========================================="
   echo "  Building macOS"
   echo "=========================================="
-  flutter build macos --release $VERSION_ARGS
+  flutter build macos --release -v $VERSION_ARGS
   if $VERSIONED && [ -n "$VERSION" ]; then
     cp -r build/macos/Build/Products/Release "$OUTPUT_DIR/macos-release-$VERSION" 2>/dev/null || true
   fi
