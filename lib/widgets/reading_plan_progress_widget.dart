@@ -1,7 +1,8 @@
 import 'package:flutter/cupertino.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 import 'package:openbible/home_page.dart';
-import 'package:openbible/pages/reading_plan_screen.dart';
+import 'package:openbible/models/reading_plan.dart';
+import 'package:openbible/pages/reading_plan_dashboard.dart';
 import 'package:openbible/pages/reading_plan_setup_screen.dart';
 import 'package:openbible/providers/reading_plan_provider.dart';
 import 'package:provider/provider.dart';
@@ -12,7 +13,6 @@ class ReadingPlanProgressWidget extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final primary = CupertinoTheme.of(context).primaryColor;
-    final onPrimary = CupertinoTheme.of(context).primaryContrastingColor;
     final cardColor = CupertinoColors.secondarySystemGroupedBackground.resolveFrom(context);
     final fillColor = CupertinoColors.tertiarySystemGroupedBackground.resolveFrom(context);
     final label = CupertinoColors.label.resolveFrom(context);
@@ -21,8 +21,8 @@ class ReadingPlanProgressWidget extends StatelessWidget {
     return Consumer<ReadingPlanProvider>(
       builder: (context, provider, _) {
         final plans = provider.plans;
-        final todayPlans = provider.getAllTodaysPlans();
-        final streak = provider.streak;
+        final todaySchedule = provider.getTodaySchedule();
+        final stats = provider.stats;
 
         return Container(
           margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
@@ -33,7 +33,10 @@ class ReadingPlanProgressWidget extends StatelessWidget {
           ),
           child: plans.isEmpty
               ? _buildEmpty(context, primary, label, secondaryLabel)
-              : _buildActive(context, provider, plans, todayPlans, streak, primary, onPrimary, label, secondaryLabel, fillColor),
+              : _buildActive(
+                  context, provider, plans, todaySchedule, stats,
+                  primary, label, secondaryLabel, fillColor,
+                ),
         );
       },
     );
@@ -83,22 +86,20 @@ class ReadingPlanProgressWidget extends StatelessWidget {
   Widget _buildActive(
     BuildContext context,
     ReadingPlanProvider provider,
-    List<Map<String, dynamic>> plans,
-    List<Map<String, dynamic>> todayPlans,
-
-    int streak,
+    List<ReadingPlan> plans,
+    DaySchedule? todaySchedule,
+    ReadingStats stats,
     Color primary,
-    Color onPrimary,
     Color label,
     Color secondaryLabel,
     Color fillColor,
   ) {
-    final totalComplete = plans.fold<int>(0, (sum, p) => sum + provider.getCompletedCount(p['id'] as String));
-    final totalAll = plans.fold<int>(0, (sum, p) => sum + provider.getTotalCount(p['id'] as String));
+    final totalComplete = plans.fold<int>(0, (sum, p) => sum + provider.getCompletedCount(p.id));
+    final totalAll = plans.fold<int>(0, (sum, p) => sum + provider.getTotalCount(p.id));
     final overallProgress = totalAll > 0 ? totalComplete / totalAll : 0.0;
 
-    final todayAssignments = todayPlans.expand((tp) => tp['assignments'] as List<Map<String, dynamic>>).toList();
-    final pendingToday = todayAssignments.where((a) => !(a['completed'] as bool) && !(a['skipped'] as bool)).length;
+    final todayEntries = todaySchedule?.entries ?? [];
+    final pendingToday = todayEntries.where((e) => e.status == EntryStatus.pending).length;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -107,7 +108,7 @@ class ReadingPlanProgressWidget extends StatelessWidget {
           onTap: () async {
             final result = await Navigator.push(
               context,
-              CupertinoPageRoute(builder: (_) => const ReadingPlanScreen()),
+              CupertinoPageRoute(builder: (_) => const ReadingPlanDashboard()),
             );
             if (result == 'navigate' && context.mounted) {
               HomePageState.of(context)?.goToBible();
@@ -129,13 +130,13 @@ class ReadingPlanProgressWidget extends StatelessWidget {
                 style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: label, decoration: TextDecoration.none),
               ),
               const Spacer(),
-              if (streak > 0)
+              if (stats.currentStreak > 0)
                 Row(
                   children: [
                     const Icon(CupertinoIcons.flame_fill, color: CupertinoColors.systemOrange, size: 14),
                     const SizedBox(width: 3),
                     Text(
-                      '$streak',
+                      '${stats.currentStreak}',
                       style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: CupertinoColors.systemOrange, decoration: TextDecoration.none),
                     ),
                   ],
@@ -154,7 +155,7 @@ class ReadingPlanProgressWidget extends StatelessWidget {
               style: TextStyle(fontSize: 12, color: secondaryLabel, decoration: TextDecoration.none),
             ),
             const Spacer(),
-            if (todayAssignments.isNotEmpty)
+            if (todayEntries.isNotEmpty)
               Text(
                 pendingToday > 0 ? '$pendingToday pending today' : 'All done today!',
                 style: TextStyle(
@@ -166,17 +167,17 @@ class ReadingPlanProgressWidget extends StatelessWidget {
               ),
           ],
         ),
-        if (todayAssignments.isNotEmpty && pendingToday > 0) ...[
+        if (todayEntries.isNotEmpty && pendingToday > 0) ...[
           const SizedBox(height: 8),
           Wrap(
             spacing: 6,
             runSpacing: 4,
-            children: todayAssignments.where((a) => !(a['completed'] as bool) && !(a['skipped'] as bool)).map((a) {
+            children: todayEntries.where((e) => e.status == EntryStatus.pending).map((entry) {
               return GestureDetector(
                 onTap: () async {
                   final box = await Hive.openBox('settings');
-                  await box.put('lastBook', a['book'] as String);
-                  await box.put('lastChapter', a['chapter'] as int);
+                  await box.put('lastBook', entry.book);
+                  await box.put('lastChapter', entry.chapter);
                   if (context.mounted) HomePageState.of(context)?.goToBible();
                 },
                 child: Container(
@@ -186,7 +187,7 @@ class ReadingPlanProgressWidget extends StatelessWidget {
                     borderRadius: BorderRadius.circular(8),
                   ),
                   child: Text(
-                    '${a['book']} ${a['chapter']}',
+                    '${entry.book} ${entry.chapter}',
                     style: TextStyle(fontSize: 12, color: primary, fontWeight: FontWeight.w500, decoration: TextDecoration.none),
                     overflow: TextOverflow.ellipsis,
                   ),
