@@ -2,6 +2,7 @@ import 'package:flutter/cupertino.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 import 'package:openbible/models/update_info.dart';
 import 'package:openbible/pages/feedback_screen.dart';
+import 'package:openbible/services/notification_service.dart';
 import 'package:openbible/theme/font_settings_provider.dart';
 import 'package:openbible/theme/open_bible_theme.dart';
 import 'package:openbible/utils/installer.dart';
@@ -22,12 +23,18 @@ class _SettingsScreenState extends State<SettingsScreen> {
   String packageName = '';
   String version = '';
   String buildNumber = '';
+
+  bool _notificationEnabled = false;
+  int _notificationHour = 7;
+  int _notificationMinute = 0;
   bool testerModeEnabled = false;
+
   @override
   void initState() {
     super.initState();
     _loadPackageInfo();
     _loadBetaMode();
+    _loadNotificationSettings();
   }
 
   Future<void> _loadPackageInfo() async {
@@ -46,6 +53,93 @@ class _SettingsScreenState extends State<SettingsScreen> {
     final box = await Hive.openBox('settings');
     final enabled = box.get('beta_tester_mode', defaultValue: false) as bool;
     if (mounted) setState(() => testerModeEnabled = enabled);
+  }
+
+  Future<void> _loadNotificationSettings() async {
+    final service = NotificationService.instance;
+    final enabled = await service.isNotificationEnabled();
+    final time = await service.getNotificationTime();
+    if (mounted) {
+      setState(() {
+        _notificationEnabled = enabled;
+        _notificationHour = time.hour;
+        _notificationMinute = time.minute;
+      });
+    }
+  }
+
+  Future<void> _onNotificationEnabledChanged(bool value) async {
+    final service = NotificationService.instance;
+    await service.setNotificationEnabled(value);
+    if (mounted) setState(() => _notificationEnabled = value);
+
+    if (value) {
+      await service.scheduleDailyVerseNotification();
+      await service.requestPermissions();
+    } else {
+      await service.cancelDailyVerseNotification();
+    }
+  }
+
+  Future<void> _showNotificationTimePicker() async {
+    final service = NotificationService.instance;
+    final surface = CupertinoTheme.of(context).scaffoldBackgroundColor;
+    final primary = CupertinoTheme.of(context).primaryColor;
+
+    final picked = await showCupertinoModalPopup<({int hour, int minute})>(
+      context: context,
+      builder: (_) => Container(
+        height: 280,
+        color: surface,
+        child: Column(
+          children: [
+            Container(
+              height: 44,
+              alignment: Alignment.centerRight,
+              child: CupertinoButton(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                onPressed: () => Navigator.pop(
+                  context,
+                  (hour: _notificationHour, minute: _notificationMinute),
+                ),
+                child: Text('Done', style: TextStyle(color: primary)),
+              ),
+            ),
+            Expanded(
+              child: CupertinoDatePicker(
+                mode: CupertinoDatePickerMode.time,
+                initialDateTime: DateTime(
+                  2026, 1, 1, _notificationHour, _notificationMinute,
+                ),
+                onDateTimeChanged: (dt) {
+                  _notificationHour = dt.hour;
+                  _notificationMinute = dt.minute;
+                },
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+
+    if (picked != null) {
+      await service.setNotificationTime(
+        hour: picked.hour,
+        minute: picked.minute,
+      );
+      if (mounted) {
+        setState(() {
+          _notificationHour = picked.hour;
+          _notificationMinute = picked.minute;
+        });
+      }
+      await service.rescheduleNotifications();
+    }
+  }
+
+  Future<void> _testNotification() async {
+    final service = NotificationService.instance;
+    await service.showTestNotification();
   }
 
   Future<void> _checkForUpdate() async {
@@ -237,9 +331,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       setState(() {
                         testerModeEnabled = value;
                       });
-                      Hive.openBox('settings').then(
-                        (box) => box.put('beta_tester_mode', value),
-                      );
+                      Hive.openBox(
+                        'settings',
+                      ).then((box) => box.put('beta_tester_mode', value));
                     },
                   ),
                 ],
@@ -757,6 +851,32 @@ class _SettingsScreenState extends State<SettingsScreen> {
             title: 'Bible Manager',
             subtitle: 'Download and manage Bible versions',
             onTap: () => Navigator.pushNamed(context, "/manager"),
+          ),
+
+          _buildRow(
+            icon: CupertinoIcons.bell_fill,
+            title: 'Enable Notifications',
+            subtitle: 'Receive a daily Bible verse notification',
+            trailing: CupertinoSwitch(
+              value: _notificationEnabled,
+              onChanged: _onNotificationEnabledChanged,
+              activeTrackColor: primary,
+            ),
+          ),
+          Container(height: 0.5, color: CupertinoColors.separator),
+          _buildRow(
+            icon: CupertinoIcons.clock,
+            title: 'Notification Time',
+            subtitle:
+                '${_notificationHour.toString().padLeft(2, '0')}:${_notificationMinute.toString().padLeft(2, '0')}',
+            onTap: _notificationEnabled ? _showNotificationTimePicker : null,
+          ),
+          Container(height: 0.5, color: CupertinoColors.separator),
+          _buildRow(
+            icon: CupertinoIcons.bell,
+            title: 'Test Notification',
+            subtitle: 'Send a test notification now',
+            onTap: _notificationEnabled ? _testNotification : null,
           ),
         ],
       ),

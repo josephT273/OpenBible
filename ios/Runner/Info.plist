@@ -45,6 +45,8 @@
 		<true />
 		<key>UIApplicationSupportsIndirectInputEvents</key>
 		<true />
+		<key>UNNotificationDefaultSoundName</key>
+		<string>default</string>
 
 	</dict>
 </plist>
