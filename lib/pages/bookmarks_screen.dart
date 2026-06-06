@@ -57,134 +57,6 @@ class _BookmarksScreenState extends State<BookmarksScreen> {
     if (mounted) Navigator.pop(context, {'navigateToVerse': true});
   }
 
-  void _showCard(VerseBookmark bookmark) {
-    final primary = CupertinoTheme.of(context).primaryColor;
-    final label = CupertinoColors.label.resolveFrom(context);
-    final secondaryLabel = CupertinoColors.secondaryLabel.resolveFrom(context);
-    final surface = CupertinoTheme.of(context).scaffoldBackgroundColor;
-
-    showCupertinoModalPopup(
-      context: context,
-      builder: (ctx) => Container(
-        color: CupertinoColors.systemGroupedBackground.resolveFrom(context),
-        child: SafeArea(
-          child: Center(
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 40),
-              child: Container(
-                decoration: BoxDecoration(
-                  color: surface,
-                  borderRadius: BorderRadius.circular(20),
-
-                ),
-                child: ClipRRect(
-                  borderRadius: BorderRadius.circular(20),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Container(
-                        height: 6,
-                        color: bookmark.color != null
-                            ? Color(bookmark.color!)
-                            : primary,
-                      ),
-                      Padding(
-                        padding: const EdgeInsets.all(24),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.center,
-                          children: [
-                            Row(
-                              children: [
-                                Icon(
-                                  CupertinoIcons.bookmark_fill,
-                                  color: bookmark.color != null
-                                      ? Color(bookmark.color!)
-                                      : primary,
-                                  size: 24,
-                                ),
-                                const SizedBox(width: 10),
-                                Expanded(
-                                  child: Text(
-                                    bookmark.verseReference,
-                                    textAlign: TextAlign.center,
-                                    style: TextStyle(
-                                      fontSize: 20,
-                                      fontWeight: FontWeight.bold,
-                                      color: label,
-                                      decoration: TextDecoration.none,
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                            const SizedBox(height: 20),
-                            Text(
-                              bookmark.verseText,
-                              textAlign: TextAlign.center,
-                              style: TextStyle(
-                                fontSize: 17,
-                                height: 1.6,
-                                color: label,
-                                decoration: TextDecoration.none,
-                              ),
-                            ),
-                            const SizedBox(height: 16),
-                            Text(
-                              _formatDate(bookmark.dateAdded),
-                              style: TextStyle(
-                                fontSize: 13,
-                                color: secondaryLabel,
-                                decoration: TextDecoration.none,
-                              ),
-                            ),
-                            const SizedBox(height: 24),
-                            CupertinoButton(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 32,
-                                vertical: 10,
-                              ),
-                              color: primary,
-                              borderRadius: BorderRadius.circular(12),
-                              onPressed: () {
-                                Navigator.pop(ctx);
-                                _navigateToVerse(bookmark);
-                              },
-                              child: const Text(
-                                'Open Verse',
-                                style: TextStyle(
-                                  fontSize: 15,
-                                  fontWeight: FontWeight.w600,
-                                  color: CupertinoColors.white,
-                                ),
-                              ),
-                            ),
-                            const SizedBox(height: 8),
-                            CupertinoButton(
-                              padding: EdgeInsets.zero,
-                              onPressed: () => Navigator.pop(ctx),
-                              child: Text(
-                                'Close',
-                                style: TextStyle(
-                                  fontSize: 14,
-                                  color: secondaryLabel,
-                                  decoration: TextDecoration.none,
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-
   List<VerseBookmark> get _filtered {
     if (_searchQuery.isEmpty) return _bookmarks;
     final q = _searchQuery.toLowerCase();
@@ -202,8 +74,20 @@ class _BookmarksScreenState extends State<BookmarksScreen> {
     if (diff == 0) return "Today";
     if (diff == 1) return "Yesterday";
     if (diff < 7) return "$diff days ago";
-    final months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
-                    'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    final months = [
+      'Jan',
+      'Feb',
+      'Mar',
+      'Apr',
+      'May',
+      'Jun',
+      'Jul',
+      'Aug',
+      'Sep',
+      'Oct',
+      'Nov',
+      'Dec',
+    ];
     return '${months[date.month - 1]} ${date.day}, ${date.year}';
   }
 
@@ -286,7 +170,7 @@ class _BookmarksScreenState extends State<BookmarksScreen> {
                 itemBuilder: (context, index) {
                   final bookmark = _filtered[index];
                   return GestureDetector(
-                    onTap: () => _showCard(bookmark),
+                    onTap: () => _navigateToVerse(bookmark),
                     child: Container(
                       margin: const EdgeInsets.only(bottom: 12),
                       padding: const EdgeInsets.all(16),
@@ -294,7 +178,9 @@ class _BookmarksScreenState extends State<BookmarksScreen> {
                         color: surface,
                         borderRadius: BorderRadius.circular(12),
                         border: Border.all(
-                          color: CupertinoColors.separator.withValues(alpha: 0.5),
+                          color: bookmark.color != null
+                              ? Color(bookmark.color!)
+                              : primary,
                         ),
                       ),
                       child: Column(

@@ -31,11 +31,7 @@ class PlatformInstaller {
   static Future<void> _installWindows(String setupPath) async {
     // The downloaded file is an installer/setup — just launch it and exit.
     // The installer handles closing the old app, installing, and relaunching.
-    await Process.start(
-      setupPath,
-      [],
-      mode: ProcessStartMode.detached,
-    );
+    await Process.start(setupPath, [], mode: ProcessStartMode.detached);
     await Future.delayed(Duration(seconds: 2));
     exit(0);
   }
@@ -52,8 +48,9 @@ class PlatformInstaller {
     } catch (_) {}
 
     // Fallback: request permission and use OpenFile / intent
-    final installGranted =
-        await Permission.requestInstallPackages.request().isGranted;
+    final installGranted = await Permission.requestInstallPackages
+        .request()
+        .isGranted;
     if (!installGranted) {
       throw InstallException(
         'Install permission denied. Enable "Install unknown apps" in settings.',
@@ -96,7 +93,7 @@ class PlatformInstaller {
             header[0] == 0x7f &&
             header[1] == 0x45 && // E
             header[2] == 0x4c && // L
-            header[3] == 0x46;  // F
+            header[3] == 0x46; // F
       } finally {
         bytes.close();
       }
@@ -124,7 +121,7 @@ class PlatformInstaller {
     // Rename old install out of the way first (avoids ETXTBUSY since it's running)
     final oldFile = File(installPath);
     if (oldFile.existsSync()) {
-      oldFile.renameSync(installPath + '.old');
+      oldFile.renameSync('$installPath.old');
     }
 
     // Copy new AppImage to install location (path is now free)
@@ -134,7 +131,7 @@ class PlatformInstaller {
     await File(appImagePath).delete();
 
     // Clean up old backup
-    final backup = File(installPath + '.old');
+    final backup = File('$installPath.old');
     if (backup.existsSync()) {
       backup.deleteSync();
     }
@@ -144,11 +141,9 @@ class PlatformInstaller {
     final extractDir = '${tempDir.path}/squashfs-root';
 
     try {
-      await Process.run(
-        installPath,
-        ['--appimage-extract'],
-        workingDirectory: tempDir.path,
-      );
+      await Process.run(installPath, [
+        '--appimage-extract',
+      ], workingDirectory: tempDir.path);
 
       // Install icon
       final extractedIcon = File('$extractDir/openbible.png');
@@ -163,7 +158,8 @@ class PlatformInstaller {
       if (extractedDesktop.existsSync()) {
         desktopContent = await extractedDesktop.readAsString();
       } else {
-        desktopContent = '''[Desktop Entry]
+        desktopContent =
+            '''[Desktop Entry]
 Name=OpenBible
 Comment=OpenBible – Bible application
 Exec=$installPath
@@ -181,7 +177,9 @@ Categories=Education;
         RegExp(r'^Icon=.*', multiLine: true),
         'Icon=openbible',
       );
-      await File('${appsDir.path}/openbible.desktop').writeAsString(desktopContent);
+      await File(
+        '${appsDir.path}/openbible.desktop',
+      ).writeAsString(desktopContent);
     } finally {
       // Clean up extracted files
       if (Directory(extractDir).existsSync()) {
@@ -214,7 +212,12 @@ Categories=Education;
     }
 
     // Extract zip into install dir
-    final result = await Process.run('unzip', ['-o', zipPath, '-d', installDir.path]);
+    final result = await Process.run('unzip', [
+      '-o',
+      zipPath,
+      '-d',
+      installDir.path,
+    ]);
     if (result.exitCode != 0) {
       throw Exception('Extraction failed: ${result.stderr}');
     }
@@ -236,10 +239,7 @@ Categories=Education;
   }
 
   static String? _findLinuxBinary(String dir) {
-    const candidates = [
-      'openbible',
-      'bundle/openbible',
-    ];
+    const candidates = ['openbible', 'bundle/openbible'];
     for (final rel in candidates) {
       final path = '$dir/$rel';
       if (File(path).existsSync()) return path;
@@ -249,10 +249,14 @@ Categories=Education;
 
   // ---------- macOS ----------
   static Future<void> _installMacOS(String newAppPath) async {
-    final appName = newAppPath.split(RegExp(r'[/\\]')).last.replaceAll('.app', '');
+    final appName = newAppPath
+        .split(RegExp(r'[/\\]'))
+        .last
+        .replaceAll('.app', '');
     final tempDir = await Directory.systemTemp.createTemp();
     final scriptPath = '${tempDir.path}/updater.sh';
-    final scriptContent = '''#!/bin/bash
+    final scriptContent =
+        '''#!/bin/bash
 sleep 3
 while pgrep -x "$appName"; do sleep 1; done
 rm -rf "/Applications/$appName.app"
@@ -261,7 +265,9 @@ open "/Applications/$appName.app"''';
     await File(scriptPath).writeAsString(scriptContent);
     await Process.run('chmod', ['+x', scriptPath]);
     // Launch script detached so it survives our exit
-    await Process.start(scriptPath, [newAppPath], mode: ProcessStartMode.detached);
+    await Process.start(scriptPath, [
+      newAppPath,
+    ], mode: ProcessStartMode.detached);
     await Future.delayed(Duration(seconds: _exitDelaySec));
     exit(0);
   }
