@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:hive_flutter/hive_flutter.dart';
 import 'package:http/http.dart' as http;
 import 'package:flutter_html/flutter_html.dart';
 import 'package:provider/provider.dart';
@@ -61,6 +62,7 @@ class _BibleManagerScreenState extends State<BibleManagerScreen> {
 
   bool isLoadingManifest = true;
   bool _isOnline = true;
+  bool _usingCachedData = false;
 
   final TextEditingController _searchController = TextEditingController();
 
@@ -129,9 +131,14 @@ class _BibleManagerScreenState extends State<BibleManagerScreen> {
 
   Future<void> _fetchManifest() async {
     setState(() => isLoadingManifest = true);
+    bool networkOk = false;
     try {
       final response = await http.get(Uri.parse(manifestUrl));
       if (response.statusCode == 200) {
+        networkOk = true;
+        _usingCachedData = false;
+        final box = await Hive.openBox('bible_manifest');
+        await box.put('manifest', response.body);
         final Map<String, dynamic> jsonData = jsonDecode(response.body);
         final List<dynamic> jsonList = jsonData['versions'];
         allBibles = jsonList
@@ -139,19 +146,36 @@ class _BibleManagerScreenState extends State<BibleManagerScreen> {
             .toList();
         filteredBibles = allBibles;
         await _checkDownloadedBibles();
-      } else {
-        throw Exception('Failed to load manifest: ${response.statusCode}');
       }
-    } catch (e) {
-      if (mounted) {
-        _showToast(
-          'Error loading Bibles: Check your internet connection',
-          isError: true,
-        );
+    } catch (_) {}
+
+    if (!networkOk) {
+      try {
+        final box = await Hive.openBox('bible_manifest');
+        final cached = box.get('manifest') as String?;
+        if (cached != null && cached.isNotEmpty) {
+          _usingCachedData = true;
+          final Map<String, dynamic> jsonData = jsonDecode(cached);
+          final List<dynamic> jsonList = jsonData['versions'];
+          allBibles = jsonList
+              .map((json) => BibleManifestItem.fromJson(json))
+              .toList();
+          filteredBibles = allBibles;
+          await _checkDownloadedBibles();
+        } else {
+          throw Exception('No cached manifest');
+        }
+      } catch (e) {
+        if (mounted) {
+          _showToast(
+            'Error loading Bibles: Check your internet connection',
+            isError: true,
+          );
+        }
       }
-    } finally {
-      if (mounted) setState(() => isLoadingManifest = false);
     }
+
+    if (mounted) setState(() => isLoadingManifest = false);
   }
 
   void _sortBibles() {
@@ -352,12 +376,14 @@ class _BibleManagerScreenState extends State<BibleManagerScreen> {
             ),
           ),
           const SizedBox(width: 8),
-          Text(
-            'Connect to internet',
-            style: TextStyle(
-              fontSize: 13,
-              color: CupertinoColors.systemRed,
-              decoration: TextDecoration.none,
+          Expanded(
+            child: Text(
+              _usingCachedData ? 'Offline — showing cached data' : 'Connect to internet',
+              style: TextStyle(
+                fontSize: 13,
+                color: CupertinoColors.systemRed,
+                decoration: TextDecoration.none,
+              ),
             ),
           ),
         ],
