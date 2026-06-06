@@ -60,13 +60,26 @@ class _BibleManagerScreenState extends State<BibleManagerScreen> {
   Map<String, double> downloadProgress = {};
 
   bool isLoadingManifest = true;
+  bool _isOnline = true;
 
   final TextEditingController _searchController = TextEditingController();
 
   @override
   void initState() {
     super.initState();
+    _checkConnectivity();
     _fetchManifest();
+  }
+
+  Future<void> _checkConnectivity() async {
+    try {
+      final result = await http
+          .get(Uri.parse(manifestUrl))
+          .timeout(const Duration(seconds: 5));
+      if (mounted) setState(() => _isOnline = result.statusCode == 200);
+    } catch (_) {
+      if (mounted) setState(() => _isOnline = false);
+    }
   }
 
   @override
@@ -170,6 +183,10 @@ class _BibleManagerScreenState extends State<BibleManagerScreen> {
   }
 
   Future<void> _downloadBible(BibleManifestItem bible) async {
+    if (!_isOnline) {
+      if (mounted) _showToast('No internet connection', isError: true);
+      return;
+    }
     setState(() => downloadProgress[bible.file] = 0.01);
     try {
       await loader.downloadBibleWithProgress(bible.file, bible.url, (p) {
@@ -293,6 +310,61 @@ class _BibleManagerScreenState extends State<BibleManagerScreen> {
     );
   }
 
+  Widget _buildConnectivityBanner() {
+    if (_isOnline) {
+      return Container(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+        color: CupertinoColors.systemGreen.withValues(alpha: 0.15),
+        child: Row(
+          children: [
+            Container(
+              width: 8,
+              height: 8,
+              decoration: const BoxDecoration(
+                shape: BoxShape.circle,
+                color: CupertinoColors.systemGreen,
+              ),
+            ),
+            const SizedBox(width: 8),
+            Text(
+              'Connected',
+              style: TextStyle(
+                fontSize: 13,
+                color: CupertinoColors.systemGreen,
+                decoration: TextDecoration.none,
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+      color: CupertinoColors.systemRed.withValues(alpha: 0.15),
+      child: Row(
+        children: [
+          Container(
+            width: 8,
+            height: 8,
+            decoration: const BoxDecoration(
+              shape: BoxShape.circle,
+              color: CupertinoColors.systemRed,
+            ),
+          ),
+          const SizedBox(width: 8),
+          Text(
+            'Connect to internet',
+            style: TextStyle(
+              fontSize: 13,
+              color: CupertinoColors.systemRed,
+              decoration: TextDecoration.none,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final primary = CupertinoTheme.of(context).primaryColor;
@@ -314,6 +386,7 @@ class _BibleManagerScreenState extends State<BibleManagerScreen> {
       child: SafeArea(
         child: Column(
           children: [
+            _buildConnectivityBanner(),
             if (kIsWeb)
               Container(
                 padding: const EdgeInsets.symmetric(
