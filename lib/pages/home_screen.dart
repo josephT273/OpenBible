@@ -6,6 +6,7 @@ import 'package:openbible/database/note_database.dart';
 import 'package:openbible/models/notes.dart';
 import 'package:openbible/models/update_info.dart';
 import 'package:openbible/pages/note_edit_screen.dart';
+import 'package:openbible/providers/reading_plan_provider.dart';
 import 'package:openbible/theme/open_bible_theme.dart';
 import 'package:openbible/utils/installer.dart';
 import 'package:openbible/utils/update_service.dart';
@@ -225,14 +226,12 @@ class HomeScreen extends StatefulWidget {
 class _HomeScreenState extends State<HomeScreen> {
   List<Note> _recentNotes = [];
   bool _isLoadingNotes = true;
-  int _streakCount = 0;
   bool _isBetaTester = false;
 
   @override
   void initState() {
     super.initState();
     _loadRecentNotes();
-    _loadReadingStats();
     _loadBetaMode();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _startBackgroundCheck();
@@ -261,27 +260,6 @@ class _HomeScreenState extends State<HomeScreen> {
         _isLoadingNotes = false;
       });
     }
-  }
-
-  Future<void> _loadReadingStats() async {
-    final box = await Hive.openBox("settings");
-    final streak = box.get("readingStreak", defaultValue: 0) as int;
-    final lastReadDate = box.get("lastReadDate") as String?;
-    if (lastReadDate != null) {
-      final last = DateTime.tryParse(lastReadDate);
-      if (last != null) {
-        final today = DateTime.now();
-        if (DateTime(
-              today.year,
-              today.month,
-              today.day,
-            ).difference(DateTime(last.year, last.month, last.day)).inDays >
-            1) {
-          await box.put("readingStreak", 0);
-        }
-      }
-    }
-    if (mounted) setState(() => _streakCount = streak);
   }
 
   Future<void> _addNote(Map<String, dynamic> result) async {
@@ -518,13 +496,15 @@ class _HomeScreenState extends State<HomeScreen> {
               size: 16,
             ),
             const SizedBox(width: 3),
-            Text(
-              '$_streakCount',
-              style: const TextStyle(
-                fontWeight: FontWeight.bold,
-                color: CupertinoColors.systemOrange,
-                decoration: TextDecoration.none,
-                fontSize: 13,
+            Consumer<ReadingPlanProvider>(
+              builder: (context, provider, _) => Text(
+                '${provider.currentStreak}',
+                style: const TextStyle(
+                  fontWeight: FontWeight.bold,
+                  color: CupertinoColors.systemOrange,
+                  decoration: TextDecoration.none,
+                  fontSize: 13,
+                ),
               ),
             ),
           ],

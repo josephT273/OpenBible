@@ -9,6 +9,7 @@ import 'package:openbible/models/verse_bookmark.dart';
 import 'package:openbible/pages/bookmarks_screen.dart';
 import 'package:openbible/pages/verse_comparison_screen.dart';
 import 'package:openbible/providers/bible_provider.dart';
+import 'package:openbible/models/reading_plan.dart';
 import 'package:openbible/providers/reading_plan_provider.dart';
 import 'package:openbible/theme/font_settings_provider.dart';
 import 'package:openbible/utils/bible_class.dart';
@@ -296,7 +297,7 @@ class _BibleScreenState extends State<BibleScreen> with WidgetsBindingObserver {
               () => _flashVerse(savedVerse),
             );
           }
-          _updateReadingStreak();
+            _updateReadingStreak(book.title, selectedChapter + 1);
           return book;
         });
       });
@@ -394,30 +395,10 @@ class _BibleScreenState extends State<BibleScreen> with WidgetsBindingObserver {
     return TextSpan(children: spans);
   }
 
-  Future<void> _updateReadingStreak() async {
-    final bookBox = await Hive.openBox("settings");
-    final now = DateTime.now();
-    final today = DateTime(now.year, now.month, now.day).toIso8601String();
-    final lastReadDate = bookBox.get("lastReadDate") as String?;
-    int streak = bookBox.get("readingStreak", defaultValue: 0) as int;
-    int totalDays = bookBox.get("totalDaysRead", defaultValue: 0) as int;
-    if (lastReadDate != today) {
-      final lastDate = lastReadDate != null
-          ? DateTime.tryParse(lastReadDate)
-          : null;
-      if (lastDate != null) {
-        final diff = DateTime(now.year, now.month, now.day)
-            .difference(DateTime(lastDate.year, lastDate.month, lastDate.day))
-            .inDays;
-        streak = diff == 1 ? streak + 1 : 1;
-      } else {
-        streak = 1;
-      }
-      totalDays++;
-      await bookBox.put("readingStreak", streak);
-      await bookBox.put("totalDaysRead", totalDays);
-      await bookBox.put("lastReadDate", today);
-    }
+  Future<void> _updateReadingStreak(String book, int chapter) async {
+    if (!mounted) return;
+    final provider = context.read<ReadingPlanProvider>();
+    await provider.recordChapterRead(book, chapter);
   }
 
   void saveBibleState(int bookId, int chapter, String versionId) async {
@@ -1450,50 +1431,15 @@ class _BibleScreenState extends State<BibleScreen> with WidgetsBindingObserver {
   void _autoMarkReadingPlan(String book, int chapter) {
     try {
       final provider = context.read<ReadingPlanProvider>();
-      final todayPlans = provider.getAllTodaysPlans();
-      for (final tp in todayPlans) {
-        for (final a in tp['assignments'] as List<Map<String, dynamic>>) {
-          if (a['book'] == book && a['chapter'] == chapter && !(a['completed'] as bool)) {
-            provider.markCompleted(
-              a['planId'] as String,
-              a['date'] as String,
-              book,
-              chapter,
-            ).then((milestone) {
-              if (milestone != null && mounted) {
-                _showMilestoneDialog(milestone);
-              }
-            });
-          }
+      final todaySchedule = provider.getTodaySchedule();
+      if (todaySchedule == null) return;
+      for (final entry in todaySchedule.entries) {
+        if (entry.book == book && entry.chapter == chapter &&
+            entry.status == EntryStatus.pending) {
+          provider.markEntryCompleted(entry.planId, book, chapter);
         }
       }
     } catch (_) {}
   }
 
-  void _showMilestoneDialog(int milestone) {
-    final gifts = {
-      3: '3-Day Streak! Keep going!',
-      7: 'One Week! You are building a great habit!',
-      14: 'Two Weeks Strong! Amazing dedication!',
-      30: 'One Month! You are a reading warrior!',
-      60: 'Two Months! Incredible commitment!',
-      90: '90 Days! The Word is transforming you!',
-      180: 'Half a Year! You are a true disciple!',
-      365: 'ONE YEAR! You have read through God\'s Word! Hallelujah!',
-    };
-    final msg = gifts[milestone] ?? 'Congratulations on your $milestone-day streak!';
-    showCupertinoDialog(
-      context: context,
-      builder: (ctx) => CupertinoAlertDialog(
-        title: const Text('🎉 Gift Unlocked!'),
-        content: Text(msg),
-        actions: [
-          CupertinoDialogAction(
-            child: const Text('Claim'),
-            onPressed: () => Navigator.pop(ctx),
-          ),
-        ],
-      ),
-    );
-  }
 }

@@ -1,82 +1,113 @@
 import 'package:flutter/foundation.dart';
 import 'package:hive_flutter/hive_flutter.dart';
+import 'package:openbible/models/reading_plan.dart';
 import 'package:openbible/utils/bible_loader.dart';
 
 class ReadingPlanProvider extends ChangeNotifier {
-  List<Map<String, dynamic>> _plans = [];
-  final Map<String, List<Map<String, dynamic>>> _assignments = {};
-  int _streak = 0;
+  List<ReadingPlan> _plans = [];
+  final Map<String, List<ScheduleEntry>> _entries = {};
+  final List<ReadingRecord> _records = [];
+  int _currentStreak = 0;
   int _longestStreak = 0;
-  List<int> _claimedMilestones = [];
+  ReadingStats _cachedStats = const ReadingStats();
+  bool _statsDirty = true;
 
-  List<Map<String, dynamic>> get plans => _plans;
-  int get streak => _streak;
+  List<ReadingPlan> get plans => List.unmodifiable(_plans);
+  int get currentStreak => _currentStreak;
   int get longestStreak => _longestStreak;
+  List<ReadingRecord> get records => List.unmodifiable(_records);
+  ReadingStats get stats {
+    if (_statsDirty) {
+      _cachedStats = _computeStats();
+      _statsDirty = false;
+    }
+    return _cachedStats;
+  }
 
-  static const milestones = [3, 7, 14, 30, 60, 90, 180, 365];
+  // ─── Load / Init ───────────────────────────────────────────────────────────
 
   Future<void> load() async {
-    final box = await Hive.openBox('reading_plans');
-    _plans = (box.get('plans', defaultValue: []) as List)
-        .map((e) => Map<String, dynamic>.from(e as Map))
-        .toList();
+    await _migrateLegacyStreak();
+    await _loadPlans();
+    await _loadRecords();
+    await _detectMissedEntries();
+    _computeStreaks();
+    notifyListeners();
+  }
 
-    final progressBox = await Hive.openBox('reading_assignments');
-    for (final plan in _plans) {
-      final planId = plan['id'] as String;
-      final list = (progressBox.get('assignments_$planId', defaultValue: []) as List)
-          .map((e) => Map<String, dynamic>.from(e as Map))
-          .toList();
-      _assignments[planId] = list;
+  Future<void> _migrateLegacyStreak() async {
+    final settings = await Hive.openBox('settings');
+    final oldStreak = settings.get('readingStreak') as int?;
+    final oldDate = settings.get('lastReadDate') as String?;
+    if (oldStreak != null || oldDate != null) {
+      final streakBox = await Hive.openBox('reading_streak');
+      if (streakBox.get('streak') == null && oldStreak != null) {
+        await streakBox.put('streak', oldStreak);
+      }
+      if (streakBox.get('lastReadDate') == null && oldDate != null) {
+        await streakBox.put('lastReadDate', oldDate);
+      }
+      await settings.delete('readingStreak');
+      await settings.delete('lastReadDate');
     }
-
-    final streakBox = await Hive.openBox('reading_streak');
-    _streak = streakBox.get('streak', defaultValue: 0) as int;
-    _longestStreak = streakBox.get('longestStreak', defaultValue: 0) as int;
-    _claimedMilestones = (streakBox.get('claimedMilestones', defaultValue: []) as List)
-        .map((e) => e as int)
-        .toList();
-
-    notifyListeners();
   }
 
-  Future<void> createPlan({
-    required String name,
-    required String type,
-    required DateTime startDate,
-    required DateTime endDate,
-    required List<String> books,
-  }) async {
-    final id = DateTime.now().millisecondsSinceEpoch.toString();
-    final plan = {
-      'id': id,
-      'name': name,
-      'type': type,
-      'startDate': startDate.toIso8601String().substring(0, 10),
-      'endDate': endDate.toIso8601String().substring(0, 10),
-      'books': books,
-      'createdAt': DateTime.now().toIso8601String(),
-    };
-    _plans.add(plan);
+  Future<void> _loadPlans() async {
     final box = await Hive.openBox('reading_plans');
-    await box.put('plans', _plans);
-    await _calculateAssignments(plan);
-    notifyListeners();
+    final raw = box.get('plans') as List? ?? [];
+    _plans = raw.map((e) {
+      if (e is ReadingPlan) return e;
+      final map = Map<String, dynamic>.from(e as Map);
+      try {
+        return ReadingPlan.fromJson(map);
+      } catch (_) {
+        return null;
+      }
+    }).whereType<ReadingPlan>().toList();
+
+    final entryBox = await Hive.openBox('reading_assignments');
+    for (final plan in _plans) {
+      final rawList = entryBox.get('assignments_${plan.id}') as List? ?? [];
+      final entries = rawList.map((e) {
+        if (e is ScheduleEntry) return e;
+        try {
+          return ScheduleEntry.fromJson(Map<String, dynamic>.from(e as Map));
+        } catch (_) {
+          return null;
+        }
+      }).whereType<ScheduleEntry>().toList();
+      _entries[plan.id] = entries;
+    }
   }
 
-  Future<void> _calculateAssignments(Map<String, dynamic> plan) async {
-    final start = DateTime.parse(plan['startDate'] as String);
-    final end = DateTime.parse(plan['endDate'] as String);
-    final books = (plan['books'] as List).cast<String>();
-    final totalDays = end.difference(start).inDays + 1;
-    if (totalDays <= 0) return;
+  Future<void> _loadRecords() async {
+    final box = await Hive.openBox('reading_history');
+    final raw = box.get('records') as List? ?? [];
+    _records.clear();
+    for (final e in raw) {
+      try {
+        _records.add(ReadingRecord.fromJson(Map<String, dynamic>.from(e as Map)));
+      } catch (_) {}
+    }
+    _records.sort((a, b) => a.date.compareTo(b.date));
+  }
 
+  Future<void> _saveRecords() async {
+    final box = await Hive.openBox('reading_history');
+    await box.put('records', _records.map((r) => r.toJson()).toList());
+  }
+
+  // ─── Schedule Validation ───────────────────────────────────────────────────
+
+  Future<List<BookChapterInfo>> getBookChapterInfo(List<String> books) async {
     final settingsBox = await Hive.openBox('settings');
-    final lastVersion = settingsBox.get('lastVersion') as String? ?? 'KJV.sqlite';
-    final dbName = lastVersion.endsWith('.sqlite') ? lastVersion : '$lastVersion.sqlite';
+    final lastVersion =
+        settingsBox.get('lastVersion') as String? ?? 'KJV.sqlite';
+    final dbName =
+        lastVersion.endsWith('.sqlite') ? lastVersion : '$lastVersion.sqlite';
 
     final loader = BibleLoader();
-    final List<Map<String, dynamic>> bookChapters = [];
+    final result = <BookChapterInfo>[];
     try {
       if (await loader.isBibleDownloaded(dbName)) {
         await loader.openBible(dbName);
@@ -84,172 +115,473 @@ class ReadingPlanProvider extends ChangeNotifier {
         for (final bookName in books) {
           final match = allBooks.where((b) => b.name == bookName);
           if (match.isNotEmpty) {
-            bookChapters.add({
-              'name': bookName,
-              'totalChapters': match.first.totalChapter,
-            });
+            result.add(BookChapterInfo(
+              name: bookName,
+              totalChapters: match.first.totalChapter,
+            ));
           }
         }
       }
     } catch (_) {}
     loader.close();
+    return result;
+  }
 
-    if (bookChapters.isEmpty) return;
+  Future<PlanValidation?> validatePlan({
+    required List<String> books,
+    required DateTime startDate,
+    required DateTime endDate,
+  }) async {
+    if (endDate.isBefore(startDate)) {
+      return PlanValidation(
+        totalChapters: 0,
+        totalDays: 0,
+        chaptersPerDay: 0,
+        completionDate: DateTime(0),
+        isValid: false,
+        errorMessage: 'End date must be after start date.',
+      );
+    }
 
-    final assignments = <Map<String, dynamic>>[];
-    int bookIndex = 0;
+    final info = await getBookChapterInfo(books);
+    if (info.isEmpty) {
+      return PlanValidation(
+        totalChapters: 0,
+        totalDays: 0,
+        chaptersPerDay: 0,
+        completionDate: DateTime(0),
+        isValid: false,
+        errorMessage: 'No books found in downloaded Bible version.',
+      );
+    }
+
+    final totalChapters = info.fold<int>(0, (s, b) => s + b.totalChapters);
+    final totalDays = endDate.difference(startDate).inDays + 1;
+
+    if (totalDays <= 0) {
+      return PlanValidation(
+        totalChapters: 0,
+        totalDays: 0,
+        chaptersPerDay: 0,
+        completionDate: DateTime(0),
+        isValid: false,
+        errorMessage: 'Date range must be at least 1 day.',
+      );
+    }
+
+    final chaptersPerDay = totalChapters / totalDays;
+
+    if (chaptersPerDay > 10) {
+      return PlanValidation(
+        totalChapters: totalChapters,
+        totalDays: totalDays,
+        chaptersPerDay: chaptersPerDay,
+        completionDate: endDate,
+        isValid: false,
+        errorMessage:
+            '$totalChapters chapters cannot reasonably be completed in $totalDays days.\n'
+            'That\'s ${chaptersPerDay.toStringAsFixed(1)} chapters per day.\n'
+            'Try a longer period or fewer books.',
+      );
+    }
+
+    return PlanValidation(
+      totalChapters: totalChapters,
+      totalDays: totalDays,
+      chaptersPerDay: chaptersPerDay,
+      completionDate: endDate,
+    );
+  }
+
+  // ─── Plan Creation ─────────────────────────────────────────────────────────
+
+  Future<ReadingPlan> createPlan({
+    required String name,
+    required ScheduleType type,
+    required DateTime startDate,
+    required DateTime endDate,
+    required List<String> books,
+    bool reminderEnabled = false,
+    int reminderHour = 6,
+    int reminderMinute = 0,
+  }) async {
+    final id = DateTime.now().millisecondsSinceEpoch.toString();
+    final plan = ReadingPlan(
+      id: id,
+      name: name,
+      type: type,
+      startDate: startDate,
+      endDate: endDate,
+      books: books,
+      createdAt: DateTime.now(),
+      reminderEnabled: reminderEnabled,
+      reminderHour: reminderHour,
+      reminderMinute: reminderMinute,
+    );
+
+    _plans.add(plan);
+    final box = await Hive.openBox('reading_plans');
+    await box.put('plans', _plans.map((p) => p.toJson()).toList());
+
+    final entries = await _generateEntries(plan);
+    _entries[id] = entries;
+
+    final entryBox = await Hive.openBox('reading_assignments');
+    await entryBox.put(
+      'assignments_$id',
+      entries.map((e) => e.toJson()).toList(),
+    );
+
+    _markStatsDirty();
+    notifyListeners();
+    return plan;
+  }
+
+  Future<List<ScheduleEntry>> _generateEntries(ReadingPlan plan) async {
+    final info = await getBookChapterInfo(plan.books);
+    if (info.isEmpty) return [];
+
+    final totalChapters = info.fold<int>(0, (s, b) => s + b.totalChapters);
+    final totalDays = plan.totalDays;
+    if (totalDays <= 0 || totalChapters <= 0) return [];
+
+    final chaptersPerDay = (totalChapters / totalDays).ceil();
+    final entries = <ScheduleEntry>[];
+    int bookIdx = 0;
     int chapterInBook = 1;
 
-    for (int day = 0; day < totalDays; day++) {
-      if (bookIndex >= bookChapters.length) break;
+    for (int day = 0; day < totalDays && bookIdx < info.length; day++) {
+      final date = plan.startDate.add(Duration(days: day));
+      final chunksForToday = (day == totalDays - 1)
+          ? totalChapters - entries.length
+          : chaptersPerDay;
 
-      final currentDate = start.add(Duration(days: day));
-      final currentBook = bookChapters[bookIndex];
-      final currentBookName = currentBook['name'] as String;
-      final currentBookTotal = currentBook['totalChapters'] as int;
-
-      assignments.add({
-        'planId': plan['id'],
-        'date': currentDate.toIso8601String().substring(0, 10),
-        'book': currentBookName,
-        'chapter': chapterInBook,
-        'completed': false,
-        'skipped': false,
-      });
-
-      chapterInBook++;
-      if (chapterInBook > currentBookTotal) {
-        bookIndex++;
-        chapterInBook = 1;
+      int assigned = 0;
+      while (assigned < chunksForToday && bookIdx < info.length) {
+        entries.add(ScheduleEntry(
+          planId: plan.id,
+          date: date,
+          book: info[bookIdx].name,
+          chapter: chapterInBook,
+        ));
+        assigned++;
+        chapterInBook++;
+        if (chapterInBook > info[bookIdx].totalChapters) {
+          bookIdx++;
+          chapterInBook = 1;
+        }
       }
     }
 
-    final planId = plan['id'] as String;
-    _assignments[planId] = assignments;
-    final progressBox = await Hive.openBox('reading_assignments');
-    await progressBox.put('assignments_$planId', assignments);
+    return entries;
   }
 
-  Map<String, dynamic>? getTodaysPlan() {
-    final todayStr = DateTime.now().toIso8601String().substring(0, 10);
-    for (final plan in _plans) {
-      final planId = plan['id'] as String;
-      final assignments = _assignments[planId] ?? [];
-      final todayList = assignments.where((a) => a['date'] == todayStr).toList();
-      if (todayList.isNotEmpty) {
-        return {
-          'plan': plan,
-          'assignments': todayList,
-        };
+  // ─── General Reading Record ────────────────────────────────────────────────
+
+  Future<void> recordChapterRead(String book, int chapter) async {
+    final now = DateTime.now();
+    await _addReadingRecord(now, 1);
+
+    final todaySchedule = getTodaySchedule();
+    if (todaySchedule != null) {
+      for (final entry in todaySchedule.entries) {
+        if (entry.book == book && entry.chapter == chapter &&
+            entry.status == EntryStatus.pending) {
+          entry.status = EntryStatus.completed;
+          await _saveEntries(entry.planId);
+        }
       }
     }
-    return null;
+
+    _markStatsDirty();
+    await _updateStreak();
+    notifyListeners();
   }
 
-  List<Map<String, dynamic>> getAllTodaysPlans() {
-    final todayStr = DateTime.now().toIso8601String().substring(0, 10);
-    final result = <Map<String, dynamic>>[];
+  // ─── Entry Status Management ───────────────────────────────────────────────
+
+  List<ScheduleEntry> getEntriesForPlan(String planId) =>
+      _entries[planId] ?? [];
+
+  DaySchedule? getTodaySchedule() {
+    final todayStr =
+        DateTime.now().toIso8601String().substring(0, 10);
+    final all = <ScheduleEntry>[];
     for (final plan in _plans) {
-      final planId = plan['id'] as String;
-      final assignments = _assignments[planId] ?? [];
-      final todayList = assignments.where((a) => a['date'] == todayStr).toList();
-      if (todayList.isNotEmpty) {
-        result.add({
-          'plan': plan,
-          'assignments': todayList,
-        });
+      for (final e in _entries[plan.id] ?? []) {
+        if (e.dateKey == todayStr) all.add(e);
+      }
+    }
+    if (all.isEmpty) return null;
+    return DaySchedule(date: DateTime.now(), entries: all);
+  }
+
+  List<DaySchedule> getUpcomingSchedules({int days = 7}) {
+    final today = DateTime.now();
+    final result = <DaySchedule>[];
+    for (int i = 0; i < days; i++) {
+      final date = today.add(Duration(days: i));
+      final dateStr = date.toIso8601String().substring(0, 10);
+      final all = <ScheduleEntry>[];
+      for (final plan in _plans) {
+        for (final e in _entries[plan.id] ?? []) {
+          if (e.dateKey == dateStr) all.add(e);
+        }
+      }
+      if (all.isNotEmpty) result.add(DaySchedule(date: date, entries: all));
+    }
+    return result;
+  }
+
+  List<ScheduleEntry> getMissedEntries() {
+    final result = <ScheduleEntry>[];
+    for (final plan in _plans) {
+      for (final e in _entries[plan.id] ?? []) {
+        if (e.status == EntryStatus.missed) result.add(e);
       }
     }
     return result;
   }
 
-  Future<int?> markCompleted(String planId, String date, String book, int chapter) async {
-    final assignments = _assignments[planId];
-    if (assignments == null) return null;
+  Future<void> markEntryCompleted(String planId, String book, int chapter) async {
+    final entries = _entries[planId];
+    if (entries == null) return;
 
-    final index = assignments.indexWhere(
-      (a) => a['date'] == date && a['book'] == book && a['chapter'] == chapter,
+    final match = entries.where(
+      (e) =>
+          e.book == book &&
+          e.chapter == chapter &&
+          e.status != EntryStatus.completed,
     );
-    if (index < 0) return null;
 
-    assignments[index]['completed'] = true;
-    _assignments[planId] = assignments;
+    bool changed = false;
+    for (final e in match) {
+      e.status = EntryStatus.completed;
+      changed = true;
+    }
 
-    final progressBox = await Hive.openBox('reading_assignments');
-    await progressBox.put('assignments_$planId', assignments);
+    if (!changed) return;
 
+    await _saveEntries(planId);
+    await _addReadingRecord(DateTime.now(), match.length);
+    _markStatsDirty();
     await _updateStreak();
     notifyListeners();
-    return _checkMilestone();
   }
 
-  Future<void> markSkipped(String planId, String date, String book, int chapter) async {
-    final assignments = _assignments[planId];
-    if (assignments == null) return;
-
-    final index = assignments.indexWhere(
-      (a) => a['date'] == date && a['book'] == book && a['chapter'] == chapter,
-    );
-    if (index < 0) return;
-
-    assignments[index]['skipped'] = true;
-    _assignments[planId] = assignments;
-
-    final progressBox = await Hive.openBox('reading_assignments');
-    await progressBox.put('assignments_$planId', assignments);
-
-    // Punishment: skipping resets streak
-    final streakBox = await Hive.openBox('reading_streak');
-    _streak = 0;
-    await streakBox.put('streak', 0);
-    await streakBox.put('lastReadDate', DateTime.now().toIso8601String().substring(0, 10));
-
-    notifyListeners();
+  Future<void> markDayCompleted(DateTime date) async {
+    final dateStr = date.toIso8601String().substring(0, 10);
+    int completed = 0;
+    for (final plan in _plans) {
+      final entries = _entries[plan.id] ?? [];
+      for (final e in entries) {
+        if (e.dateKey == dateStr && e.status == EntryStatus.missed) {
+          e.status = EntryStatus.completed;
+          completed++;
+        }
+      }
+      if (completed > 0) await _saveEntries(plan.id);
+    }
+    if (completed > 0) {
+      _markStatsDirty();
+      await _addReadingRecord(date, completed);
+      notifyListeners();
+    }
   }
+
+  Future<void> _detectMissedEntries() async {
+    final today = DateTime.now();
+    final todayStr = today.toIso8601String().substring(0, 10);
+    bool changed = false;
+
+    for (final plan in _plans) {
+      final entries = _entries[plan.id] ?? [];
+      for (final e in entries) {
+        if (e.status == EntryStatus.pending && e.dateKey != todayStr) {
+          if (e.date.isBefore(today)) {
+            e.status = EntryStatus.missed;
+            changed = true;
+          }
+        }
+      }
+      if (changed) await _saveEntries(plan.id);
+    }
+  }
+
+  // ─── Streak Management ─────────────────────────────────────────────────────
 
   Future<void> _updateStreak() async {
-    final todayStr = DateTime.now().toIso8601String().substring(0, 10);
+    _computeStreaks();
     final streakBox = await Hive.openBox('reading_streak');
-    final lastReadDate = streakBox.get('lastReadDate') as String?;
+    await streakBox.put('streak', _currentStreak);
+    await streakBox.put('longestStreak', _longestStreak);
+    await streakBox.put(
+      'lastReadDate',
+      DateTime.now().toIso8601String().substring(0, 10),
+    );
+  }
 
-    if (lastReadDate == todayStr) return;
+  void _computeStreaks() {
+    final dates = <DateTime>{};
+    for (final plan in _plans) {
+      for (final e in _entries[plan.id] ?? []) {
+        if (e.status == EntryStatus.completed) {
+          dates.add(DateTime(e.date.year, e.date.month, e.date.day));
+        }
+      }
+    }
 
-    if (lastReadDate != null) {
-      final last = DateTime.tryParse(lastReadDate);
-      if (last != null) {
-        final diff = DateTime.now().difference(last).inDays;
-        _streak = diff == 1 ? _streak + 1 : 1;
+    final sorted = dates.toList()..sort();
+    if (sorted.isEmpty) {
+      _currentStreak = 0;
+      _longestStreak = 0;
+      return;
+    }
+
+    final today = DateTime.now();
+    final todayDate = DateTime(today.year, today.month, today.day);
+
+    int currentRun = 0;
+    int longestRun = 0;
+    int run = 1;
+
+    for (int i = 1; i < sorted.length; i++) {
+      final diff = sorted[i].difference(sorted[i - 1]).inDays;
+      if (diff == 1) {
+        run++;
+      } else {
+        if (run > longestRun) longestRun = run;
+        run = 1;
+      }
+    }
+    if (run > longestRun) longestRun = run;
+
+    if (sorted.last == todayDate || sorted.last == todayDate.subtract(const Duration(days: 1))) {
+      currentRun = 1;
+      for (int i = sorted.length - 2; i >= 0; i--) {
+        final diff = sorted[i + 1].difference(sorted[i]).inDays;
+        if (diff == 1) {
+          currentRun++;
+        } else {
+          break;
+        }
       }
     } else {
-      _streak = 1;
+      currentRun = 0;
     }
 
-    if (_streak > _longestStreak) _longestStreak = _streak;
-
-    await streakBox.put('streak', _streak);
-    await streakBox.put('longestStreak', _longestStreak);
-    await streakBox.put('lastReadDate', todayStr);
+    _currentStreak = currentRun;
+    _longestStreak = longestRun;
   }
 
-  int? _checkMilestone() {
-    for (final m in milestones) {
-      if (_streak == m && !_claimedMilestones.contains(m)) {
-        _claimedMilestones.add(m);
-        Hive.openBox('reading_streak').then((box) {
-          box.put('claimedMilestones', _claimedMilestones);
-        });
-        return m;
+  // ─── Reading Records (Heatmap data) ────────────────────────────────────────
+
+  Future<void> _addReadingRecord(DateTime date, int chapters) async {
+    final key = date.toIso8601String().substring(0, 10);
+    final idx = _records.indexWhere((r) => r.dateKey == key);
+    if (idx >= 0) {
+      _records[idx] = _records[idx].copyWith(
+        chaptersRead: _records[idx].chaptersRead + chapters,
+        planChaptersCompleted:
+            _records[idx].planChaptersCompleted + chapters,
+      );
+    } else {
+      _records.add(ReadingRecord(
+        date: date,
+        chaptersRead: chapters,
+        planChaptersCompleted: chapters,
+      ));
+    }
+    _records.sort((a, b) => a.date.compareTo(b.date));
+    await _saveRecords();
+  }
+
+  List<ReadingRecord> getRecordsForYear(int year) {
+    return _records
+        .where((r) => r.date.year == year)
+        .toList()
+      ..sort((a, b) => a.date.compareTo(b.date));
+  }
+
+  void _markStatsDirty() {
+    _statsDirty = true;
+  }
+
+  // ─── Statistics ────────────────────────────────────────────────────────────
+
+  ReadingStats _computeStats() {
+    int totalChaptersRead = 0;
+    int totalPlansCompleted = 0;
+    int missedDays = 0;
+    final completedDates = <DateTime>{};
+
+    final booksCompletedSet = <String>{};
+
+    for (final plan in _plans) {
+      final entries = _entries[plan.id] ?? [];
+      final completedInPlan = entries.where(
+        (e) => e.status == EntryStatus.completed,
+      );
+      totalChaptersRead += completedInPlan.length;
+
+      final bookChapters = <String, Set<int>>{};
+      for (final e in completedInPlan) {
+        completedDates.add(DateTime(e.date.year, e.date.month, e.date.day));
+        bookChapters.putIfAbsent(e.book, () => {}).add(e.chapter);
+      }
+      for (final e in entries) {
+        if (e.status == EntryStatus.missed) missedDays++;
+      }
+
+      if (entries.isNotEmpty &&
+          completedInPlan.length == entries.length) {
+        totalPlansCompleted++;
       }
     }
-    return null;
+
+    for (final plan in _plans) {
+      for (final e in _entries[plan.id] ?? []) {
+        if (e.status == EntryStatus.completed) {
+          booksCompletedSet.add(e.book);
+        }
+      }
+    }
+
+    final firstDate = completedDates.isEmpty
+        ? DateTime.now()
+        : completedDates.reduce(
+            (a, b) => a.isBefore(b) ? a : b,
+          );
+    final daysSinceStart = DateTime.now().difference(firstDate).inDays + 1;
+    final consistency = daysSinceStart > 0
+        ? completedDates.length / daysSinceStart
+        : 0.0;
+
+    final oldestRecords = _records.take(365).toList();
+
+    return ReadingStats(
+      totalChaptersRead: totalChaptersRead,
+      totalBooksCompleted: booksCompletedSet.length,
+      totalPlansCompleted: totalPlansCompleted,
+      currentStreak: _currentStreak,
+      longestStreak: _longestStreak,
+      missedDays: missedDays,
+      consistency: consistency,
+      recentRecords: oldestRecords.reversed.toList(),
+    );
   }
 
+  // ─── Progress ──────────────────────────────────────────────────────────────
+
   int getCompletedCount(String planId) {
-    return _assignments[planId]?.where((a) => a['completed'] as bool).length ?? 0;
+    return _entries[planId]
+            ?.where((e) => e.status == EntryStatus.completed)
+            .length ??
+        0;
   }
 
   int getTotalCount(String planId) {
-    return _assignments[planId]?.length ?? 0;
+    return _entries[planId]?.length ?? 0;
   }
 
   double getProgress(String planId) {
@@ -257,41 +589,26 @@ class ReadingPlanProvider extends ChangeNotifier {
     return total == 0 ? 0 : getCompletedCount(planId) / total;
   }
 
-  List<Map<String, dynamic>> getAssignmentsForDate(String planId, DateTime date) {
-    final dateStr = date.toIso8601String().substring(0, 10);
-    return (_assignments[planId] ?? [])
-        .where((a) => a['date'] == dateStr)
-        .toList();
-  }
+  // ─── Delete / Persist ──────────────────────────────────────────────────────
 
   Future<void> deletePlan(String planId) async {
-    _plans.removeWhere((p) => p['id'] == planId);
-    _assignments.remove(planId);
+    _plans.removeWhere((p) => p.id == planId);
+    _entries.remove(planId);
     final box = await Hive.openBox('reading_plans');
-    await box.put('plans', _plans);
-    final progressBox = await Hive.openBox('reading_assignments');
-    await progressBox.delete('assignments_$planId');
+    await box.put('plans', _plans.map((p) => p.toJson()).toList());
+    final entryBox = await Hive.openBox('reading_assignments');
+    await entryBox.delete('assignments_$planId');
+    _markStatsDirty();
     notifyListeners();
   }
 
-  int getNextMilestone() {
-    for (final m in milestones) {
-      if (_streak < m) return m;
-    }
-    return milestones.last;
-  }
-
-  int getStreakProgressInMilestone() {
-    final next = getNextMilestone();
-    if (next == 3) return _streak;
-    final prev = milestones.lastWhere((m) => m < next, orElse: () => 0);
-    return _streak - prev;
-  }
-
-  int getMilestoneRange() {
-    final next = getNextMilestone();
-    if (next == 3) return 3;
-    final prev = milestones.lastWhere((m) => m < next, orElse: () => 0);
-    return next - prev;
+  Future<void> _saveEntries(String planId) async {
+    final entries = _entries[planId];
+    if (entries == null) return;
+    final entryBox = await Hive.openBox('reading_assignments');
+    await entryBox.put(
+      'assignments_$planId',
+      entries.map((e) => e.toJson()).toList(),
+    );
   }
 }

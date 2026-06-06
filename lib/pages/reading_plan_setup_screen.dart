@@ -1,4 +1,5 @@
 import 'package:flutter/cupertino.dart';
+import 'package:openbible/models/reading_plan.dart';
 import 'package:openbible/providers/bible_provider.dart';
 import 'package:openbible/providers/reading_plan_provider.dart';
 import 'package:openbible/utils/services.dart';
@@ -15,25 +16,19 @@ class _ReadingPlanSetupScreenState extends State<ReadingPlanSetupScreen> {
   final _nameController = TextEditingController();
   final _bookSearchController = TextEditingController();
   String _bookFilter = '';
-  String _selectedType = 'daily';
+  ScheduleType _selectedType = ScheduleType.daily;
   List<String> _allBooks = [];
   final Set<String> _selectedBooks = {};
   DateTime _startDate = DateTime.now();
   DateTime _endDate = DateTime.now().add(const Duration(days: 30));
   bool _loading = true;
+  bool _validating = false;
 
   List<String> get _filteredBooks {
     if (_bookFilter.isEmpty) return _allBooks;
     final q = _bookFilter.toLowerCase();
     return _allBooks.where((b) => b.toLowerCase().contains(q)).toList();
   }
-
-  final _types = [
-    {'id': 'daily', 'label': 'Daily', 'desc': 'Read every day'},
-    {'id': 'weekly', 'label': 'Weekly', 'desc': 'Read once per week'},
-    {'id': 'monthly', 'label': 'Monthly', 'desc': 'Read once per month'},
-    {'id': 'yearly', 'label': 'Yearly', 'desc': 'Read through the year'},
-  ];
 
   @override
   void initState() {
@@ -73,7 +68,7 @@ class _ReadingPlanSetupScreenState extends State<ReadingPlanSetupScreen> {
     }
   }
 
-  Future<void> _create() async {
+  Future<void> _validateAndShowSummary() async {
     if (_nameController.text.trim().isEmpty) {
       _showAlert('Please enter a plan name');
       return;
@@ -87,6 +82,95 @@ class _ReadingPlanSetupScreenState extends State<ReadingPlanSetupScreen> {
       return;
     }
 
+    setState(() => _validating = true);
+
+    final provider = context.read<ReadingPlanProvider>();
+    final validation = await provider.validatePlan(
+      books: _selectedBooks.toList(),
+      startDate: _startDate,
+      endDate: _endDate,
+    );
+
+    if (!mounted) return;
+    setState(() => _validating = false);
+
+    if (validation == null || !validation.isValid) {
+      _showAlert(validation?.errorMessage ?? 'Validation failed');
+      return;
+    }
+
+    _showSummaryDialog(validation);
+  }
+
+  void _showSummaryDialog(PlanValidation validation) {
+    final primary = CupertinoTheme.of(context).primaryColor;
+
+    showCupertinoDialog(
+      context: context,
+      builder: (ctx) => CupertinoAlertDialog(
+        title: const Text('Plan Summary'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            _summaryRow('Books', '${_selectedBooks.length}'),
+            _summaryRow('Total Chapters', '${validation.totalChapters}'),
+            _summaryRow('Total Days', '${validation.totalDays}'),
+            _summaryRow('Chapters/Day', validation.chaptersPerDay.toStringAsFixed(1)),
+            _summaryRow('Workload', validation.workloadLabel),
+            const SizedBox(height: 8),
+            Container(
+              padding: const EdgeInsets.all(8),
+              decoration: BoxDecoration(
+                color: primary.withValues(alpha: 0.1),
+                borderRadius: BorderRadius.circular(8),
+              ),
+              child: Text(
+                validation.chaptersPerDay <= 3
+                    ? 'This plan looks manageable!'
+                    : validation.chaptersPerDay <= 5
+                        ? 'This plan requires consistent daily reading.'
+                        : 'This is an intense plan. Stay committed!',
+                style: TextStyle(fontSize: 12, color: primary, decoration: TextDecoration.none),
+                textAlign: TextAlign.center,
+              ),
+            ),
+          ],
+        ),
+        actions: [
+          CupertinoDialogAction(
+            child: const Text('Cancel'),
+            onPressed: () => Navigator.pop(ctx),
+          ),
+          CupertinoDialogAction(
+            isDefaultAction: true,
+            child: const Text('Create Plan'),
+            onPressed: () {
+              Navigator.pop(ctx);
+              _create(validation);
+            },
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _summaryRow(String label, String value) {
+    final secondaryLabel = CupertinoColors.secondaryLabel.resolveFrom(context);
+    final labelColor = CupertinoColors.label.resolveFrom(context);
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 2),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          Text(label, style: TextStyle(fontSize: 13, color: secondaryLabel, decoration: TextDecoration.none)),
+          Text(value, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: labelColor, decoration: TextDecoration.none)),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _create(PlanValidation validation) async {
     final provider = context.read<ReadingPlanProvider>();
     await provider.createPlan(
       name: _nameController.text.trim(),
@@ -128,12 +212,15 @@ class _ReadingPlanSetupScreenState extends State<ReadingPlanSetupScreen> {
     final cardColor = CupertinoColors.secondarySystemGroupedBackground.resolveFrom(context);
 
     return CupertinoPageScaffold(
+      backgroundColor: CupertinoColors.systemGroupedBackground.resolveFrom(context),
       navigationBar: CupertinoNavigationBar(
         middle: const Text('Create Reading Plan'),
         trailing: CupertinoButton(
           padding: EdgeInsets.zero,
-          onPressed: _create,
-          child: const Text('Create'),
+          onPressed: _validating ? null : _validateAndShowSummary,
+          child: _validating
+              ? const CupertinoActivityIndicator()
+              : const Text('Create'),
         ),
       ),
       child: Center(
@@ -144,226 +231,206 @@ class _ReadingPlanSetupScreenState extends State<ReadingPlanSetupScreen> {
               : SafeArea(
                   child: SingleChildScrollView(
                     padding: const EdgeInsets.all(16),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    _section('Plan Name'),
-                    const SizedBox(height: 8),
-                    CupertinoTextField(
-                      controller: _nameController,
-                      placeholder: 'e.g. 30-Day New Testament',
-                      padding: const EdgeInsets.all(12),
-                      decoration: BoxDecoration(
-                        color: cardColor,
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                    ),
-                    const SizedBox(height: 24),
-                    _section('Plan Type'),
-                    const SizedBox(height: 8),
-                    ..._types.map((t) => GestureDetector(
-                      onTap: () => setState(() => _selectedType = t['id']!),
-                      child: Container(
-                        margin: const EdgeInsets.only(bottom: 8),
-                        padding: const EdgeInsets.all(12),
-                        decoration: BoxDecoration(
-                          color: _selectedType == t['id']
-                              ? primary.withValues(alpha: 0.1)
-                              : cardColor,
-                          borderRadius: BorderRadius.circular(12),
-                          border: Border.all(
-                            color: _selectedType == t['id']
-                                ? primary
-                                : CupertinoColors.separator,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        _section('Plan Name'),
+                        const SizedBox(height: 8),
+                        CupertinoTextField(
+                          controller: _nameController,
+                          placeholder: 'e.g. 30-Day New Testament',
+                          padding: const EdgeInsets.all(12),
+                          decoration: BoxDecoration(
+                            color: cardColor,
+                            borderRadius: BorderRadius.circular(12),
                           ),
                         ),
-                        child: Row(
+                        const SizedBox(height: 24),
+                        _section('Plan Type'),
+                        const SizedBox(height: 8),
+                        ...ScheduleType.values.map((t) {
+                          final isSelected = _selectedType == t;
+                          return GestureDetector(
+                            onTap: () => setState(() => _selectedType = t),
+                            child: Container(
+                              margin: const EdgeInsets.only(bottom: 8),
+                              padding: const EdgeInsets.all(12),
+                              decoration: BoxDecoration(
+                                color: isSelected
+                                    ? primary.withValues(alpha: 0.1)
+                                    : cardColor,
+                                borderRadius: BorderRadius.circular(12),
+                                border: Border.all(
+                                  color: isSelected
+                                      ? primary
+                                      : CupertinoColors.separator,
+                                ),
+                              ),
+                              child: Row(
+                                children: [
+                                  Icon(
+                                    isSelected
+                                        ? CupertinoIcons.check_mark_circled_solid
+                                        : CupertinoIcons.circle,
+                                    color: isSelected ? primary : secondaryLabel,
+                                    size: 22,
+                                  ),
+                                  const SizedBox(width: 12),
+                                  Text(
+                                    '${t.name[0].toUpperCase()}${t.name.substring(1)}',
+                                    style: TextStyle(
+                                      fontSize: 16,
+                                      fontWeight: FontWeight.w600,
+                                      color: label,
+                                      decoration: TextDecoration.none,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          );
+                        }),
+                        const SizedBox(height: 24),
+                        Row(
                           children: [
-                            Icon(
-                              _selectedType == t['id']
-                                  ? CupertinoIcons.check_mark_circled_solid
-                                  : CupertinoIcons.circle,
-                              color: _selectedType == t['id'] ? primary : secondaryLabel,
-                              size: 22,
+                            _section('Books to Read'),
+                            const Spacer(),
+                            if (_selectedBooks.isNotEmpty)
+                              GestureDetector(
+                                onTap: () => setState(() => _selectedBooks.clear()),
+                                child: Text('Clear', style: TextStyle(fontSize: 13, color: CupertinoColors.systemRed, decoration: TextDecoration.none)),
+                              ),
+                            if (_selectedBooks.length < _allBooks.length)
+                              GestureDetector(
+                                onTap: () => setState(() => _selectedBooks.addAll(_allBooks)),
+                                child: Padding(
+                                  padding: const EdgeInsets.only(left: 8),
+                                  child: Text('Select All', style: TextStyle(fontSize: 13, color: primary, decoration: TextDecoration.none)),
+                                ),
+                              ),
+                          ],
+                        ),
+                        if (_selectedBooks.isNotEmpty) ...[
+                          const SizedBox(height: 6),
+                          Text(
+                            '${_selectedBooks.length} selected',
+                            style: TextStyle(fontSize: 12, color: secondaryLabel, decoration: TextDecoration.none),
+                          ),
+                        ],
+                        const SizedBox(height: 8),
+                        CupertinoTextField(
+                          controller: _bookSearchController,
+                          placeholder: 'Search books...',
+                          padding: const EdgeInsets.all(10),
+                          decoration: BoxDecoration(
+                            color: cardColor,
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                          onChanged: (v) => setState(() => _bookFilter = v),
+                        ),
+                        const SizedBox(height: 8),
+                        if (_filteredBooks.isEmpty)
+                          Container(
+                            padding: const EdgeInsets.all(20),
+                            child: Text('No books match "$_bookFilter"', style: TextStyle(color: secondaryLabel, decoration: TextDecoration.none)),
+                          )
+                        else
+                          ConstrainedBox(
+                            constraints: const BoxConstraints(maxHeight: 300),
+                            child: ListView(
+                              shrinkWrap: true,
+                              children: _filteredBooks.map((book) {
+                                final selected = _selectedBooks.contains(book);
+                                return GestureDetector(
+                                  onTap: () => setState(() {
+                                    if (selected) {
+                                      _selectedBooks.remove(book);
+                                    } else {
+                                      _selectedBooks.add(book);
+                                    }
+                                  }),
+                                  child: Container(
+                                    margin: const EdgeInsets.only(bottom: 4),
+                                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                                    decoration: BoxDecoration(
+                                      color: selected ? primary.withValues(alpha: 0.1) : cardColor,
+                                      borderRadius: BorderRadius.circular(8),
+                                    ),
+                                    child: Row(
+                                      children: [
+                                        Icon(
+                                          selected ? CupertinoIcons.check_mark_circled_solid : CupertinoIcons.circle,
+                                          color: selected ? primary : secondaryLabel,
+                                          size: 20,
+                                        ),
+                                        const SizedBox(width: 10),
+                                        Text(book, style: TextStyle(fontSize: 15, color: label, decoration: TextDecoration.none)),
+                                      ],
+                                    ),
+                                  ),
+                                );
+                              }).toList(),
+                            ),
+                          ),
+                        const SizedBox(height: 24),
+                        _section('Date Range'),
+                        const SizedBox(height: 8),
+                        Row(
+                          children: [
+                            Expanded(
+                              child: GestureDetector(
+                                onTap: () => _pickDate(true),
+                                child: Container(
+                                  padding: const EdgeInsets.all(12),
+                                  decoration: BoxDecoration(
+                                    color: cardColor,
+                                    borderRadius: BorderRadius.circular(12),
+                                  ),
+                                  child: Column(
+                                    children: [
+                                      Text('Start', style: TextStyle(fontSize: 12, color: secondaryLabel, decoration: TextDecoration.none)),
+                                      const SizedBox(height: 4),
+                                      Text(
+                                        '${_startDate.month}/${_startDate.day}/${_startDate.year}',
+                                        style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: label, decoration: TextDecoration.none),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ),
                             ),
                             const SizedBox(width: 12),
-                            Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  t['label']!,
-                                  style: TextStyle(
-                                    fontSize: 16,
-                                    fontWeight: FontWeight.w600,
-                                    color: label,
-                                    decoration: TextDecoration.none,
+                            Expanded(
+                              child: GestureDetector(
+                                onTap: () => _pickDate(false),
+                                child: Container(
+                                  padding: const EdgeInsets.all(12),
+                                  decoration: BoxDecoration(
+                                    color: cardColor,
+                                    borderRadius: BorderRadius.circular(12),
+                                  ),
+                                  child: Column(
+                                    children: [
+                                      Text('End', style: TextStyle(fontSize: 12, color: secondaryLabel, decoration: TextDecoration.none)),
+                                      const SizedBox(height: 4),
+                                      Text(
+                                        '${_endDate.month}/${_endDate.day}/${_endDate.year}',
+                                        style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: label, decoration: TextDecoration.none),
+                                      ),
+                                    ],
                                   ),
                                 ),
-                                Text(
-                                  t['desc']!,
-                                  style: TextStyle(
-                                    fontSize: 12,
-                                    color: secondaryLabel,
-                                    decoration: TextDecoration.none,
-                                  ),
-                                ),
-                              ],
+                              ),
                             ),
                           ],
                         ),
-                      ),
-                    )),
-                    const SizedBox(height: 24),
-                    Row(
-                      children: [
-                        _section('Books to Read'),
-                        const Spacer(),
-                        if (_selectedBooks.isNotEmpty)
-                          GestureDetector(
-                            onTap: () => setState(() => _selectedBooks.clear()),
-                            child: Text('Clear', style: TextStyle(fontSize: 13, color: CupertinoColors.systemRed, decoration: TextDecoration.none)),
-                          ),
-                        if (_selectedBooks.length == _allBooks.length)
-                          const SizedBox(width: 8)
-                        else
-                          GestureDetector(
-                            onTap: () => setState(() => _selectedBooks.addAll(_allBooks)),
-                            child: Padding(
-                              padding: const EdgeInsets.only(left: 8),
-                              child: Text('Select All', style: TextStyle(fontSize: 13, color: primary, decoration: TextDecoration.none)),
-                            ),
-                          ),
+                        const SizedBox(height: 32),
                       ],
                     ),
-                    if (_selectedBooks.isNotEmpty) ...[
-                      const SizedBox(height: 6),
-                      Text(
-                        '${_selectedBooks.length} selected',
-                        style: TextStyle(fontSize: 12, color: secondaryLabel, decoration: TextDecoration.none),
-                      ),
-                    ],
-                    const SizedBox(height: 8),
-                    CupertinoTextField(
-                      controller: _bookSearchController,
-                      placeholder: 'Search books...',
-                      padding: const EdgeInsets.all(10),
-                      decoration: BoxDecoration(
-                        color: cardColor,
-                        borderRadius: BorderRadius.circular(10),
-                      ),
-                      onChanged: (v) => setState(() => _bookFilter = v),
-                    ),
-                    const SizedBox(height: 8),
-                    if (_filteredBooks.isEmpty)
-                      Container(
-                        padding: const EdgeInsets.all(20),
-                        child: Text('No books match "$_bookFilter"', style: TextStyle(color: secondaryLabel, decoration: TextDecoration.none)),
-                      )
-                    else
-                      ConstrainedBox(
-                        constraints: const BoxConstraints(maxHeight: 300),
-                        child: ListView(
-                          shrinkWrap: true,
-                          children: _filteredBooks.map((book) {
-                            final selected = _selectedBooks.contains(book);
-                            return GestureDetector(
-                              onTap: () {
-                                setState(() {
-                                  if (selected) {
-                                    _selectedBooks.remove(book);
-                                  } else {
-                                    _selectedBooks.add(book);
-                                  }
-                                });
-                              },
-                              child: Container(
-                                margin: const EdgeInsets.only(bottom: 4),
-                                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-                                decoration: BoxDecoration(
-                                  color: selected ? primary.withValues(alpha: 0.1) : cardColor,
-                                  borderRadius: BorderRadius.circular(8),
-                                ),
-                                child: Row(
-                                  children: [
-                                    Icon(
-                                      selected ? CupertinoIcons.check_mark_circled_solid : CupertinoIcons.circle,
-                                      color: selected ? primary : secondaryLabel,
-                                      size: 20,
-                                    ),
-                                    const SizedBox(width: 10),
-                                    Text(book, style: TextStyle(fontSize: 15, color: label, decoration: TextDecoration.none)),
-                                  ],
-                                ),
-                              ),
-                            );
-                          }).toList(),
-                        ),
-                      ),
-                    const SizedBox(height: 24),
-                    _section('Date Range'),
-                    const SizedBox(height: 8),
-                    Row(
-                      children: [
-                        Expanded(
-                          child: GestureDetector(
-                            onTap: () => _pickDate(true),
-                            child: Container(
-                              padding: const EdgeInsets.all(12),
-                              decoration: BoxDecoration(
-                                color: cardColor,
-                                borderRadius: BorderRadius.circular(12),
-                              ),
-                              child: Column(
-                                children: [
-                                  Text(
-                                    'Start',
-                                    style: TextStyle(fontSize: 12, color: secondaryLabel, decoration: TextDecoration.none),
-                                  ),
-                                  const SizedBox(height: 4),
-                                  Text(
-                                    '${_startDate.month}/${_startDate.day}/${_startDate.year}',
-                                    style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: label, decoration: TextDecoration.none),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ),
-                        ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: GestureDetector(
-                            onTap: () => _pickDate(false),
-                            child: Container(
-                              padding: const EdgeInsets.all(12),
-                              decoration: BoxDecoration(
-                                color: cardColor,
-                                borderRadius: BorderRadius.circular(12),
-                              ),
-                              child: Column(
-                                children: [
-                                  Text(
-                                    'End',
-                                    style: TextStyle(fontSize: 12, color: secondaryLabel, decoration: TextDecoration.none),
-                                  ),
-                                  const SizedBox(height: 4),
-                                  Text(
-                                    '${_endDate.month}/${_endDate.day}/${_endDate.year}',
-                                    style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: label, decoration: TextDecoration.none),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 32),
-                  ],
+                  ),
                 ),
-              ),
-            ),
-          ),
         ),
+      ),
     );
   }
 
