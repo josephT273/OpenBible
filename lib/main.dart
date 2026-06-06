@@ -10,6 +10,7 @@ import 'package:openbible/pages/split_screen.dart';
 import 'package:openbible/providers/bible_provider.dart';
 import 'package:openbible/providers/reading_plan_provider.dart';
 import 'package:openbible/providers/verse_bookmark_provider.dart';
+import 'package:openbible/services/notification_service.dart';
 import 'package:openbible/theme/font_settings_provider.dart';
 import 'package:openbible/theme/open_bible_theme.dart';
 import 'package:openbible/utils/daily_verse.dart';
@@ -40,6 +41,10 @@ void main() async {
 
   final readingPlanProvider = ReadingPlanProvider();
   await readingPlanProvider.load();
+
+  final notificationService = NotificationService.instance;
+  await notificationService.initialize();
+  await notificationService.rescheduleNotifications();
 
   runApp(
     MultiProvider(
