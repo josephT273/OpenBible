@@ -718,10 +718,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   }
 
   List<Widget> _buildContent(BuildContext context) {
-    final fontSettings = Provider.of<FontSettingsProvider>(
-      context,
-      listen: false,
-    );
+    final fontSettings = Provider.of<FontSettingsProvider>(context);
     final primary = CupertinoTheme.of(context).primaryColor;
     return [
       _buildFontPreview(fontSettings),

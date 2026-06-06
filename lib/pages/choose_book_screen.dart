@@ -251,7 +251,7 @@ class _ChooseBookScreenState extends State<ChooseBookScreen> {
 
     return PopScope(
       canPop: false,
-      onPopInvoked: (didPop) {
+      onPopInvokedWithResult: (bool didPop, Object? result) {
         if (didPop) return;
         _handleBack();
       },

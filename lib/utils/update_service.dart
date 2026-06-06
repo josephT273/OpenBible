@@ -3,6 +3,7 @@ import 'dart:io';
 import 'dart:math';
 
 import 'package:crypto/crypto.dart';
+import 'package:flutter/widgets.dart';
 import 'package:http/http.dart' as http;
 import 'package:openbible/models/update_info.dart';
 import 'package:package_info_plus/package_info_plus.dart';
@@ -62,10 +63,10 @@ class UpdateService {
         }
         return UpdateInfo.fromJson(jsonDecode(response.body));
       } else {
-        print('API error: ${response.statusCode}');
+        debugPrint('API error: ${response.statusCode}');
       }
     } catch (e) {
-      print('Fetch error: $e');
+      debugPrint('Fetch error: $e');
     }
     return null;
   }
@@ -85,7 +86,7 @@ class UpdateService {
           .toLowerCase();
       final actual = digest.toString().toLowerCase();
       if (actual != cleanExpected) {
-        print(
+        debugPrint(
           'Hash mismatch for $filePath\n'
           '  expected: $cleanExpected\n'
           '  actual:   $actual',
@@ -93,7 +94,7 @@ class UpdateService {
       }
       return actual == cleanExpected;
     } catch (e) {
-      print('Hash verification failed: $e');
+      debugPrint('Hash verification failed: $e');
       return false;
     }
   }
@@ -129,7 +130,7 @@ class UpdateService {
       }
       return localPath;
     } catch (e) {
-      print('Download error: $e');
+      debugPrint('Download error: $e');
       return null;
     } finally {
       client.close();
