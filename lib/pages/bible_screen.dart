@@ -548,7 +548,22 @@ class _BibleScreenState extends State<BibleScreen> with WidgetsBindingObserver {
             child: Column(
               children: [
                 Expanded(
-                  child: ListView.builder(
+                  child: GestureDetector(
+                    onScaleUpdate: (details) {
+                      if (details.pointerCount >= 2) {
+                        final scaleDelta = details.scale - 1.0;
+                        final newSize = (fontSettings.fontSize +
+                                scaleDelta *
+                                    FontSettingsProvider.maxFontSize *
+                                    0.15)
+                            .clamp(
+                              FontSettingsProvider.minFontSize,
+                              FontSettingsProvider.maxFontSize,
+                            );
+                        fontSettings.setFontSize(newSize);
+                      }
+                    },
+                    child: ListView.builder(
                     controller: _scrollController,
                     itemCount: chapter.verses.length,
                     itemBuilder: (context, index) {
@@ -682,7 +697,8 @@ class _BibleScreenState extends State<BibleScreen> with WidgetsBindingObserver {
                     },
                   ),
                 ),
-                _multiSelectMode
+              ),
+              _multiSelectMode
                     ? _buildMultiSelectBar(primary, secondaryLabel, surface, book, chapter)
                     : _buildNavBar(primary, secondaryLabel, surface, book, chapter),
               ],
