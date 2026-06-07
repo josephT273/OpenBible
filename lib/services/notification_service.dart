@@ -37,19 +37,21 @@ class NotificationService {
       tz.setLocalLocation(tz.UTC);
     }
 
-    const androidSettings = AndroidInitializationSettings('@mipmap/ic_launcher');
+    const androidSettings = AndroidInitializationSettings(
+      '@mipmap/ic_launcher',
+    );
     const iosSettings = DarwinInitializationSettings(
-      requestAlertPermission: false,
-      requestBadgePermission: false,
-      requestSoundPermission: false,
+      requestAlertPermission: true,
+      requestBadgePermission: true,
+      requestSoundPermission: true,
     );
     const linuxSettings = LinuxInitializationSettings(
       defaultActionName: 'Open',
     );
     const macosSettings = DarwinInitializationSettings(
-      requestAlertPermission: false,
-      requestBadgePermission: false,
-      requestSoundPermission: false,
+      requestAlertPermission: true,
+      requestBadgePermission: true,
+      requestSoundPermission: true,
     );
     const initSettings = InitializationSettings(
       android: androidSettings,
@@ -171,8 +173,17 @@ class NotificationService {
             UILocalNotificationDateInterpretation.absoluteTime,
       );
     } catch (_) {
-      // zonedSchedule is only supported on Android and iOS.
-      // Desktop and web platforms silently skip scheduled notifications.
+      // zonedSchedule is only supported on Android, iOS, and macOS.
+      // Linux and web platforms silently skip scheduled notifications.
+      // Fallback: show immediately for unsupported platforms
+      try {
+        await _plugin.show(
+          _dailyVerseNotificationId,
+          'Daily Bible Verse',
+          verseText,
+          details,
+        );
+      } catch (_) {}
     }
   }
 
@@ -229,12 +240,25 @@ class NotificationService {
         AndroidFlutterLocalNotificationsPlugin>();
     if (android != null) {
       await android.requestNotificationsPermission();
+      try {
+        await android.requestExactAlarmsPermission();
+      } catch (_) {}
     }
 
     final ios = _plugin.resolvePlatformSpecificImplementation<
         IOSFlutterLocalNotificationsPlugin>();
     if (ios != null) {
       await ios.requestPermissions(
+        alert: true,
+        badge: true,
+        sound: true,
+      );
+    }
+
+    final macos = _plugin.resolvePlatformSpecificImplementation<
+        MacOSFlutterLocalNotificationsPlugin>();
+    if (macos != null) {
+      await macos.requestPermissions(
         alert: true,
         badge: true,
         sound: true,

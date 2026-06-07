@@ -74,8 +74,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
     if (mounted) setState(() => _notificationEnabled = value);
 
     if (value) {
-      await service.scheduleDailyVerseNotification();
       await service.requestPermissions();
+      await service.scheduleDailyVerseNotification();
     } else {
       await service.cancelDailyVerseNotification();
     }
