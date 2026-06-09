@@ -6,7 +6,9 @@ import 'package:openbible/utils/services.dart';
 import 'package:provider/provider.dart';
 
 class ReadingPlanSetupScreen extends StatefulWidget {
-  const ReadingPlanSetupScreen({super.key});
+  final ReadingPlan? existingPlan;
+
+  const ReadingPlanSetupScreen({super.key, this.existingPlan});
 
   @override
   State<ReadingPlanSetupScreen> createState() => _ReadingPlanSetupScreenState();
@@ -23,6 +25,9 @@ class _ReadingPlanSetupScreenState extends State<ReadingPlanSetupScreen> {
   DateTime _endDate = DateTime.now().add(const Duration(days: 30));
   bool _loading = true;
   bool _validating = false;
+  bool _reminderEnabled = false;
+  int _reminderHour = 6;
+  int _reminderMinute = 0;
 
   List<String> get _filteredBooks {
     if (_bookFilter.isEmpty) return _allBooks;
@@ -33,6 +38,17 @@ class _ReadingPlanSetupScreenState extends State<ReadingPlanSetupScreen> {
   @override
   void initState() {
     super.initState();
+    final existing = widget.existingPlan;
+    if (existing != null) {
+      _nameController.text = existing.name;
+      _selectedType = existing.type;
+      _startDate = existing.startDate;
+      _endDate = existing.endDate;
+      _selectedBooks.addAll(existing.books);
+      _reminderEnabled = existing.reminderEnabled;
+      _reminderHour = existing.reminderHour;
+      _reminderMinute = existing.reminderMinute;
+    }
     _loadBooks();
   }
 
@@ -172,14 +188,30 @@ class _ReadingPlanSetupScreenState extends State<ReadingPlanSetupScreen> {
 
   Future<void> _create(PlanValidation validation) async {
     final provider = context.read<ReadingPlanProvider>();
-    await provider.createPlan(
-      name: _nameController.text.trim(),
-      type: _selectedType,
-      startDate: _startDate,
-      endDate: _endDate,
-      books: _selectedBooks.toList(),
-    );
-    if (mounted) Navigator.pop(context);
+    final existing = widget.existingPlan;
+
+    if (existing != null) {
+      // Update existing plan reminder settings
+      await provider.updatePlanReminder(
+        planId: existing.id,
+        reminderEnabled: _reminderEnabled,
+        reminderHour: _reminderHour,
+        reminderMinute: _reminderMinute,
+      );
+      if (mounted) Navigator.pop(context, true);
+    } else {
+      await provider.createPlan(
+        name: _nameController.text.trim(),
+        type: _selectedType,
+        startDate: _startDate,
+        endDate: _endDate,
+        books: _selectedBooks.toList(),
+        reminderEnabled: _reminderEnabled,
+        reminderHour: _reminderHour,
+        reminderMinute: _reminderMinute,
+      );
+      if (mounted) Navigator.pop(context);
+    }
   }
 
   void _showAlert(String msg) {
@@ -214,7 +246,7 @@ class _ReadingPlanSetupScreenState extends State<ReadingPlanSetupScreen> {
     return CupertinoPageScaffold(
       backgroundColor: CupertinoColors.systemGroupedBackground.resolveFrom(context),
       navigationBar: CupertinoNavigationBar(
-        middle: const Text('Create Reading Plan'),
+        middle: Text(widget.existingPlan != null ? 'Edit Reading Plan' : 'Create Reading Plan'),
         trailing: CupertinoButton(
           padding: EdgeInsets.zero,
           onPressed: _validating ? null : _validateAndShowSummary,
@@ -424,6 +456,91 @@ class _ReadingPlanSetupScreenState extends State<ReadingPlanSetupScreen> {
                             ),
                           ],
                         ),
+                        const SizedBox(height: 24),
+                        _section('Reminder'),
+                        const SizedBox(height: 8),
+                        Container(
+                          padding: const EdgeInsets.all(12),
+                          decoration: BoxDecoration(
+                            color: cardColor,
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          child: Column(
+                            children: [
+                              Row(
+                                children: [
+                                  Icon(
+                                    CupertinoIcons.bell_fill,
+                                    size: 20,
+                                    color: primary,
+                                  ),
+                                  const SizedBox(width: 10),
+                                  Text(
+                                    'Enable Daily Reminder',
+                                    style: TextStyle(
+                                      fontSize: 15,
+                                      fontWeight: FontWeight.w500,
+                                      color: label,
+                                      decoration: TextDecoration.none,
+                                    ),
+                                  ),
+                                  const Spacer(),
+                                  CupertinoSwitch(
+                                    value: _reminderEnabled,
+                                    onChanged: (v) =>
+                                        setState(() => _reminderEnabled = v),
+                                    activeTrackColor: primary,
+                                  ),
+                                ],
+                              ),
+                              if (_reminderEnabled) ...[
+                                const SizedBox(height: 12),
+                                Container(
+                                  height: 0.5,
+                                  color: CupertinoColors.separator,
+                                ),
+                                const SizedBox(height: 12),
+                                GestureDetector(
+                                  onTap: () => _pickReminderTime(),
+                                  child: Row(
+                                    children: [
+                                      Icon(
+                                        CupertinoIcons.clock,
+                                        size: 18,
+                                        color: secondaryLabel,
+                                      ),
+                                      const SizedBox(width: 8),
+                                      Text(
+                                        'Reminder Time',
+                                        style: TextStyle(
+                                          fontSize: 14,
+                                          color: secondaryLabel,
+                                          decoration: TextDecoration.none,
+                                        ),
+                                      ),
+                                      const Spacer(),
+                                      Text(
+                                        '${_reminderHour.toString().padLeft(2, '0')}:${_reminderMinute.toString().padLeft(2, '0')}',
+                                        style: TextStyle(
+                                          fontSize: 15,
+                                          fontWeight: FontWeight.w600,
+                                          color: label,
+                                          decoration: TextDecoration.none,
+                                        ),
+                                      ),
+                                      const SizedBox(width: 4),
+                                      Icon(
+                                        CupertinoIcons.chevron_right,
+                                        size: 14,
+                                        color: secondaryLabel,
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ],
+                            ],
+                          ),
+                        ),
                         const SizedBox(height: 32),
                       ],
                     ),
@@ -432,6 +549,54 @@ class _ReadingPlanSetupScreenState extends State<ReadingPlanSetupScreen> {
         ),
       ),
     );
+  }
+
+  Future<void> _pickReminderTime() async {
+    final surface = CupertinoTheme.of(context).scaffoldBackgroundColor;
+    final primary = CupertinoTheme.of(context).primaryColor;
+
+    final picked = await showCupertinoModalPopup<({int hour, int minute})>(
+      context: context,
+      builder: (_) => Container(
+        height: 280,
+        color: surface,
+        child: Column(
+          children: [
+            Container(
+              height: 44,
+              alignment: Alignment.centerRight,
+              child: CupertinoButton(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                onPressed: () => Navigator.pop(
+                  context,
+                  (hour: _reminderHour, minute: _reminderMinute),
+                ),
+                child: Text('Done', style: TextStyle(color: primary)),
+              ),
+            ),
+            Expanded(
+              child: CupertinoDatePicker(
+                mode: CupertinoDatePickerMode.time,
+                initialDateTime: DateTime(
+                  2026, 1, 1, _reminderHour, _reminderMinute,
+                ),
+                onDateTimeChanged: (dt) {
+                  _reminderHour = dt.hour;
+                  _reminderMinute = dt.minute;
+                },
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+
+    if (picked != null) {
+      setState(() {
+        _reminderHour = picked.hour;
+        _reminderMinute = picked.minute;
+      });
+    }
   }
 
   Widget _section(String title) {
