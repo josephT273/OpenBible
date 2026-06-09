@@ -4,6 +4,7 @@ import 'package:openbible/home_page.dart';
 import 'package:openbible/models/reading_plan.dart';
 import 'package:openbible/pages/reading_plan_dashboard.dart';
 import 'package:openbible/pages/reading_plan_setup_screen.dart';
+import 'package:openbible/providers/app_streak_provider.dart';
 import 'package:openbible/providers/reading_plan_provider.dart';
 import 'package:provider/provider.dart';
 
@@ -130,17 +131,21 @@ class ReadingPlanProgressWidget extends StatelessWidget {
                 style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: label, decoration: TextDecoration.none),
               ),
               const Spacer(),
-              if (stats.currentStreak > 0)
-                Row(
-                  children: [
-                    const Icon(CupertinoIcons.flame_fill, color: CupertinoColors.systemOrange, size: 14),
-                    const SizedBox(width: 3),
-                    Text(
-                      '${stats.currentStreak}',
-                      style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: CupertinoColors.systemOrange, decoration: TextDecoration.none),
-                    ),
-                  ],
-                ),
+              Consumer<AppStreakProvider>(
+                builder: (context, streakProvider, _) {
+                  if (streakProvider.currentStreak <= 0) return const SizedBox.shrink();
+                  return Row(
+                    children: [
+                      const Icon(CupertinoIcons.flame_fill, color: CupertinoColors.systemOrange, size: 14),
+                      const SizedBox(width: 3),
+                      Text(
+                        '${streakProvider.currentStreak}',
+                        style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: CupertinoColors.systemOrange, decoration: TextDecoration.none),
+                      ),
+                    ],
+                  );
+                },
+              ),
               Icon(CupertinoIcons.chevron_right, size: 14, color: secondaryLabel),
             ],
           ),

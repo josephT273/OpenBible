@@ -2,6 +2,7 @@ import 'package:flutter/cupertino.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 import 'package:openbible/models/reading_plan.dart';
 import 'package:openbible/pages/reading_plan_setup_screen.dart';
+import 'package:openbible/providers/app_streak_provider.dart';
 import 'package:openbible/providers/reading_plan_provider.dart';
 import 'package:openbible/widgets/reading_heatmap_widget.dart';
 import 'package:provider/provider.dart';
@@ -54,7 +55,12 @@ class ReadingPlanDashboard extends StatelessWidget {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            _buildStreakCard(context, stats, primary, label, secondaryLabel, cardColor),
+                            Consumer<AppStreakProvider>(
+                              builder: (context, streakProvider, _) => _buildStreakCard(
+                                context, streakProvider.currentStreak, streakProvider.longestStreak,
+                                primary, label, secondaryLabel, cardColor,
+                              ),
+                            ),
                             const SizedBox(height: 16),
                             ReadingHeatmapWidget(
                               records: provider.records,
@@ -117,7 +123,7 @@ class ReadingPlanDashboard extends StatelessWidget {
     );
   }
 
-  Widget _buildStreakCard(BuildContext context, ReadingStats stats, Color primary, Color label, Color secondaryLabel, Color cardColor) {
+  Widget _buildStreakCard(BuildContext context, int currentStreak, int longestStreak, Color primary, Color label, Color secondaryLabel, Color cardColor) {
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(16),
@@ -141,12 +147,12 @@ class ReadingPlanDashboard extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  '${stats.currentStreak}-day Streak',
+                  '$currentStreak-day Streak',
                   style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: label, decoration: TextDecoration.none),
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  '${stats.longestStreak} day longest streak',
+                  '$longestStreak day longest streak',
                   style: TextStyle(fontSize: 13, color: secondaryLabel, decoration: TextDecoration.none),
                 ),
               ],
