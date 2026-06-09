@@ -7,6 +7,7 @@ import 'package:openbible/pages/choose_book_screen.dart';
 import 'package:openbible/pages/home_screen.dart';
 import 'package:openbible/pages/splash_screen.dart';
 import 'package:openbible/pages/split_screen.dart';
+import 'package:openbible/providers/app_streak_provider.dart';
 import 'package:openbible/providers/bible_provider.dart';
 import 'package:openbible/providers/reading_plan_provider.dart';
 import 'package:openbible/providers/verse_bookmark_provider.dart';
@@ -39,6 +40,9 @@ void main() async {
 
   await bibleProvider.loadVersions();
 
+  final appStreakProvider = AppStreakProvider();
+  await appStreakProvider.load();
+
   final readingPlanProvider = ReadingPlanProvider();
   await readingPlanProvider.load();
 
@@ -56,6 +60,7 @@ void main() async {
         ),
         ChangeNotifierProvider.value(value: dailyVerse),
         ChangeNotifierProvider.value(value: bibleProvider),
+        ChangeNotifierProvider.value(value: appStreakProvider),
         ChangeNotifierProvider.value(value: readingPlanProvider),
       ],
       child: const MainPage(),
