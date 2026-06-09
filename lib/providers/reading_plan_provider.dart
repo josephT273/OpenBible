@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 import 'package:openbible/models/reading_plan.dart';
+import 'package:openbible/services/notification_service.dart';
 import 'package:openbible/utils/bible_loader.dart';
 
 class ReadingPlanProvider extends ChangeNotifier {
@@ -226,6 +227,12 @@ class ReadingPlanProvider extends ChangeNotifier {
       'assignments_$id',
       entries.map((e) => e.toJson()).toList(),
     );
+
+    if (plan.reminderEnabled) {
+      try {
+        await NotificationService.instance.scheduleReadingPlanNotification(plan);
+      } catch (_) {}
+    }
 
     _markStatsDirty();
     notifyListeners();
@@ -519,6 +526,12 @@ class ReadingPlanProvider extends ChangeNotifier {
   // ─── Delete / Persist ──────────────────────────────────────────────────────
 
   Future<void> deletePlan(String planId) async {
+    try {
+      await NotificationService.instance.cancelNotification(
+        NotificationService.notificationIdForPlan(planId),
+      );
+    } catch (_) {}
+
     _plans.removeWhere((p) => p.id == planId);
     _entries.remove(planId);
     final box = await Hive.openBox('reading_plans');
@@ -527,6 +540,44 @@ class ReadingPlanProvider extends ChangeNotifier {
     await entryBox.delete('assignments_$planId');
     _markStatsDirty();
     notifyListeners();
+  }
+
+  Future<void> updatePlanReminder({
+    required String planId,
+    required bool reminderEnabled,
+    required int reminderHour,
+    required int reminderMinute,
+  }) async {
+    final index = _plans.indexWhere((p) => p.id == planId);
+    if (index == -1) return;
+
+    final old = _plans[index];
+    final updated = ReadingPlan(
+      id: old.id,
+      name: old.name,
+      type: old.type,
+      startDate: old.startDate,
+      endDate: old.endDate,
+      books: old.books,
+      createdAt: old.createdAt,
+      reminderEnabled: reminderEnabled,
+      reminderHour: reminderHour,
+      reminderMinute: reminderMinute,
+    );
+
+    _plans[index] = updated;
+    final box = await Hive.openBox('reading_plans');
+    await box.put('plans', _plans.map((p) => p.toJson()).toList());
+    notifyListeners();
+
+    final ns = NotificationService.instance;
+    if (reminderEnabled) {
+      await ns.scheduleReadingPlanNotification(updated);
+    } else {
+      await ns.cancelNotification(
+        NotificationService.notificationIdForPlan(planId),
+      );
+    }
   }
 
   Future<void> _saveEntries(String planId) async {
