@@ -158,8 +158,6 @@ class ReadingStats {
   final int totalChaptersRead;
   final int totalBooksCompleted;
   final int totalPlansCompleted;
-  final int currentStreak;
-  final int longestStreak;
   final int missedDays;
   final double consistency;
   final List<ReadingRecord> recentRecords;
@@ -168,8 +166,6 @@ class ReadingStats {
     this.totalChaptersRead = 0,
     this.totalBooksCompleted = 0,
     this.totalPlansCompleted = 0,
-    this.currentStreak = 0,
-    this.longestStreak = 0,
     this.missedDays = 0,
     this.consistency = 0.0,
     this.recentRecords = const [],
