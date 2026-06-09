@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:flutter/cupertino.dart';
+import 'package:openbible/utils/app_routes.dart';
 import 'package:openbible/utils/daily_verse.dart';
 import 'package:openbible/widgets/verse_actions_notes.dart';
 import 'package:provider/provider.dart';
@@ -78,12 +79,10 @@ class _DailyVerseWidgetState extends State<DailyVerseWidget>
         return AnimatedBuilder(
           animation: _pulseAnimation,
           builder: (context, _) => GestureDetector(
-            onTap: () => Navigator.push(
+            onTap: () => Navigator.pushNamed(
               context,
-              CupertinoPageRoute(
-                builder: (_) =>
-                    DailyVerseDetailPage(verse: dailyVerse.todayVerse),
-              ),
+              AppRoutes.dailyVerse,
+              arguments: {'verse': dailyVerse.todayVerse},
             ),
             child: Hero(
               tag: 'daily_verse_card',

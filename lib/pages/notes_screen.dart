@@ -3,7 +3,7 @@ import 'package:openbible/database/app_database.dart';
 import 'package:openbible/database/note_database.dart';
 import 'package:openbible/models/notes.dart';
 import 'package:openbible/models/verse_bookmark.dart';
-import 'package:openbible/pages/note_edit_screen.dart';
+import 'package:openbible/utils/app_routes.dart';
 
 class NotesScreen extends StatefulWidget {
   const NotesScreen({super.key});
@@ -98,9 +98,10 @@ class _NotesScreenState extends State<NotesScreen> {
   }
 
   Future<void> _openNoteEditor([Note? note]) async {
-    final result = await Navigator.push(
+    final result = await Navigator.pushNamed(
       context,
-      CupertinoPageRoute(builder: (_) => NoteEditScreen(note: note)),
+      AppRoutes.noteEdit,
+      arguments: note != null ? {'note': note.toJson()} : null,
     );
     if (result != null && result is Map<String, dynamic>) {
       await _addNote(result);

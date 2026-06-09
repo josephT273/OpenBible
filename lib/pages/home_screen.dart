@@ -5,9 +5,8 @@ import 'package:hive_flutter/hive_flutter.dart';
 import 'package:openbible/database/note_database.dart';
 import 'package:openbible/models/notes.dart';
 import 'package:openbible/models/update_info.dart';
-import 'package:openbible/pages/note_edit_screen.dart';
 import 'package:openbible/providers/app_streak_provider.dart';
-import 'package:openbible/providers/reading_plan_provider.dart';
+import 'package:openbible/utils/app_routes.dart';
 import 'package:openbible/theme/open_bible_theme.dart';
 import 'package:openbible/utils/installer.dart';
 import 'package:openbible/utils/update_service.dart';
@@ -345,9 +344,9 @@ class _HomeScreenState extends State<HomeScreen> {
               CupertinoButton(
                 padding: EdgeInsets.zero,
                 onPressed: () async {
-                  final result = await Navigator.push(
+                  final result = await Navigator.pushNamed(
                     context,
-                    CupertinoPageRoute(builder: (_) => const NoteEditScreen()),
+                    AppRoutes.noteEdit,
                   );
                   if (result != null && result is Map<String, dynamic>) {
                     await _addNote(result);

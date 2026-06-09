@@ -6,12 +6,11 @@ import 'package:openbible/database/app_database.dart';
 import 'package:openbible/database/note_database.dart';
 import 'package:openbible/models/notes.dart';
 import 'package:openbible/models/verse_bookmark.dart';
-import 'package:openbible/pages/bookmarks_screen.dart';
-import 'package:openbible/pages/verse_comparison_screen.dart';
 import 'package:openbible/providers/bible_provider.dart';
 import 'package:openbible/models/reading_plan.dart';
 import 'package:openbible/providers/reading_plan_provider.dart';
 import 'package:openbible/theme/font_settings_provider.dart';
+import 'package:openbible/utils/app_routes.dart';
 import 'package:openbible/utils/bible_class.dart';
 import 'package:openbible/utils/services.dart';
 import 'package:provider/provider.dart';
@@ -456,7 +455,7 @@ class _BibleScreenState extends State<BibleScreen> with WidgetsBindingObserver {
                     ),
                     const SizedBox(height: 16),
                     CupertinoButton.filled(
-                      onPressed: () => Navigator.pushNamed(context, '/manager'),
+                      onPressed: () => Navigator.pushNamed(context, AppRoutes.manager),
                       child: const Text("Go to Manager"),
                     ),
                   ],
@@ -477,7 +476,7 @@ class _BibleScreenState extends State<BibleScreen> with WidgetsBindingObserver {
               onPressed: () async {
                 final result = await Navigator.pushNamed(
                   context,
-                  "/books",
+                  AppRoutes.books,
                   arguments: {
                     "bookFile": currentBookKey,
                     "chapter": selectedChapter + 1,
@@ -503,7 +502,7 @@ class _BibleScreenState extends State<BibleScreen> with WidgetsBindingObserver {
               children: [
                 CupertinoButton(
                   padding: EdgeInsets.zero,
-                  onPressed: () => Navigator.pushNamed(context, '/split', arguments: {
+                  onPressed: () => Navigator.pushNamed(context, AppRoutes.split, arguments: {
                     'bookId': currentBookKey,
                     'chapter': selectedChapter + 1,
                   }),
@@ -512,9 +511,9 @@ class _BibleScreenState extends State<BibleScreen> with WidgetsBindingObserver {
                 CupertinoButton(
                   padding: EdgeInsets.zero,
                   onPressed: () async {
-                    final result = await Navigator.push(
+                    final result = await Navigator.pushNamed(
                       context,
-                      CupertinoPageRoute(builder: (_) => BookmarksScreen()),
+                      AppRoutes.bookmarks,
                     );
                     if (result is Map && result['navigateToVerse'] == true) {
                       _checkForSearchVerse();
@@ -1025,16 +1024,15 @@ class _BibleScreenState extends State<BibleScreen> with WidgetsBindingObserver {
                         primary,
                         () {
                           Navigator.pop(ctx);
-                          Navigator.push(
+                          Navigator.pushNamed(
                             context,
-                            CupertinoPageRoute(
-                              builder: (_) => VerseComparisonScreen(
-                                bookName: book,
-                                bookId: currentBookKey,
-                                chapter: chapter,
-                                verseNumber: verse,
-                              ),
-                            ),
+                            AppRoutes.verseComparison,
+                            arguments: {
+                              'bookName': book,
+                              'bookId': currentBookKey,
+                              'chapter': chapter,
+                              'verseNumber': verse,
+                            },
                           );
                         },
                       ),
@@ -1224,10 +1222,10 @@ class _BibleScreenState extends State<BibleScreen> with WidgetsBindingObserver {
           Expanded(
             child: GestureDetector(
               onTap: () async {
-                final result = await Navigator.pushNamed(
-                  context,
-                  "/books",
-                );
+                  final result = await Navigator.pushNamed(
+                    context,
+                    AppRoutes.books,
+                  );
                 if (result != null && result is Map) {
                   final bookKey = result["bookFile"] as int;
                   final chap = result["chapter"] as int;

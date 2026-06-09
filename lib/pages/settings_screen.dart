@@ -1,8 +1,8 @@
 import 'package:flutter/cupertino.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 import 'package:openbible/models/update_info.dart';
-import 'package:openbible/pages/feedback_screen.dart';
 import 'package:openbible/services/notification_service.dart';
+import 'package:openbible/utils/app_routes.dart';
 import 'package:openbible/theme/font_settings_provider.dart';
 import 'package:openbible/theme/open_bible_theme.dart';
 import 'package:openbible/utils/installer.dart';
@@ -75,7 +75,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
     if (value) {
       await service.requestPermissions();
-      await service.scheduleDailyVerseNotification();
+      await service.scheduleDailyVerseNotification(force: true);
     } else {
       await service.cancelDailyVerseNotification();
     }
@@ -133,7 +133,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           _notificationMinute = picked.minute;
         });
       }
-      await service.rescheduleNotifications();
+      await service.scheduleDailyVerseNotification(force: true);
     }
   }
 
@@ -850,7 +850,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
             icon: CupertinoIcons.book_fill,
             title: 'Bible Manager',
             subtitle: 'Download and manage Bible versions',
-            onTap: () => Navigator.pushNamed(context, "/manager"),
+            onTap: () => Navigator.pushNamed(context, AppRoutes.manager),
           ),
 
           _buildRow(
@@ -900,10 +900,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
             icon: CupertinoIcons.question_circle,
             title: 'Feedback',
             subtitle: 'Send feedback for developer',
-            onTap: () => Navigator.push(
-              context,
-              CupertinoPageRoute(builder: (_) => const FeedbackScreen()),
-            ),
+            onTap: () => Navigator.pushNamed(context, AppRoutes.feedback),
           ),
           Container(height: 0.5, color: CupertinoColors.separator),
           _buildRow(
