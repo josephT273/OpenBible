@@ -1,6 +1,7 @@
 import 'package:flutter/cupertino.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 import 'package:openbible/models/reading_plan.dart';
+import 'package:openbible/pages/reading_plan_setup_screen.dart';
 import 'package:openbible/providers/reading_plan_provider.dart';
 import 'package:provider/provider.dart';
 
@@ -17,7 +18,9 @@ class ReadingPlanDetailScreen extends StatelessWidget {
 
     return Consumer<ReadingPlanProvider>(
       builder: (context, provider, _) {
-        final entries = provider.getEntriesForPlan(plan.id);
+        // Use the latest plan data from provider to reflect reminder edits
+        final currentPlan = provider.plans.where((p) => p.id == plan.id).firstOrNull ?? plan;
+        final entries = provider.getEntriesForPlan(currentPlan.id);
         final total = entries.length;
         final completed = entries.where((e) => e.status == EntryStatus.completed).length;
         final missed = entries.where((e) => e.status == EntryStatus.missed).length;
@@ -32,19 +35,30 @@ class ReadingPlanDetailScreen extends StatelessWidget {
               onPressed: () => Navigator.pop(context),
             ),
             middle: Text(
-              plan.name,
+              currentPlan.name,
               overflow: TextOverflow.ellipsis,
             ),
-            trailing: CupertinoButton(
-              padding: EdgeInsets.zero,
-              child: Icon(CupertinoIcons.trash, size: 20, color: CupertinoColors.systemRed),
-              onPressed: () => _confirmDelete(context, provider),
+            trailing: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                CupertinoButton(
+                  padding: EdgeInsets.zero,
+                  child: Icon(CupertinoIcons.pencil, size: 20, color: primary),
+                  onPressed: () => _editReminder(context),
+                ),
+                CupertinoButton(
+                  padding: EdgeInsets.zero,
+                  child: Icon(CupertinoIcons.trash, size: 20, color: CupertinoColors.systemRed),
+                  onPressed: () => _confirmDelete(context, provider),
+                ),
+              ],
             ),
           ),
           child: SafeArea(
             child: Column(
               children: [
-                _buildStatsHeader(context, plan, completed, missed, remaining, total, primary, label, secondaryLabel),
+                _buildStatsHeader(context, currentPlan, completed, missed, remaining, total, primary, label, secondaryLabel),
+                _buildReminderRow(context, currentPlan, provider, primary, label, secondaryLabel),
                 Container(height: 1, color: CupertinoColors.separator),
                 Expanded(
                   child: entries.isEmpty
@@ -152,6 +166,168 @@ class ReadingPlanDetailScreen extends StatelessWidget {
             ],
           ),
         ],
+      ),
+    );
+  }
+
+  Widget _buildReminderRow(
+    BuildContext context,
+    ReadingPlan currentPlan,
+    ReadingPlanProvider provider,
+    Color primary,
+    Color label,
+    Color secondaryLabel,
+  ) {
+    final enabled = currentPlan.reminderEnabled;
+    final timeStr = '${currentPlan.reminderHour.toString().padLeft(2, '0')}:${currentPlan.reminderMinute.toString().padLeft(2, '0')}';
+
+    return GestureDetector(
+      onTap: () => _showReminderDialog(context, currentPlan, provider),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+        color: CupertinoColors.secondarySystemGroupedBackground.resolveFrom(context),
+        child: Row(
+          children: [
+            Icon(
+              CupertinoIcons.bell_fill,
+              size: 16,
+              color: enabled ? primary : secondaryLabel,
+            ),
+            const SizedBox(width: 8),
+            Text(
+              'Reminder',
+              style: TextStyle(
+                fontSize: 13,
+                color: secondaryLabel,
+                decoration: TextDecoration.none,
+              ),
+            ),
+            const SizedBox(width: 6),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+              decoration: BoxDecoration(
+                color: enabled
+                    ? CupertinoColors.systemGreen.withValues(alpha: 0.15)
+                    : CupertinoColors.separator.withValues(alpha: 0.3),
+                borderRadius: BorderRadius.circular(6),
+              ),
+              child: Text(
+                enabled ? 'On $timeStr' : 'Off',
+                style: TextStyle(
+                  fontSize: 11,
+                  fontWeight: FontWeight.w500,
+                  color: enabled ? CupertinoColors.systemGreen : secondaryLabel,
+                  decoration: TextDecoration.none,
+                ),
+              ),
+            ),
+            const Spacer(),
+            Icon(
+              CupertinoIcons.chevron_right,
+              size: 14,
+              color: secondaryLabel,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Future<void> _showReminderDialog(
+    BuildContext context,
+    ReadingPlan currentPlan,
+    ReadingPlanProvider provider,
+  ) async {
+    bool localEnabled = currentPlan.reminderEnabled;
+    int localHour = currentPlan.reminderHour;
+    int localMinute = currentPlan.reminderMinute;
+
+    await showCupertinoModalPopup(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDialogState) {
+          final surface = CupertinoTheme.of(ctx).scaffoldBackgroundColor;
+          final primary = CupertinoTheme.of(ctx).primaryColor;
+          final label = CupertinoColors.label.resolveFrom(ctx);
+
+          return Container(
+            color: surface,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Container(
+                  height: 44,
+                  alignment: Alignment.centerRight,
+                  child: Row(
+                    children: [
+                      CupertinoButton(
+                        padding: const EdgeInsets.symmetric(horizontal: 16),
+                        onPressed: () => Navigator.pop(ctx),
+                        child: const Text('Cancel'),
+                      ),
+                      const Spacer(),
+                      CupertinoButton(
+                        padding: const EdgeInsets.symmetric(horizontal: 16),
+                        onPressed: () {
+                          Navigator.pop(ctx);
+                          provider.updatePlanReminder(
+                            planId: currentPlan.id,
+                            reminderEnabled: localEnabled,
+                            reminderHour: localHour,
+                            reminderMinute: localMinute,
+                          );
+                        },
+                        child: Text('Save', style: TextStyle(color: primary)),
+                      ),
+                    ],
+                  ),
+                ),
+                Container(
+                  height: 0.5,
+                  color: CupertinoColors.separator,
+                ),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                  child: Row(
+                    children: [
+                      Text(
+                        'Enable Reminder',
+                        style: TextStyle(
+                          fontSize: 16,
+                          color: label,
+                          decoration: TextDecoration.none,
+                        ),
+                      ),
+                      const Spacer(),
+                      CupertinoSwitch(
+                        value: localEnabled,
+                        onChanged: (v) =>
+                            setDialogState(() => localEnabled = v),
+                        activeTrackColor: primary,
+                      ),
+                    ],
+                  ),
+                ),
+                if (localEnabled)
+                  SizedBox(
+                    height: 216,
+                    child: CupertinoDatePicker(
+                      mode: CupertinoDatePickerMode.time,
+                      initialDateTime: DateTime(
+                        2026, 1, 1, localHour, localMinute,
+                      ),
+                      onDateTimeChanged: (dt) {
+                        setDialogState(() {
+                          localHour = dt.hour;
+                          localMinute = dt.minute;
+                        });
+                      },
+                    ),
+                  ),
+              ],
+            ),
+          );
+        },
       ),
     );
   }
@@ -342,6 +518,20 @@ class ReadingPlanDetailScreen extends StatelessWidget {
     final today = DateTime.now();
     final endDate = DateTime(plan.endDate.year, plan.endDate.month, plan.endDate.day);
     return today.isAfter(endDate);
+  }
+
+  Future<void> _editReminder(BuildContext context) async {
+    final result = await Navigator.push(
+      context,
+      CupertinoPageRoute(
+        builder: (_) => ReadingPlanSetupScreen(
+          existingPlan: plan,
+        ),
+      ),
+    );
+    if (result == true && context.mounted) {
+      Navigator.pop(context, 'updated');
+    }
   }
 
   void _confirmDelete(BuildContext context, ReadingPlanProvider provider) {

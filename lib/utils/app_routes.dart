@@ -59,8 +59,14 @@ class AppRoutes {
           builder: (_) => const ReadingPlanDashboard(),
         );
       case readingPlanNew:
+        final args = settings.arguments as Map<String, dynamic>?;
+        final planJson = args?['plan'] as Map<String, dynamic>?;
         return CupertinoPageRoute(
-          builder: (_) => const ReadingPlanSetupScreen(),
+          builder: (_) => ReadingPlanSetupScreen(
+            existingPlan: planJson != null
+                ? ReadingPlan.fromJson(planJson)
+                : null,
+          ),
         );
       case readingPlanDetail:
         final args = settings.arguments as Map<String, dynamic>?;
