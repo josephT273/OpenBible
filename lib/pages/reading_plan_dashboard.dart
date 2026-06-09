@@ -16,19 +16,20 @@ class ReadingPlanDashboard extends StatelessWidget {
     final primary = CupertinoTheme.of(context).primaryColor;
     final label = CupertinoColors.label.resolveFrom(context);
     final secondaryLabel = CupertinoColors.secondaryLabel.resolveFrom(context);
-    final cardColor = CupertinoColors.secondarySystemGroupedBackground.resolveFrom(context);
-    final fillColor = CupertinoColors.tertiarySystemGroupedBackground.resolveFrom(context);
+    final cardColor = CupertinoColors.secondarySystemGroupedBackground
+        .resolveFrom(context);
+    final fillColor = CupertinoColors.tertiarySystemGroupedBackground
+        .resolveFrom(context);
 
     return Consumer<ReadingPlanProvider>(
       builder: (context, provider, _) {
         final plans = provider.plans;
-        final todaySchedule = provider.getTodaySchedule();
         final stats = provider.stats;
-        final missed = provider.getMissedEntries();
-        final upcoming = provider.getUpcomingSchedules(days: 7);
 
         return CupertinoPageScaffold(
-          backgroundColor: CupertinoColors.systemGroupedBackground.resolveFrom(context),
+          backgroundColor: CupertinoColors.systemGroupedBackground.resolveFrom(
+            context,
+          ),
           navigationBar: CupertinoNavigationBar(
             leading: CupertinoButton(
               padding: EdgeInsets.zero,
@@ -41,7 +42,9 @@ class ReadingPlanDashboard extends StatelessWidget {
               child: const Icon(CupertinoIcons.add),
               onPressed: () => Navigator.push(
                 context,
-                CupertinoPageRoute(builder: (_) => const ReadingPlanSetupScreen()),
+                CupertinoPageRoute(
+                  builder: (_) => const ReadingPlanSetupScreen(),
+                ),
               ),
             ),
           ),
@@ -56,13 +59,17 @@ class ReadingPlanDashboard extends StatelessWidget {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            _buildPlansGrid(context, plans, provider, primary, label, secondaryLabel, cardColor, fillColor),
-                            const SizedBox(height: 20),
                             Consumer<AppStreakProvider>(
-                              builder: (context, streakProvider, _) => _buildStreakCard(
-                                context, streakProvider.currentStreak, streakProvider.longestStreak,
-                                primary, label, secondaryLabel, cardColor,
-                              ),
+                              builder: (context, streakProvider, _) =>
+                                  _buildStreakCard(
+                                    context,
+                                    streakProvider.currentStreak,
+                                    streakProvider.longestStreak,
+                                    primary,
+                                    label,
+                                    secondaryLabel,
+                                    cardColor,
+                                  ),
                             ),
                             const SizedBox(height: 16),
                             ReadingHeatmapWidget(
@@ -70,19 +77,25 @@ class ReadingPlanDashboard extends StatelessWidget {
                               onYearChanged: (_) {},
                             ),
                             const SizedBox(height: 16),
-                            _buildStatsRow(stats, primary, label, secondaryLabel, cardColor),
-                            if (todaySchedule != null) ...[
-                              const SizedBox(height: 20),
-                              _buildTodayReading(context, todaySchedule, primary, label, secondaryLabel, cardColor),
-                            ],
-                            if (missed.isNotEmpty) ...[
-                              const SizedBox(height: 20),
-                              _buildMissedReadings(context, missed, primary, label, secondaryLabel, cardColor, fillColor),
-                            ],
-                            if (upcoming.isNotEmpty) ...[
-                              const SizedBox(height: 20),
-                              _buildUpcoming(context, upcoming, primary, label, secondaryLabel, cardColor),
-                            ],
+                            _buildStatsRow(
+                              stats,
+                              primary,
+                              label,
+                              secondaryLabel,
+                              cardColor,
+                            ),
+                            const SizedBox(height: 16),
+                            _buildPlansGrid(
+                              context,
+                              plans,
+                              provider,
+                              primary,
+                              label,
+                              secondaryLabel,
+                              cardColor,
+                              fillColor,
+                            ),
+                            const SizedBox(height: 20),
                           ],
                         ),
                       ),
@@ -94,7 +107,12 @@ class ReadingPlanDashboard extends StatelessWidget {
     );
   }
 
-  Widget _buildEmpty(BuildContext context, Color primary, Color label, Color secondaryLabel) {
+  Widget _buildEmpty(
+    BuildContext context,
+    Color primary,
+    Color label,
+    Color secondaryLabel,
+  ) {
     return Center(
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
@@ -103,21 +121,38 @@ class ReadingPlanDashboard extends StatelessWidget {
           const SizedBox(height: 16),
           Text(
             'No reading plans yet',
-            style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600, color: label, decoration: TextDecoration.none),
+            style: TextStyle(
+              fontSize: 18,
+              fontWeight: FontWeight.w600,
+              color: label,
+              decoration: TextDecoration.none,
+            ),
           ),
           const SizedBox(height: 8),
           Text(
             'Create a plan to start your journey',
-            style: TextStyle(fontSize: 14, color: secondaryLabel, decoration: TextDecoration.none),
+            style: TextStyle(
+              fontSize: 14,
+              color: secondaryLabel,
+              decoration: TextDecoration.none,
+            ),
           ),
           const SizedBox(height: 24),
           CupertinoButton(
             color: primary,
             borderRadius: BorderRadius.circular(12),
-            child: Text('Create Plan', style: TextStyle(color: CupertinoColors.white, decoration: TextDecoration.none)),
+            child: Text(
+              'Create Plan',
+              style: TextStyle(
+                color: CupertinoColors.white,
+                decoration: TextDecoration.none,
+              ),
+            ),
             onPressed: () => Navigator.push(
               context,
-              CupertinoPageRoute(builder: (_) => const ReadingPlanSetupScreen()),
+              CupertinoPageRoute(
+                builder: (_) => const ReadingPlanSetupScreen(),
+              ),
             ),
           ),
         ],
@@ -142,7 +177,12 @@ class ReadingPlanDashboard extends StatelessWidget {
       children: [
         Text(
           'Your Plans',
-          style: TextStyle(fontSize: 17, fontWeight: FontWeight.w600, color: label, decoration: TextDecoration.none),
+          style: TextStyle(
+            fontSize: 17,
+            fontWeight: FontWeight.w600,
+            color: label,
+            decoration: TextDecoration.none,
+          ),
         ),
         const SizedBox(height: 12),
         LayoutBuilder(
@@ -162,7 +202,16 @@ class ReadingPlanDashboard extends StatelessWidget {
               itemCount: plans.length,
               itemBuilder: (context, index) {
                 final plan = plans[index];
-                return _buildPlanCard(context, plan, provider, primary, label, secondaryLabel, cardColor, fillColor);
+                return _buildPlanCard(
+                  context,
+                  plan,
+                  provider,
+                  primary,
+                  label,
+                  secondaryLabel,
+                  cardColor,
+                  fillColor,
+                );
               },
             );
           },
@@ -206,21 +255,34 @@ class ReadingPlanDashboard extends StatelessWidget {
                 Expanded(
                   child: Text(
                     plan.name,
-                    style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: label, decoration: TextDecoration.none),
+                    style: TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w600,
+                      color: label,
+                      decoration: TextDecoration.none,
+                    ),
                     overflow: TextOverflow.ellipsis,
                     maxLines: 1,
                   ),
                 ),
                 const SizedBox(width: 6),
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 7,
+                    vertical: 2,
+                  ),
                   decoration: BoxDecoration(
                     color: statusColor.withValues(alpha: 0.15),
                     borderRadius: BorderRadius.circular(8),
                   ),
                   child: Text(
                     statusLabel,
-                    style: TextStyle(fontSize: 10, fontWeight: FontWeight.w600, color: statusColor, decoration: TextDecoration.none),
+                    style: TextStyle(
+                      fontSize: 10,
+                      fontWeight: FontWeight.w600,
+                      color: statusColor,
+                      decoration: TextDecoration.none,
+                    ),
                   ),
                 ),
               ],
@@ -230,16 +292,30 @@ class ReadingPlanDashboard extends StatelessWidget {
             const SizedBox(height: 6),
             Text(
               '$completed / $total chapters',
-              style: TextStyle(fontSize: 11, color: secondaryLabel, decoration: TextDecoration.none),
+              style: TextStyle(
+                fontSize: 11,
+                color: secondaryLabel,
+                decoration: TextDecoration.none,
+              ),
             ),
             Text(
               '$remaining remaining',
-              style: TextStyle(fontSize: 11, color: remaining > 0 ? CupertinoColors.systemOrange : CupertinoColors.systemGreen, decoration: TextDecoration.none),
+              style: TextStyle(
+                fontSize: 11,
+                color: remaining > 0
+                    ? CupertinoColors.systemOrange
+                    : CupertinoColors.systemGreen,
+                decoration: TextDecoration.none,
+              ),
             ),
             const Spacer(),
             Text(
               '${plan.startDate.month}/${plan.startDate.day} — ${plan.endDate.month}/${plan.endDate.day}',
-              style: TextStyle(fontSize: 10, color: secondaryLabel, decoration: TextDecoration.none),
+              style: TextStyle(
+                fontSize: 10,
+                color: secondaryLabel,
+                decoration: TextDecoration.none,
+              ),
             ),
           ],
         ),
@@ -249,7 +325,15 @@ class ReadingPlanDashboard extends StatelessWidget {
 
   // ─── Streak Card ────────────────────────────────────────────────────────────
 
-  Widget _buildStreakCard(BuildContext context, int currentStreak, int longestStreak, Color primary, Color label, Color secondaryLabel, Color cardColor) {
+  Widget _buildStreakCard(
+    BuildContext context,
+    int currentStreak,
+    int longestStreak,
+    Color primary,
+    Color label,
+    Color secondaryLabel,
+    Color cardColor,
+  ) {
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(16),
@@ -265,7 +349,11 @@ class ReadingPlanDashboard extends StatelessWidget {
               color: CupertinoColors.systemOrange.withValues(alpha: 0.15),
               borderRadius: BorderRadius.circular(12),
             ),
-            child: const Icon(CupertinoIcons.flame_fill, color: CupertinoColors.systemOrange, size: 28),
+            child: const Icon(
+              CupertinoIcons.flame_fill,
+              color: CupertinoColors.systemOrange,
+              size: 28,
+            ),
           ),
           const SizedBox(width: 16),
           Expanded(
@@ -274,12 +362,21 @@ class ReadingPlanDashboard extends StatelessWidget {
               children: [
                 Text(
                   '$currentStreak-day Streak',
-                  style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: label, decoration: TextDecoration.none),
+                  style: TextStyle(
+                    fontSize: 20,
+                    fontWeight: FontWeight.bold,
+                    color: label,
+                    decoration: TextDecoration.none,
+                  ),
                 ),
                 const SizedBox(height: 4),
                 Text(
                   '$longestStreak day longest streak',
-                  style: TextStyle(fontSize: 13, color: secondaryLabel, decoration: TextDecoration.none),
+                  style: TextStyle(
+                    fontSize: 13,
+                    color: secondaryLabel,
+                    decoration: TextDecoration.none,
+                  ),
                 ),
               ],
             ),
@@ -291,19 +388,49 @@ class ReadingPlanDashboard extends StatelessWidget {
 
   // ─── Stats Row ──────────────────────────────────────────────────────────────
 
-  Widget _buildStatsRow(ReadingStats stats, Color primary, Color label, Color secondaryLabel, Color cardColor) {
+  Widget _buildStatsRow(
+    ReadingStats stats,
+    Color primary,
+    Color label,
+    Color secondaryLabel,
+    Color cardColor,
+  ) {
     return Row(
       children: [
-        _statTile('${stats.totalChaptersRead}', 'Chapters', label, secondaryLabel, cardColor),
+        _statTile(
+          '${stats.totalChaptersRead}',
+          'Chapters',
+          label,
+          secondaryLabel,
+          cardColor,
+        ),
         const SizedBox(width: 8),
-        _statTile('${stats.totalBooksCompleted}', 'Books', label, secondaryLabel, cardColor),
+        _statTile(
+          '${stats.totalBooksCompleted}',
+          'Books',
+          label,
+          secondaryLabel,
+          cardColor,
+        ),
         const SizedBox(width: 8),
-        _statTile('${stats.totalPlansCompleted}', 'Plans Done', label, secondaryLabel, cardColor),
+        _statTile(
+          '${stats.totalPlansCompleted}',
+          'Plans Done',
+          label,
+          secondaryLabel,
+          cardColor,
+        ),
       ],
     );
   }
 
-  Widget _statTile(String value, String desc, Color label, Color secondaryLabel, Color cardColor) {
+  Widget _statTile(
+    String value,
+    String desc,
+    Color label,
+    Color secondaryLabel,
+    Color cardColor,
+  ) {
     return Expanded(
       child: Container(
         padding: const EdgeInsets.symmetric(vertical: 12),
@@ -315,198 +442,25 @@ class ReadingPlanDashboard extends StatelessWidget {
           children: [
             Text(
               value,
-              style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: label, decoration: TextDecoration.none),
+              style: TextStyle(
+                fontSize: 18,
+                fontWeight: FontWeight.bold,
+                color: label,
+                decoration: TextDecoration.none,
+              ),
             ),
             const SizedBox(height: 2),
             Text(
               desc,
-              style: TextStyle(fontSize: 11, color: secondaryLabel, decoration: TextDecoration.none),
+              style: TextStyle(
+                fontSize: 11,
+                color: secondaryLabel,
+                decoration: TextDecoration.none,
+              ),
             ),
           ],
         ),
       ),
-    );
-  }
-
-  // ─── Today's Reading ────────────────────────────────────────────────────────
-
-  Widget _buildTodayReading(BuildContext context, DaySchedule today, Color primary, Color label, Color secondaryLabel, Color cardColor) {
-    final done = today.entries.where((e) => e.status == EntryStatus.completed).length;
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
-          children: [
-            Text(
-              "Today's Reading",
-              style: TextStyle(fontSize: 17, fontWeight: FontWeight.w600, color: label, decoration: TextDecoration.none),
-            ),
-            const Spacer(),
-            Text(
-              '$done/${today.totalCount}',
-              style: TextStyle(fontSize: 13, color: secondaryLabel, decoration: TextDecoration.none),
-            ),
-          ],
-        ),
-        const SizedBox(height: 10),
-        ...today.entries.map((entry) {
-          final isDone = entry.status == EntryStatus.completed;
-          final isPending = entry.status == EntryStatus.pending;
-          return Container(
-            margin: const EdgeInsets.only(bottom: 8),
-            padding: const EdgeInsets.all(14),
-            decoration: BoxDecoration(
-              color: cardColor,
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(
-                color: isDone
-                    ? CupertinoColors.systemGreen.withValues(alpha: 0.3)
-                    : CupertinoColors.separator,
-              ),
-            ),
-            child: Row(
-              children: [
-                Icon(
-                  isDone
-                      ? CupertinoIcons.check_mark_circled_solid
-                      : isPending
-                          ? CupertinoIcons.circle
-                          : CupertinoIcons.exclamationmark_circle_fill,
-                  color: isDone
-                      ? CupertinoColors.systemGreen
-                      : isPending
-                          ? primary
-                          : CupertinoColors.systemRed,
-                  size: 26,
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: GestureDetector(
-                    onTap: () => _navigateToChapter(context, entry.book, entry.chapter),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          '${entry.book} ${entry.chapter}',
-                          style: TextStyle(
-                            fontSize: 16,
-                            fontWeight: FontWeight.w600,
-                            color: label,
-                            decoration: TextDecoration.none,
-                          ),
-                        ),
-                        Text(
-                          isDone ? 'Completed' : isPending ? 'Tap to read →' : 'Missed',
-                          style: TextStyle(fontSize: 12, color: isDone ? CupertinoColors.systemGreen : isPending ? primary : CupertinoColors.systemRed, decoration: TextDecoration.none),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          );
-        }),
-      ],
-    );
-  }
-
-  // ─── Missed Readings ────────────────────────────────────────────────────────
-
-  Widget _buildMissedReadings(BuildContext context, List<ScheduleEntry> missed, Color primary, Color label, Color secondaryLabel, Color cardColor, Color fillColor) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
-          children: [
-            const Icon(CupertinoIcons.exclamationmark_triangle_fill, color: CupertinoColors.systemRed, size: 16),
-            const SizedBox(width: 6),
-            Text(
-              'Missed Readings (${missed.length})',
-              style: TextStyle(fontSize: 17, fontWeight: FontWeight.w600, color: CupertinoColors.systemRed, decoration: TextDecoration.none),
-            ),
-          ],
-        ),
-        const SizedBox(height: 10),
-        ...missed.take(10).map((entry) {
-          return Container(
-            margin: const EdgeInsets.only(bottom: 6),
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-            decoration: BoxDecoration(
-              color: cardColor,
-              borderRadius: BorderRadius.circular(10),
-              border: Border.all(color: CupertinoColors.systemRed.withValues(alpha: 0.2)),
-            ),
-            child: Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    '${entry.book} ${entry.chapter} — ${entry.date.month}/${entry.date.day}',
-                    style: TextStyle(fontSize: 14, color: label, decoration: TextDecoration.none),
-                  ),
-                ),
-                CupertinoButton(
-                  padding: const EdgeInsets.symmetric(horizontal: 8),
-                  child: Text('Catch Up', style: TextStyle(fontSize: 12, color: primary, decoration: TextDecoration.none)),
-                  onPressed: () => _navigateToChapter(context, entry.book, entry.chapter),
-                ),
-              ],
-            ),
-          );
-        }),
-        if (missed.length > 10)
-          Text(
-            '+${missed.length - 10} more',
-            style: TextStyle(fontSize: 12, color: secondaryLabel, decoration: TextDecoration.none),
-          ),
-      ],
-    );
-  }
-
-  // ─── Upcoming ───────────────────────────────────────────────────────────────
-
-  Widget _buildUpcoming(BuildContext context, List<DaySchedule> upcoming, Color primary, Color label, Color secondaryLabel, Color cardColor) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          'Upcoming',
-          style: TextStyle(fontSize: 17, fontWeight: FontWeight.w600, color: label, decoration: TextDecoration.none),
-        ),
-        const SizedBox(height: 10),
-        ...upcoming.map((day) {
-          final dayStr = day.date == DateTime.now() ? 'Today' : '${day.date.month}/${day.date.day}';
-          return Container(
-            margin: const EdgeInsets.only(bottom: 6),
-            padding: const EdgeInsets.all(12),
-            decoration: BoxDecoration(
-              color: cardColor,
-              borderRadius: BorderRadius.circular(10),
-            ),
-            child: Row(
-              children: [
-                Text(
-                  dayStr,
-                  style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: secondaryLabel, decoration: TextDecoration.none),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Text(
-                    day.entries.map((e) => '${e.book} ${e.chapter}').join(', '),
-                    style: TextStyle(fontSize: 13, color: label, decoration: TextDecoration.none),
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ),
-                Text(
-                  '${day.completedCount}/${day.totalCount}',
-                  style: TextStyle(fontSize: 12, color: secondaryLabel, decoration: TextDecoration.none),
-                ),
-              ],
-            ),
-          );
-        }),
-      ],
     );
   }
 
@@ -528,20 +482,29 @@ class ReadingPlanDashboard extends StatelessWidget {
 
   bool _isOverdue(ReadingPlan plan) {
     final today = DateTime.now();
-    final endDate = DateTime(plan.endDate.year, plan.endDate.month, plan.endDate.day);
+    final endDate = DateTime(
+      plan.endDate.year,
+      plan.endDate.month,
+      plan.endDate.day,
+    );
     return today.isAfter(endDate) && plan.startDate.isBefore(today);
   }
 
-  void _openDetailScreen(BuildContext context, ReadingPlan plan) {
-    Navigator.push(
+  Future<void> _openDetailScreen(BuildContext context, ReadingPlan plan) async {
+    final result = await Navigator.push<String>(
       context,
-      CupertinoPageRoute(
-        builder: (_) => ReadingPlanDetailScreen(plan: plan),
-      ),
+      CupertinoPageRoute(builder: (_) => ReadingPlanDetailScreen(plan: plan)),
     );
+    if (result == 'navigate' && context.mounted) {
+      Navigator.pop(context, 'navigate');
+    }
   }
 
-  void _navigateToChapter(BuildContext context, String book, int chapter) async {
+  void _navigateToChapter(
+    BuildContext context,
+    String book,
+    int chapter,
+  ) async {
     final settingsBox = await Hive.openBox('settings');
     await settingsBox.put('lastBook', book);
     await settingsBox.put('lastChapter', chapter);
