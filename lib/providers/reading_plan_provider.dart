@@ -7,14 +7,10 @@ class ReadingPlanProvider extends ChangeNotifier {
   List<ReadingPlan> _plans = [];
   final Map<String, List<ScheduleEntry>> _entries = {};
   final List<ReadingRecord> _records = [];
-  int _currentStreak = 0;
-  int _longestStreak = 0;
   ReadingStats _cachedStats = const ReadingStats();
   bool _statsDirty = true;
 
   List<ReadingPlan> get plans => List.unmodifiable(_plans);
-  int get currentStreak => _currentStreak;
-  int get longestStreak => _longestStreak;
   List<ReadingRecord> get records => List.unmodifiable(_records);
   ReadingStats get stats {
     if (_statsDirty) {
@@ -31,7 +27,6 @@ class ReadingPlanProvider extends ChangeNotifier {
     await _loadPlans();
     await _loadRecords();
     await _detectMissedEntries();
-    _computeStreaks();
     notifyListeners();
   }
 
@@ -282,19 +277,20 @@ class ReadingPlanProvider extends ChangeNotifier {
     final now = DateTime.now();
     await _addReadingRecord(now, 1);
 
-    final todaySchedule = getTodaySchedule();
-    if (todaySchedule != null) {
-      for (final entry in todaySchedule.entries) {
-        if (entry.book == book && entry.chapter == chapter &&
-            entry.status == EntryStatus.pending) {
-          entry.status = EntryStatus.completed;
-          await _saveEntries(entry.planId);
+    // Mark matching entries across all plans and dates (catch-up included)
+    for (final plan in _plans) {
+      bool changed = false;
+      for (final e in _entries[plan.id] ?? []) {
+        if (e.book == book && e.chapter == chapter &&
+            e.status != EntryStatus.completed) {
+          e.status = EntryStatus.completed;
+          changed = true;
         }
       }
+      if (changed) await _saveEntries(plan.id);
     }
 
     _markStatsDirty();
-    await _updateStreak();
     notifyListeners();
   }
 
@@ -365,7 +361,6 @@ class ReadingPlanProvider extends ChangeNotifier {
     await _saveEntries(planId);
     await _addReadingRecord(DateTime.now(), match.length);
     _markStatsDirty();
-    await _updateStreak();
     notifyListeners();
   }
 
@@ -406,72 +401,6 @@ class ReadingPlanProvider extends ChangeNotifier {
       }
       if (changed) await _saveEntries(plan.id);
     }
-  }
-
-  // ─── Streak Management ─────────────────────────────────────────────────────
-
-  Future<void> _updateStreak() async {
-    _computeStreaks();
-    final streakBox = await Hive.openBox('reading_streak');
-    await streakBox.put('streak', _currentStreak);
-    await streakBox.put('longestStreak', _longestStreak);
-    await streakBox.put(
-      'lastReadDate',
-      DateTime.now().toIso8601String().substring(0, 10),
-    );
-  }
-
-  void _computeStreaks() {
-    final dates = <DateTime>{};
-    for (final plan in _plans) {
-      for (final e in _entries[plan.id] ?? []) {
-        if (e.status == EntryStatus.completed) {
-          dates.add(DateTime(e.date.year, e.date.month, e.date.day));
-        }
-      }
-    }
-
-    final sorted = dates.toList()..sort();
-    if (sorted.isEmpty) {
-      _currentStreak = 0;
-      _longestStreak = 0;
-      return;
-    }
-
-    final today = DateTime.now();
-    final todayDate = DateTime(today.year, today.month, today.day);
-
-    int currentRun = 0;
-    int longestRun = 0;
-    int run = 1;
-
-    for (int i = 1; i < sorted.length; i++) {
-      final diff = sorted[i].difference(sorted[i - 1]).inDays;
-      if (diff == 1) {
-        run++;
-      } else {
-        if (run > longestRun) longestRun = run;
-        run = 1;
-      }
-    }
-    if (run > longestRun) longestRun = run;
-
-    if (sorted.last == todayDate || sorted.last == todayDate.subtract(const Duration(days: 1))) {
-      currentRun = 1;
-      for (int i = sorted.length - 2; i >= 0; i--) {
-        final diff = sorted[i + 1].difference(sorted[i]).inDays;
-        if (diff == 1) {
-          currentRun++;
-        } else {
-          break;
-        }
-      }
-    } else {
-      currentRun = 0;
-    }
-
-    _currentStreak = currentRun;
-    _longestStreak = longestRun;
   }
 
   // ─── Reading Records (Heatmap data) ────────────────────────────────────────
@@ -563,8 +492,6 @@ class ReadingPlanProvider extends ChangeNotifier {
       totalChaptersRead: totalChaptersRead,
       totalBooksCompleted: booksCompletedSet.length,
       totalPlansCompleted: totalPlansCompleted,
-      currentStreak: _currentStreak,
-      longestStreak: _longestStreak,
       missedDays: missedDays,
       consistency: consistency,
       recentRecords: oldestRecords.reversed.toList(),
