@@ -34,17 +34,13 @@ class ReadingHeatmapWidget extends StatelessWidget {
       }
     }
 
-    final maxChapters = recordMap.values.isEmpty
-        ? 1
-        : recordMap.values.reduce((a, b) => a > b ? a : b);
-
     Color cellColor(int? count) {
       if (count == null || count == 0) return fillColor;
-      final intensity = (count / maxChapters).clamp(0.0, 1.0);
-      if (intensity < 0.25) return primary.withValues(alpha: 0.15);
-      if (intensity < 0.5) return primary.withValues(alpha: 0.35);
-      if (intensity < 0.75) return primary.withValues(alpha: 0.55);
-      return primary.withValues(alpha: 0.8);
+      if (count <= 1) return primary.withValues(alpha: 0.15);
+      if (count <= 5) return primary.withValues(alpha: 0.35);
+      if (count <= 10) return primary.withValues(alpha: 0.55);
+      if (count <= 20) return primary.withValues(alpha: 0.7);
+      return primary.withValues(alpha: 0.85);
     }
 
     final firstWeekday = startOfYear.weekday;
@@ -167,15 +163,16 @@ class ReadingHeatmapWidget extends StatelessWidget {
                 const SizedBox(height: 8),
                 Row(
                   children: [
-                    Text('Less', style: TextStyle(fontSize: 9, color: secondaryLabel, decoration: TextDecoration.none)),
+                    Text('0', style: TextStyle(fontSize: 9, color: secondaryLabel, decoration: TextDecoration.none)),
                     const SizedBox(width: 4),
                     Container(width: 10, height: 10, decoration: BoxDecoration(color: cellColor(null), borderRadius: BorderRadius.circular(2))),
                     Container(width: 10, height: 10, decoration: BoxDecoration(color: cellColor(1), borderRadius: BorderRadius.circular(2))),
-                    Container(width: 10, height: 10, decoration: BoxDecoration(color: primary.withValues(alpha: 0.35), borderRadius: BorderRadius.circular(2))),
-                    Container(width: 10, height: 10, decoration: BoxDecoration(color: primary.withValues(alpha: 0.55), borderRadius: BorderRadius.circular(2))),
-                    Container(width: 10, height: 10, decoration: BoxDecoration(color: primary.withValues(alpha: 0.8), borderRadius: BorderRadius.circular(2))),
+                    Container(width: 10, height: 10, decoration: BoxDecoration(color: cellColor(5), borderRadius: BorderRadius.circular(2))),
+                    Container(width: 10, height: 10, decoration: BoxDecoration(color: cellColor(10), borderRadius: BorderRadius.circular(2))),
+                    Container(width: 10, height: 10, decoration: BoxDecoration(color: cellColor(20), borderRadius: BorderRadius.circular(2))),
+                    Container(width: 10, height: 10, decoration: BoxDecoration(color: cellColor(21), borderRadius: BorderRadius.circular(2))),
                     const SizedBox(width: 4),
-                    Text('More', style: TextStyle(fontSize: 9, color: secondaryLabel, decoration: TextDecoration.none)),
+                    Text('20+', style: TextStyle(fontSize: 9, color: secondaryLabel, decoration: TextDecoration.none)),
                   ],
                 ),
               ],
