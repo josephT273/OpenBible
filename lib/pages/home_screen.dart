@@ -6,6 +6,7 @@ import 'package:openbible/database/note_database.dart';
 import 'package:openbible/models/notes.dart';
 import 'package:openbible/models/update_info.dart';
 import 'package:openbible/pages/note_edit_screen.dart';
+import 'package:openbible/providers/app_streak_provider.dart';
 import 'package:openbible/providers/reading_plan_provider.dart';
 import 'package:openbible/theme/open_bible_theme.dart';
 import 'package:openbible/utils/installer.dart';
@@ -496,7 +497,7 @@ class _HomeScreenState extends State<HomeScreen> {
               size: 16,
             ),
             const SizedBox(width: 3),
-            Consumer<ReadingPlanProvider>(
+            Consumer<AppStreakProvider>(
               builder: (context, provider, _) => Text(
                 '${provider.currentStreak}',
                 style: const TextStyle(
