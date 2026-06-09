@@ -1,9 +1,7 @@
 import 'package:flutter/cupertino.dart';
-import 'package:hive_flutter/hive_flutter.dart';
 import 'package:openbible/models/reading_plan.dart';
-import 'package:openbible/pages/reading_plan_detail_screen.dart';
-import 'package:openbible/pages/reading_plan_setup_screen.dart';
 import 'package:openbible/providers/app_streak_provider.dart';
+import 'package:openbible/utils/app_routes.dart';
 import 'package:openbible/providers/reading_plan_provider.dart';
 import 'package:openbible/widgets/reading_heatmap_widget.dart';
 import 'package:provider/provider.dart';
@@ -40,12 +38,7 @@ class ReadingPlanDashboard extends StatelessWidget {
             trailing: CupertinoButton(
               padding: EdgeInsets.zero,
               child: const Icon(CupertinoIcons.add),
-              onPressed: () => Navigator.push(
-                context,
-                CupertinoPageRoute(
-                  builder: (_) => const ReadingPlanSetupScreen(),
-                ),
-              ),
+              onPressed: () => Navigator.pushNamed(context, AppRoutes.readingPlanNew),
             ),
           ),
           child: SafeArea(
@@ -148,12 +141,7 @@ class ReadingPlanDashboard extends StatelessWidget {
                 decoration: TextDecoration.none,
               ),
             ),
-            onPressed: () => Navigator.push(
-              context,
-              CupertinoPageRoute(
-                builder: (_) => const ReadingPlanSetupScreen(),
-              ),
-            ),
+            onPressed: () => Navigator.pushNamed(context, AppRoutes.readingPlanNew),
           ),
         ],
       ),
@@ -491,24 +479,12 @@ class ReadingPlanDashboard extends StatelessWidget {
   }
 
   Future<void> _openDetailScreen(BuildContext context, ReadingPlan plan) async {
-    final result = await Navigator.push<String>(
+    final result = await Navigator.pushNamed<String>(
       context,
-      CupertinoPageRoute(builder: (_) => ReadingPlanDetailScreen(plan: plan)),
+      AppRoutes.readingPlanDetail,
+      arguments: {'plan': plan.toJson()},
     );
     if (result == 'navigate' && context.mounted) {
-      Navigator.pop(context, 'navigate');
-    }
-  }
-
-  void _navigateToChapter(
-    BuildContext context,
-    String book,
-    int chapter,
-  ) async {
-    final settingsBox = await Hive.openBox('settings');
-    await settingsBox.put('lastBook', book);
-    await settingsBox.put('lastChapter', chapter);
-    if (context.mounted) {
       Navigator.pop(context, 'navigate');
     }
   }
