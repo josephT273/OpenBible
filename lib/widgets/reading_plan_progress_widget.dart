@@ -2,10 +2,9 @@ import 'package:flutter/cupertino.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 import 'package:openbible/home_page.dart';
 import 'package:openbible/models/reading_plan.dart';
-import 'package:openbible/pages/reading_plan_dashboard.dart';
-import 'package:openbible/pages/reading_plan_setup_screen.dart';
 import 'package:openbible/providers/app_streak_provider.dart';
 import 'package:openbible/providers/reading_plan_provider.dart';
+import 'package:openbible/utils/app_routes.dart';
 import 'package:provider/provider.dart';
 
 class ReadingPlanProgressWidget extends StatelessWidget {
@@ -75,10 +74,7 @@ class ReadingPlanProgressWidget extends StatelessWidget {
           color: primary,
           borderRadius: BorderRadius.circular(12),
           child: Text('Create', style: TextStyle(color: CupertinoColors.white, fontSize: 13, decoration: TextDecoration.none)),
-          onPressed: () => Navigator.push(
-            context,
-            CupertinoPageRoute(builder: (_) => const ReadingPlanSetupScreen()),
-          ),
+          onPressed: () => Navigator.pushNamed(context, AppRoutes.readingPlanNew),
         ),
       ],
     );
@@ -107,9 +103,9 @@ class ReadingPlanProgressWidget extends StatelessWidget {
       children: [
         GestureDetector(
           onTap: () async {
-            final result = await Navigator.push(
+            final result = await Navigator.pushNamed(
               context,
-              CupertinoPageRoute(builder: (_) => const ReadingPlanDashboard()),
+              AppRoutes.readingPlans,
             );
             if (result == 'navigate' && context.mounted) {
               HomePageState.of(context)?.goToBible();
