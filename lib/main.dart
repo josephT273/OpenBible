@@ -44,7 +44,7 @@ void main() async {
 
   final notificationService = NotificationService.instance;
   await notificationService.initialize();
-  await notificationService.rescheduleNotifications();
+  await notificationService.rescheduleAll();
 
   runApp(
     MultiProvider(
