@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 import 'package:timezone/timezone.dart' as tz;
@@ -113,13 +114,13 @@ class NotificationService {
     return 'Open the app to read today\'s verse.';
   }
 
-  Future<void> scheduleDailyVerseNotification() async {
+  Future<void> scheduleDailyVerseNotification({bool force = false}) async {
     if (!_initialized) await initialize();
 
     final enabled = await isNotificationEnabled();
     if (!enabled) return;
 
-    await cancelDailyVerseNotification();
+    if (!force && await isNotificationScheduled()) return;
 
     final verseText = await _loadDailyVerseText();
     final time = await getNotificationTime();
@@ -172,6 +173,8 @@ class NotificationService {
         uiLocalNotificationDateInterpretation:
             UILocalNotificationDateInterpretation.absoluteTime,
       );
+      final box = await _getSettingsBox();
+      await box.put('notification_scheduled', true);
     } catch (_) {
       // zonedSchedule is only supported on Android, iOS, and macOS.
       // Linux and web platforms silently skip scheduled notifications.
@@ -188,16 +191,29 @@ class NotificationService {
   }
 
   Future<void> cancelDailyVerseNotification() async {
-    await _plugin.cancel(_dailyVerseNotificationId);
+    try {
+      await _plugin.cancel(_dailyVerseNotificationId);
+      final box = await _getSettingsBox();
+      await box.put('notification_scheduled', false);
+    } catch (e) {
+      debugPrint('Error cancelling notification: $e');
+    }
+  }
+
+  Future<bool> isNotificationScheduled() async {
+    final box = await _getSettingsBox();
+    return box.get('notification_scheduled', defaultValue: false) as bool;
   }
 
   Future<void> rescheduleNotifications() async {
     final enabled = await isNotificationEnabled();
-    if (enabled) {
-      await scheduleDailyVerseNotification();
-    } else {
-      await cancelDailyVerseNotification();
+    if (!enabled) {
+      if (await isNotificationScheduled()) {
+        await cancelDailyVerseNotification();
+      }
+      return;
     }
+    await scheduleDailyVerseNotification();
   }
 
   Future<void> showTestNotification() async {
