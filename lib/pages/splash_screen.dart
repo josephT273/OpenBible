@@ -1,5 +1,6 @@
 import 'package:flutter/cupertino.dart';
 import 'package:openbible/theme/open_bible_theme.dart';
+import 'package:openbible/utils/app_routes.dart';
 import 'package:openbible/utils/bible_loader.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:provider/provider.dart';
@@ -75,11 +76,11 @@ class _SplashScreenState extends State<SplashScreen>
     if (!mounted) return;
 
     if (hasBibles) {
-      Navigator.of(context).pushNamedAndRemoveUntil('/', (route) => false);
+      Navigator.of(context).pushNamedAndRemoveUntil(AppRoutes.home, (route) => false);
     } else {
       Navigator.of(
         context,
-      ).pushNamedAndRemoveUntil('/manager', (route) => false);
+      ).pushNamedAndRemoveUntil(AppRoutes.manager, (route) => false);
     }
   }
 

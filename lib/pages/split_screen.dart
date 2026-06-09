@@ -1,5 +1,6 @@
 import 'package:flutter/cupertino.dart';
 import 'package:openbible/providers/bible_provider.dart';
+import 'package:openbible/utils/app_routes.dart';
 import 'package:openbible/utils/bible_class.dart';
 import 'package:openbible/utils/services.dart';
 import 'package:provider/provider.dart';
@@ -138,7 +139,7 @@ class _SplitScreenReaderState extends State<SplitScreenReader> {
   void _pickBook(bool isA) async {
     final result = await Navigator.pushNamed(
       context,
-      '/books',
+      AppRoutes.books,
       arguments: {
         "bookFile": _book,
         "chapter": _chapter + 1,

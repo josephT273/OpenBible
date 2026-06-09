@@ -1,4 +1,5 @@
 import 'package:flutter/cupertino.dart';
+import 'package:openbible/utils/app_routes.dart';
 import 'package:openbible/utils/services.dart';
 import 'package:openbible/providers/bible_provider.dart';
 import 'package:provider/provider.dart';
@@ -197,7 +198,7 @@ class _ChooseBookScreenState extends State<ChooseBookScreen> {
                 GestureDetector(
                   onTap: () {
                     Navigator.pop(ctx);
-                    Navigator.pushNamed(context, '/manager');
+                    Navigator.pushNamed(context, AppRoutes.manager);
                   },
                   child: Container(
                     padding: const EdgeInsets.symmetric(

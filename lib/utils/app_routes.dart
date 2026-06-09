@@ -1,13 +1,19 @@
 import 'package:flutter/cupertino.dart';
 import 'package:openbible/home_page.dart';
+import 'package:openbible/models/notes.dart';
 import 'package:openbible/models/reading_plan.dart';
 import 'package:openbible/pages/bible_manager_screen.dart';
+import 'package:openbible/pages/bookmarks_screen.dart';
 import 'package:openbible/pages/choose_book_screen.dart';
+import 'package:openbible/pages/feedback_screen.dart';
+import 'package:openbible/pages/note_edit_screen.dart';
 import 'package:openbible/pages/reading_plan_dashboard.dart';
 import 'package:openbible/pages/reading_plan_detail_screen.dart';
 import 'package:openbible/pages/reading_plan_setup_screen.dart';
 import 'package:openbible/pages/splash_screen.dart';
 import 'package:openbible/pages/split_screen.dart';
+import 'package:openbible/pages/verse_comparison_screen.dart';
+import 'package:openbible/widgets/daily_verse_widget.dart';
 
 class AppRoutes {
   AppRoutes._();
@@ -21,6 +27,12 @@ class AppRoutes {
   static const String readingPlans = '/reading-plans';
   static const String readingPlanNew = '/reading-plans/new';
   static const String readingPlanDetail = '/reading-plans/detail';
+
+  static const String bookmarks = '/bookmarks';
+  static const String verseComparison = '/verse-comparison';
+  static const String noteEdit = '/notes/edit';
+  static const String feedback = '/feedback';
+  static const String dailyVerse = '/daily-verse';
 
   static Route<dynamic> onGenerateRoute(RouteSettings settings) {
     switch (settings.name) {
@@ -61,6 +73,35 @@ class AppRoutes {
         return CupertinoPageRoute(
           builder: (_) => ReadingPlanDetailScreen(
             plan: ReadingPlan.fromJson(planJson),
+          ),
+        );
+      case bookmarks:
+        return CupertinoPageRoute(builder: (_) => const BookmarksScreen());
+      case verseComparison:
+        final args = settings.arguments as Map<String, dynamic>?;
+        return CupertinoPageRoute(
+          builder: (_) => VerseComparisonScreen(
+            bookName: args?['bookName'] as String,
+            bookId: args?['bookId'] as int,
+            chapter: args?['chapter'] as int,
+            verseNumber: args?['verseNumber'] as String,
+          ),
+        );
+      case noteEdit:
+        final args = settings.arguments as Map<String, dynamic>?;
+        final noteJson = args?['note'] as Map<String, dynamic>?;
+        return CupertinoPageRoute(
+          builder: (_) => NoteEditScreen(
+            note: noteJson != null ? Note.fromJson(noteJson) : null,
+          ),
+        );
+      case feedback:
+        return CupertinoPageRoute(builder: (_) => const FeedbackScreen());
+      case dailyVerse:
+        final args = settings.arguments as Map<String, dynamic>?;
+        return CupertinoPageRoute(
+          builder: (_) => DailyVerseDetailPage(
+            verse: args?['verse'] as Map<String, dynamic>,
           ),
         );
       default:
