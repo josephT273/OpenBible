@@ -1,9 +1,8 @@
 import 'dart:async';
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 
-class AppStreakProvider extends ChangeNotifier implements WidgetsBindingObserver {
+class AppStreakProvider extends ChangeNotifier with WidgetsBindingObserver {
   int _currentStreak = 0;
   int _longestStreak = 0;
   DateTime? _lastActiveDate;
