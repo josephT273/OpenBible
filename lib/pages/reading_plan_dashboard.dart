@@ -1,6 +1,7 @@
 import 'package:flutter/cupertino.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 import 'package:openbible/models/reading_plan.dart';
+import 'package:openbible/pages/reading_plan_detail_screen.dart';
 import 'package:openbible/pages/reading_plan_setup_screen.dart';
 import 'package:openbible/providers/app_streak_provider.dart';
 import 'package:openbible/providers/reading_plan_provider.dart';
@@ -34,7 +35,7 @@ class ReadingPlanDashboard extends StatelessWidget {
               child: const Icon(CupertinoIcons.back),
               onPressed: () => Navigator.pop(context),
             ),
-            middle: const Text('Reading Plan'),
+            middle: const Text('Reading Plans'),
             trailing: CupertinoButton(
               padding: EdgeInsets.zero,
               child: const Icon(CupertinoIcons.add),
@@ -55,6 +56,8 @@ class ReadingPlanDashboard extends StatelessWidget {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
+                            _buildPlansGrid(context, plans, provider, primary, label, secondaryLabel, cardColor, fillColor),
+                            const SizedBox(height: 20),
                             Consumer<AppStreakProvider>(
                               builder: (context, streakProvider, _) => _buildStreakCard(
                                 context, streakProvider.currentStreak, streakProvider.longestStreak,
@@ -68,15 +71,14 @@ class ReadingPlanDashboard extends StatelessWidget {
                             ),
                             const SizedBox(height: 16),
                             _buildStatsRow(stats, primary, label, secondaryLabel, cardColor),
-                            const SizedBox(height: 20),
-                            if (todaySchedule != null)
+                            if (todaySchedule != null) ...[
+                              const SizedBox(height: 20),
                               _buildTodayReading(context, todaySchedule, primary, label, secondaryLabel, cardColor),
+                            ],
                             if (missed.isNotEmpty) ...[
                               const SizedBox(height: 20),
                               _buildMissedReadings(context, missed, primary, label, secondaryLabel, cardColor, fillColor),
                             ],
-                            const SizedBox(height: 20),
-                            _buildPlansList(context, plans, provider, primary, label, secondaryLabel, cardColor, fillColor),
                             if (upcoming.isNotEmpty) ...[
                               const SizedBox(height: 20),
                               _buildUpcoming(context, upcoming, primary, label, secondaryLabel, cardColor),
@@ -123,6 +125,130 @@ class ReadingPlanDashboard extends StatelessWidget {
     );
   }
 
+  // ─── Plans Grid ─────────────────────────────────────────────────────────────
+
+  Widget _buildPlansGrid(
+    BuildContext context,
+    List<ReadingPlan> plans,
+    ReadingPlanProvider provider,
+    Color primary,
+    Color label,
+    Color secondaryLabel,
+    Color cardColor,
+    Color fillColor,
+  ) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          'Your Plans',
+          style: TextStyle(fontSize: 17, fontWeight: FontWeight.w600, color: label, decoration: TextDecoration.none),
+        ),
+        const SizedBox(height: 12),
+        LayoutBuilder(
+          builder: (context, constraints) {
+            final crossAxisCount = constraints.maxWidth > 500 ? 2 : 1;
+            final childAspectRatio = constraints.maxWidth > 500 ? 1.1 : 2.4;
+
+            return GridView.builder(
+              shrinkWrap: true,
+              physics: const NeverScrollableScrollPhysics(),
+              gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                crossAxisCount: crossAxisCount,
+                crossAxisSpacing: 12,
+                mainAxisSpacing: 12,
+                childAspectRatio: childAspectRatio,
+              ),
+              itemCount: plans.length,
+              itemBuilder: (context, index) {
+                final plan = plans[index];
+                return _buildPlanCard(context, plan, provider, primary, label, secondaryLabel, cardColor, fillColor);
+              },
+            );
+          },
+        ),
+      ],
+    );
+  }
+
+  Widget _buildPlanCard(
+    BuildContext context,
+    ReadingPlan plan,
+    ReadingPlanProvider provider,
+    Color primary,
+    Color label,
+    Color secondaryLabel,
+    Color cardColor,
+    Color fillColor,
+  ) {
+    final completed = provider.getCompletedCount(plan.id);
+    final total = provider.getTotalCount(plan.id);
+    final progress = total > 0 ? completed / total : 0.0;
+    final remaining = total - completed;
+    final statusColor = _planStatusColor(plan, completed, total);
+    final statusLabel = _planStatusLabel(plan, completed, total);
+
+    return GestureDetector(
+      onTap: () => _openDetailScreen(context, plan),
+      child: Container(
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(
+          color: cardColor,
+          borderRadius: BorderRadius.circular(14),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Icon(CupertinoIcons.book_circle, color: primary, size: 18),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    plan.name,
+                    style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: label, decoration: TextDecoration.none),
+                    overflow: TextOverflow.ellipsis,
+                    maxLines: 1,
+                  ),
+                ),
+                const SizedBox(width: 6),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                  decoration: BoxDecoration(
+                    color: statusColor.withValues(alpha: 0.15),
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: Text(
+                    statusLabel,
+                    style: TextStyle(fontSize: 10, fontWeight: FontWeight.w600, color: statusColor, decoration: TextDecoration.none),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 10),
+            _progressBar(progress, primary, fillColor),
+            const SizedBox(height: 6),
+            Text(
+              '$completed / $total chapters',
+              style: TextStyle(fontSize: 11, color: secondaryLabel, decoration: TextDecoration.none),
+            ),
+            Text(
+              '$remaining remaining',
+              style: TextStyle(fontSize: 11, color: remaining > 0 ? CupertinoColors.systemOrange : CupertinoColors.systemGreen, decoration: TextDecoration.none),
+            ),
+            const Spacer(),
+            Text(
+              '${plan.startDate.month}/${plan.startDate.day} — ${plan.endDate.month}/${plan.endDate.day}',
+              style: TextStyle(fontSize: 10, color: secondaryLabel, decoration: TextDecoration.none),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  // ─── Streak Card ────────────────────────────────────────────────────────────
+
   Widget _buildStreakCard(BuildContext context, int currentStreak, int longestStreak, Color primary, Color label, Color secondaryLabel, Color cardColor) {
     return Container(
       width: double.infinity,
@@ -163,6 +289,8 @@ class ReadingPlanDashboard extends StatelessWidget {
     );
   }
 
+  // ─── Stats Row ──────────────────────────────────────────────────────────────
+
   Widget _buildStatsRow(ReadingStats stats, Color primary, Color label, Color secondaryLabel, Color cardColor) {
     return Row(
       children: [
@@ -170,7 +298,7 @@ class ReadingPlanDashboard extends StatelessWidget {
         const SizedBox(width: 8),
         _statTile('${stats.totalBooksCompleted}', 'Books', label, secondaryLabel, cardColor),
         const SizedBox(width: 8),
-        _statTile('${(stats.consistency * 100).toStringAsFixed(0)}%', 'Consistency', label, secondaryLabel, cardColor),
+        _statTile('${stats.totalPlansCompleted}', 'Plans Done', label, secondaryLabel, cardColor),
       ],
     );
   }
@@ -199,6 +327,8 @@ class ReadingPlanDashboard extends StatelessWidget {
       ),
     );
   }
+
+  // ─── Today's Reading ────────────────────────────────────────────────────────
 
   Widget _buildTodayReading(BuildContext context, DaySchedule today, Color primary, Color label, Color secondaryLabel, Color cardColor) {
     final done = today.entries.where((e) => e.status == EntryStatus.completed).length;
@@ -282,6 +412,8 @@ class ReadingPlanDashboard extends StatelessWidget {
     );
   }
 
+  // ─── Missed Readings ────────────────────────────────────────────────────────
+
   Widget _buildMissedReadings(BuildContext context, List<ScheduleEntry> missed, Color primary, Color label, Color secondaryLabel, Color cardColor, Color fillColor) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -332,72 +464,7 @@ class ReadingPlanDashboard extends StatelessWidget {
     );
   }
 
-  Widget _buildPlansList(BuildContext context, List<ReadingPlan> plans, ReadingPlanProvider provider, Color primary, Color label, Color secondaryLabel, Color cardColor, Color fillColor) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          'Your Plans',
-          style: TextStyle(fontSize: 17, fontWeight: FontWeight.w600, color: label, decoration: TextDecoration.none),
-        ),
-        const SizedBox(height: 10),
-        ...plans.map((plan) {
-          final progress = provider.getProgress(plan.id);
-          final completed = provider.getCompletedCount(plan.id);
-          final total = provider.getTotalCount(plan.id);
-          return Container(
-            margin: const EdgeInsets.only(bottom: 10),
-            padding: const EdgeInsets.all(14),
-            decoration: BoxDecoration(
-              color: cardColor,
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Icon(CupertinoIcons.book_circle, color: primary, size: 20),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: Text(
-                        plan.name,
-                        style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: label, decoration: TextDecoration.none),
-                      ),
-                    ),
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                      decoration: BoxDecoration(
-                        color: primary.withValues(alpha: 0.1),
-                        borderRadius: BorderRadius.circular(8),
-                      ),
-                      child: Text(
-                        plan.type.name,
-                        style: TextStyle(fontSize: 11, color: primary, decoration: TextDecoration.none),
-                      ),
-                    ),
-                    CupertinoButton(
-                      padding: const EdgeInsets.only(left: 8),
-                      minimumSize: const Size(0, 0),
-                      onPressed: () => _confirmDelete(context, plan.id, plan.name),
-                      child: Icon(CupertinoIcons.trash, size: 16, color: CupertinoColors.systemRed),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 10),
-                _progressBar(progress, primary, fillColor),
-                const SizedBox(height: 6),
-                Text(
-                  '$completed / $total chapters',
-                  style: TextStyle(fontSize: 12, color: secondaryLabel, decoration: TextDecoration.none),
-                ),
-              ],
-            ),
-          );
-        }),
-      ],
-    );
-  }
+  // ─── Upcoming ───────────────────────────────────────────────────────────────
 
   Widget _buildUpcoming(BuildContext context, List<DaySchedule> upcoming, Color primary, Color label, Color secondaryLabel, Color cardColor) {
     return Column(
@@ -443,26 +510,33 @@ class ReadingPlanDashboard extends StatelessWidget {
     );
   }
 
-  void _confirmDelete(BuildContext context, String planId, String planName) {
-    showCupertinoDialog(
-      context: context,
-      builder: (ctx) => CupertinoAlertDialog(
-        title: Text('Delete "$planName"?'),
-        content: const Text('This will remove the plan and all its progress.'),
-        actions: [
-          CupertinoDialogAction(
-            child: const Text('Cancel'),
-            onPressed: () => Navigator.pop(ctx),
-          ),
-          CupertinoDialogAction(
-            isDestructiveAction: true,
-            child: const Text('Delete'),
-            onPressed: () {
-              Navigator.pop(ctx);
-              context.read<ReadingPlanProvider>().deletePlan(planId);
-            },
-          ),
-        ],
+  // ─── Helpers ────────────────────────────────────────────────────────────────
+
+  Color _planStatusColor(ReadingPlan plan, int completed, int total) {
+    if (total > 0 && completed == total) return CupertinoColors.systemGreen;
+    if (_isOverdue(plan)) return CupertinoColors.systemRed;
+    if (completed > 0) return CupertinoColors.systemBlue;
+    return CupertinoColors.systemOrange;
+  }
+
+  String _planStatusLabel(ReadingPlan plan, int completed, int total) {
+    if (total > 0 && completed == total) return 'Completed';
+    if (_isOverdue(plan)) return 'Overdue';
+    if (completed > 0) return 'Active';
+    return 'Active';
+  }
+
+  bool _isOverdue(ReadingPlan plan) {
+    final today = DateTime.now();
+    final endDate = DateTime(plan.endDate.year, plan.endDate.month, plan.endDate.day);
+    return today.isAfter(endDate) && plan.startDate.isBefore(today);
+  }
+
+  void _openDetailScreen(BuildContext context, ReadingPlan plan) {
+    Navigator.push(
+      context,
+      CupertinoPageRoute(
+        builder: (_) => ReadingPlanDetailScreen(plan: plan),
       ),
     );
   }

@@ -35,6 +35,11 @@ class ReadingPlanDetailScreen extends StatelessWidget {
               plan.name,
               overflow: TextOverflow.ellipsis,
             ),
+            trailing: CupertinoButton(
+              padding: EdgeInsets.zero,
+              child: Icon(CupertinoIcons.trash, size: 20, color: CupertinoColors.systemRed),
+              onPressed: () => _confirmDelete(context, provider),
+            ),
           ),
           child: SafeArea(
             child: Column(
@@ -338,6 +343,31 @@ class ReadingPlanDetailScreen extends StatelessWidget {
     final today = DateTime.now();
     final endDate = DateTime(plan.endDate.year, plan.endDate.month, plan.endDate.day);
     return today.isAfter(endDate);
+  }
+
+  void _confirmDelete(BuildContext context, ReadingPlanProvider provider) {
+    showCupertinoDialog(
+      context: context,
+      builder: (ctx) => CupertinoAlertDialog(
+        title: Text('Delete "${plan.name}"?'),
+        content: const Text('This will remove the plan and all its progress.'),
+        actions: [
+          CupertinoDialogAction(
+            child: const Text('Cancel'),
+            onPressed: () => Navigator.pop(ctx),
+          ),
+          CupertinoDialogAction(
+            isDestructiveAction: true,
+            child: const Text('Delete'),
+            onPressed: () {
+              Navigator.pop(ctx);
+              provider.deletePlan(plan.id);
+              Navigator.pop(context);
+            },
+          ),
+        ],
+      ),
+    );
   }
 
   void _navigateToChapter(BuildContext context, String book, int chapter) async {
