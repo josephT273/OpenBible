@@ -1,4 +1,5 @@
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 import 'package:timezone/timezone.dart' as tz;
@@ -198,6 +199,70 @@ class NotificationService {
     return 'Open the app to read today\'s verse.';
   }
 
+  // ─── Scheduling Helper ──────────────────────────────────────────────────────
+
+  /// Returns true if scheduling succeeded (exact or inexact).
+  Future<bool> _scheduleWithFallback({
+    required int id,
+    required String? title,
+    required String? body,
+    required tz.TZDateTime scheduledDate,
+    required NotificationDetails details,
+  }) async {
+    // Try exact scheduling first (requires SCHEDULE_EXACT_ALARM permission)
+    try {
+      await _plugin.zonedSchedule(
+        id,
+        title,
+        body,
+        scheduledDate,
+        details,
+        androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
+        matchDateTimeComponents: DateTimeComponents.time,
+        uiLocalNotificationDateInterpretation:
+            UILocalNotificationDateInterpretation.absoluteTime,
+      );
+      return true;
+    } on PlatformException catch (e) {
+      if (e.code == 'exact_alarms_not_permitted') {
+        debugPrint(
+          'NotificationService: exact alarm permission not granted, '
+          'using inexact scheduling',
+        );
+      } else {
+        debugPrint('NotificationService: zonedSchedule failed: ${e.message}');
+        return false;
+      }
+    } catch (_) {
+      // zonedSchedule is only supported on Android, iOS, and macOS.
+      debugPrint(
+        'NotificationService: zonedSchedule not supported on this platform',
+      );
+      return false;
+    }
+
+    // Fallback: schedule without exact alarm permission
+    try {
+      await _plugin.zonedSchedule(
+        id,
+        title,
+        body,
+        scheduledDate,
+        details,
+        androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+        matchDateTimeComponents: DateTimeComponents.time,
+        uiLocalNotificationDateInterpretation:
+            UILocalNotificationDateInterpretation.absoluteTime,
+      );
+      return true;
+    } catch (_) {
+      debugPrint(
+        'NotificationService: fallback zonedSchedule also failed',
+      );
+      return false;
+    }
+  }
+
   // ─── Daily Verse Notification ───────────────────────────────────────────────
 
   Future<void> scheduleDailyVerseNotification({bool force = false}) async {
@@ -238,31 +303,16 @@ class NotificationService {
       macOS: macosDetails,
     );
 
-    try {
-      await _plugin.zonedSchedule(
-        _dailyVerseNotificationId,
-        'Daily Bible Verse',
-        verseText,
-        scheduledDate,
-        details,
-        androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
-        matchDateTimeComponents: DateTimeComponents.time,
-        uiLocalNotificationDateInterpretation:
-            UILocalNotificationDateInterpretation.absoluteTime,
-      );
+    final scheduled = await _scheduleWithFallback(
+      id: _dailyVerseNotificationId,
+      title: 'Daily Bible Verse',
+      body: verseText,
+      scheduledDate: scheduledDate,
+      details: details,
+    );
+    if (scheduled) {
       final box = await _getSettingsBox();
       await box.put(_scheduledKey, true);
-    } catch (_) {
-      // zonedSchedule is only supported on Android, iOS, and macOS.
-      // Linux and web platforms silently skip scheduled notifications.
-      try {
-        await _plugin.show(
-          _dailyVerseNotificationId,
-          'Daily Bible Verse',
-          verseText,
-          details,
-        );
-      } catch (_) {}
     }
   }
 
@@ -320,28 +370,13 @@ class NotificationService {
       macOS: macosDetails,
     );
 
-    try {
-      await _plugin.zonedSchedule(
-        id,
-        'Reading Plan: ${plan.name}',
-        verseText,
-        scheduledDate,
-        details,
-        androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
-        matchDateTimeComponents: DateTimeComponents.time,
-        uiLocalNotificationDateInterpretation:
-            UILocalNotificationDateInterpretation.absoluteTime,
-      );
-    } catch (_) {
-      try {
-        await _plugin.show(
-          id,
-          'Reading Plan: ${plan.name}',
-          verseText,
-          details,
-        );
-      } catch (_) {}
-    }
+    await _scheduleWithFallback(
+      id: id,
+      title: 'Reading Plan: ${plan.name}',
+      body: verseText,
+      scheduledDate: scheduledDate,
+      details: details,
+    );
   }
 
   Future<void> cancelNotification(int id) async {
