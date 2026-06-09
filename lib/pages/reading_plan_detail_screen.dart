@@ -45,7 +45,7 @@ class ReadingPlanDetailScreen extends StatelessWidget {
             child: Column(
               children: [
                 _buildStatsHeader(context, plan, completed, missed, remaining, total, primary, label, secondaryLabel),
-                const Divider(height: 1),
+                Container(height: 1, color: CupertinoColors.separator),
                 Expanded(
                   child: entries.isEmpty
                       ? Center(
@@ -55,7 +55,7 @@ class ReadingPlanDetailScreen extends StatelessWidget {
                           ),
                         )
                       : ListView.builder(
-                          padding: const EdgeInsets.symmetric(vertical: 8),
+                          padding: const EdgeInsets.fromLTRB(0, 12, 0, 24),
                           itemCount: entries.length,
                           itemBuilder: (context, index) {
                             final entry = entries[index];
@@ -217,10 +217,8 @@ class ReadingPlanDetailScreen extends StatelessWidget {
       statusIcon = CupertinoIcons.circle;
     }
 
-    final isClickable = entry.status != EntryStatus.completed;
-
     return GestureDetector(
-      onTap: isClickable ? () => _navigateToChapter(context, entry.book, entry.chapter) : null,
+      onTap: () => _navigateToChapter(context, entry.book, entry.chapter),
       child: IntrinsicHeight(
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -262,8 +260,8 @@ class ReadingPlanDetailScreen extends StatelessWidget {
             ),
             Expanded(
               child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
-                margin: const EdgeInsets.only(right: 16),
+                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+                margin: const EdgeInsets.fromLTRB(0, 0, 16, 8),
                 decoration: BoxDecoration(
                   color: CupertinoColors.secondarySystemGroupedBackground.resolveFrom(context),
                   borderRadius: BorderRadius.circular(10),
@@ -308,11 +306,12 @@ class ReadingPlanDetailScreen extends StatelessWidget {
                             decoration: TextDecoration.none,
                           ),
                         ),
-                        if (isClickable)
-                          Text(
-                            'Tap to read →',
-                            style: TextStyle(fontSize: 10, color: primary, decoration: TextDecoration.none),
-                          ),
+                        Text(
+                          entry.status == EntryStatus.completed
+                              ? 'Open →'
+                              : 'Tap to read →',
+                          style: TextStyle(fontSize: 10, color: primary, decoration: TextDecoration.none),
+                        ),
                       ],
                     ),
                   ],
