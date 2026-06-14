@@ -1051,83 +1051,148 @@ class _BibleScreenState extends State<BibleScreen> with WidgetsBindingObserver {
     final ref = firstRef == lastRef ? firstRef : '$firstRef-${selectedVerses.last.verse}';
     final firstVerse = selectedVerses.first.verse;
 
+    final colors = [
+      CupertinoColors.systemBlue,
+      CupertinoColors.systemRed,
+      CupertinoColors.systemGreen,
+      CupertinoColors.systemOrange,
+      CupertinoColors.systemPurple,
+      CupertinoColors.systemTeal,
+      CupertinoColors.systemYellow,
+      CupertinoColors.systemPink,
+    ];
+
     return Container(
-      height: 56,
+      height: 100,
       color: surface,
-      padding: const EdgeInsets.symmetric(horizontal: 8),
-      child: Row(
+      padding: const EdgeInsets.fromLTRB(8, 4, 8, 6),
+      child: Column(
         children: [
-          Icon(CupertinoIcons.selection_pin_in_out, size: 16, color: primary),
-          const SizedBox(width: 6),
-          Text(
-            '$count',
-            style: TextStyle(
-              fontSize: 14,
-              fontWeight: FontWeight.w600,
-              color: primary,
-              decoration: TextDecoration.none,
-            ),
+          Row(
+            children: [
+              Icon(CupertinoIcons.selection_pin_in_out, size: 14, color: primary),
+              const SizedBox(width: 4),
+              Text(
+                '$count',
+                style: TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w600,
+                  color: primary,
+                  decoration: TextDecoration.none,
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  child: Row(
+                    children: colors.map((c) {
+                      final argb = c.toARGB32();
+                      return GestureDetector(
+                        onTap: () {
+                          for (final v in selectedVerses) {
+                            final vRef = '${book.title} ${selectedChapter + 1}:${v.verse}';
+                            _toggleBookmark(
+                              _cleanVerseText(v.text), vRef, book.title,
+                              selectedChapter + 1, v.verse,
+                              selectedColor: argb,
+                            );
+                          }
+                          _loadBookmarks();
+                          _showToast('Verses bookmarked');
+                        },
+                        child: Container(
+                          width: 22,
+                          height: 22,
+                          margin: const EdgeInsets.only(right: 6),
+                          decoration: BoxDecoration(
+                            color: c,
+                            shape: BoxShape.circle,
+                          ),
+                        ),
+                      );
+                    }).toList(),
+                  ),
+                ),
+              ),
+              GestureDetector(
+                onTap: () => setState(() => _multiSelectMode = false),
+                child: Icon(CupertinoIcons.xmark, size: 18, color: CupertinoColors.inactiveGray),
+              ),
+            ],
           ),
-          const Spacer(),
-          _barBtn(CupertinoIcons.doc_on_doc, primary, () {
-            Clipboard.setData(ClipboardData(text: '$combinedText\n\n$ref'));
-            _showToast('Verses copied');
-            setState(() => _multiSelectMode = false);
-          }),
-          const SizedBox(width: 12),
-          _barBtn(CupertinoIcons.share, primary, () {
-            SharePlus.instance.share(
-              ShareParams(text: '$combinedText\n\n$ref', title: 'Bible: $ref'),
-            );
-            setState(() => _multiSelectMode = false);
-          }),
-          const SizedBox(width: 12),
-          _barBtn(CupertinoIcons.bookmark, primary, () async {
-            for (final v in selectedVerses) {
-              final vRef = '${book.title} ${selectedChapter + 1}:${v.verse}';
-              await _toggleBookmark(
-                _cleanVerseText(v.text), vRef, book.title,
-                selectedChapter + 1, v.verse,
-              );
-            }
-            await _loadBookmarks();
-            setState(() => _multiSelectMode = false);
-          }),
-          const SizedBox(width: 12),
-          _barBtn(CupertinoIcons.doc_text, primary, () {
-            setState(() => _multiSelectMode = false);
-            _addToNote(
-              combinedText, ref, book.title,
-              selectedChapter + 1, firstVerse,
-            );
-          }),
-          const SizedBox(width: 12),
-          _barBtn(CupertinoIcons.arrow_right_arrow_left, primary, () {
-            setState(() => _multiSelectMode = false);
-            Navigator.pushNamed(
-              context,
-              AppRoutes.verseComparison,
-              arguments: {
-                'bookName': book.title,
-                'bookId': currentBookKey,
-                'chapter': selectedChapter + 1,
-                'verseNumber': firstVerse,
-              },
-            );
-          }),
-          const SizedBox(width: 12),
-          _barBtn(CupertinoIcons.xmark, CupertinoColors.inactiveGray, () {
-            setState(() => _multiSelectMode = false);
-          }),
+          const SizedBox(height: 8),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+            children: [
+              _barBtn(CupertinoIcons.doc_on_doc, 'Copy', primary, () {
+                Clipboard.setData(ClipboardData(text: '$combinedText\n\n$ref'));
+                _showToast('Verses copied');
+                setState(() => _multiSelectMode = false);
+              }),
+              _barBtn(CupertinoIcons.share, 'Share', primary, () {
+                SharePlus.instance.share(
+                  ShareParams(text: '$combinedText\n\n$ref', title: 'Bible: $ref'),
+                );
+                setState(() => _multiSelectMode = false);
+              }),
+              _barBtn(CupertinoIcons.bookmark, 'Bookmark', primary, () async {
+                for (final v in selectedVerses) {
+                  final vRef = '${book.title} ${selectedChapter + 1}:${v.verse}';
+                  await _toggleBookmark(
+                    _cleanVerseText(v.text), vRef, book.title,
+                    selectedChapter + 1, v.verse,
+                  );
+                }
+                await _loadBookmarks();
+                setState(() => _multiSelectMode = false);
+              }),
+              _barBtn(CupertinoIcons.doc_text, 'Note', primary, () {
+                setState(() => _multiSelectMode = false);
+                _addToNote(
+                  combinedText, ref, book.title,
+                  selectedChapter + 1, firstVerse,
+                );
+              }),
+              _barBtn(CupertinoIcons.arrow_right_arrow_left, 'Compare', primary, () {
+                setState(() => _multiSelectMode = false);
+                Navigator.pushNamed(
+                  context,
+                  AppRoutes.verseComparison,
+                  arguments: {
+                    'bookName': book.title,
+                    'bookId': currentBookKey,
+                    'chapter': selectedChapter + 1,
+                    'verseNumber': firstVerse,
+                  },
+                );
+              }),
+            ],
+          ),
         ],
       ),
     );
   }
 
-  Widget _barBtn(IconData icon, Color color, VoidCallback onTap) {
+  Widget _barBtn(IconData icon, String label, Color color, VoidCallback onTap) {
     return GestureDetector(
       onTap: onTap,
-      child: Icon(icon, size: 22, color: color),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 20, color: color),
+          const SizedBox(height: 2),
+          Text(
+            label,
+            style: TextStyle(
+              fontSize: 10,
+              color: color,
+              fontWeight: FontWeight.w500,
+              decoration: TextDecoration.none,
+            ),
+          ),
+        ],
+      ),
     );
   }
 
