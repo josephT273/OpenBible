@@ -40,8 +40,7 @@ class _BibleScreenState extends State<BibleScreen> with WidgetsBindingObserver {
 
   // Multi-verse selection state
   bool _multiSelectMode = false;
-  int _multiSelectStart = 0;
-  int _multiSelectEnd = 0;
+  final Set<int> _selectedIndices = {};
 
   int? _highlightedVerseIndex;
 
@@ -571,24 +570,25 @@ class _BibleScreenState extends State<BibleScreen> with WidgetsBindingObserver {
                                   chapter.verses[index - 1].title);
 
                       final isSelected = _multiSelectMode &&
-                          index >= _multiSelectStart &&
-                          index <= _multiSelectEnd;
+                          _selectedIndices.contains(index);
 
                       return GestureDetector(
                         onTap: () {
                           if (_multiSelectMode) {
                             setState(() {
-                              if (index < _multiSelectStart) {
-                                _multiSelectStart = index;
+                              if (_selectedIndices.contains(index)) {
+                                _selectedIndices.remove(index);
+                                if (_selectedIndices.isEmpty) {
+                                  _multiSelectMode = false;
+                                }
                               } else {
-                                _multiSelectEnd = index;
+                                _selectedIndices.add(index);
                               }
                             });
                           } else {
                             setState(() {
                               _multiSelectMode = true;
-                              _multiSelectStart = index;
-                              _multiSelectEnd = index;
+                              _selectedIndices.add(index);
                             });
                           }
                         },
@@ -1043,8 +1043,9 @@ class _BibleScreenState extends State<BibleScreen> with WidgetsBindingObserver {
   }
 
   Widget _buildMultiSelectBar(Color primary, Color secondaryLabel, Color surface, BibleBook book, BibleChapter chapter) {
-    final count = _multiSelectEnd - _multiSelectStart + 1;
-    final selectedVerses = chapter.verses.sublist(_multiSelectStart, _multiSelectEnd + 1);
+    final sortedIndices = _selectedIndices.toList()..sort();
+    final count = sortedIndices.length;
+    final selectedVerses = sortedIndices.map((i) => chapter.verses[i]).toList();
     final combinedText = selectedVerses.map((v) => _cleanVerseText(v.text)).join(' ');
     final firstRef = '${book.title} ${selectedChapter + 1}:${selectedVerses.first.verse}';
     final lastRef = '${book.title} ${selectedChapter + 1}:${selectedVerses.last.verse}';
@@ -1207,6 +1208,7 @@ class _BibleScreenState extends State<BibleScreen> with WidgetsBindingObserver {
       selectedChapter = chapter;
       currentVersionId = versionId;
       _multiSelectMode = false;
+      _selectedIndices.clear();
     });
 
     bibleFuture = loadBibleBook(bookKey, versionId).then((b) {
