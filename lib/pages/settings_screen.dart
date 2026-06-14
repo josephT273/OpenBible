@@ -418,89 +418,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     );
   }
 
-  void _showFontFamilyPicker(
-    BuildContext context,
-    FontSettingsProvider fontSettings,
-  ) {
-    final surface = CupertinoTheme.of(context).scaffoldBackgroundColor;
-    final label = CupertinoColors.label.resolveFrom(context);
-    final primary = CupertinoTheme.of(context).primaryColor;
-    final secondaryLabel = CupertinoColors.secondaryLabel.resolveFrom(context);
 
-    showCupertinoModalPopup(
-      context: context,
-      builder: (_) => Container(
-        color: surface,
-        child: SafeArea(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Padding(
-                padding: const EdgeInsets.all(16),
-                child: Text(
-                  'Select Font',
-                  style: TextStyle(
-                    fontSize: 17,
-                    fontWeight: FontWeight.w600,
-                    color: label,
-                    decoration: TextDecoration.none,
-                  ),
-                ),
-              ),
-              Container(height: 0.5, color: CupertinoColors.separator),
-              ...FontSettingsProvider.availableFonts.map((font) {
-                final isSelected = fontSettings.fontFamily == font['name'];
-                return GestureDetector(
-                  onTap: () {
-                    fontSettings.setFontFamily(font['name']!);
-                    Navigator.pop(context);
-                  },
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 16,
-                      vertical: 14,
-                    ),
-                    decoration: const BoxDecoration(
-                      border: Border(
-                        bottom: BorderSide(
-                          color: CupertinoColors.separator,
-                          width: 0.5,
-                        ),
-                      ),
-                    ),
-                    child: Row(
-                      children: [
-                        Icon(
-                          isSelected
-                              ? CupertinoIcons.checkmark_circle_fill
-                              : CupertinoIcons.circle,
-                          color: isSelected ? primary : secondaryLabel,
-                          size: 20,
-                        ),
-                        const SizedBox(width: 12),
-                        Text(
-                          font['name']!,
-                          style: TextStyle(
-                            fontSize: 16,
-                            color: label,
-                            fontWeight: isSelected
-                                ? FontWeight.w600
-                                : FontWeight.normal,
-                            decoration: TextDecoration.none,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                );
-              }),
-              const SizedBox(height: 8),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
 
   Widget _buildSectionCard({required List<Widget> children}) {
     final surface = CupertinoTheme.of(context).scaffoldBackgroundColor;
@@ -811,21 +729,83 @@ class _SettingsScreenState extends State<SettingsScreen> {
     );
   }
 
+  Widget _buildFontFamilySelector(FontSettingsProvider fontSettings) {
+    final surface = CupertinoTheme.of(context).scaffoldBackgroundColor;
+    final label = CupertinoColors.label.resolveFrom(context);
+    final primary = CupertinoTheme.of(context).primaryColor;
+    final onPrimary = CupertinoTheme.of(context).primaryContrastingColor;
+
+    return Container(
+      margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: surface,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(
+          color: CupertinoColors.separator.withValues(alpha: 0.5),
+        ),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(CupertinoIcons.textformat, color: primary),
+              const SizedBox(width: 8),
+              Text(
+                'Font Family',
+                style: TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w600,
+                  color: label,
+                  decoration: TextDecoration.none,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 16),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: FontSettingsProvider.availableFonts.map((font) {
+              final name = font['name']!;
+              final isSelected = fontSettings.fontFamily == name;
+              return GestureDetector(
+                onTap: () => fontSettings.setFontFamily(name),
+                child: Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 6,
+                  ),
+                  decoration: BoxDecoration(
+                    color: isSelected
+                        ? primary
+                        : CupertinoColors.separator.withValues(alpha: 0.3),
+                    borderRadius: BorderRadius.circular(16),
+                  ),
+                  child: Text(
+                    name,
+                    style: TextStyle(
+                      color: isSelected ? onPrimary : label,
+                      fontSize: 13,
+                      decoration: TextDecoration.none,
+                    ),
+                  ),
+                ),
+              );
+            }).toList(),
+          ),
+        ],
+      ),
+    );
+  }
+
   List<Widget> _buildContent(BuildContext context) {
     final fontSettings = Provider.of<FontSettingsProvider>(context);
     final primary = CupertinoTheme.of(context).primaryColor;
     return [
       _buildFontPreview(fontSettings),
-      _buildSectionCard(
-        children: [
-          _buildRow(
-            icon: CupertinoIcons.textformat,
-            title: 'Font Family',
-            subtitle: fontSettings.fontFamily,
-            onTap: () => _showFontFamilyPicker(context, fontSettings),
-          ),
-        ],
-      ),
+      _buildFontFamilySelector(fontSettings),
       _buildFontSizeSlider(fontSettings),
       _buildFontWeightSelector(fontSettings),
       _buildSectionCard(
