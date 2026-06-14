@@ -833,31 +833,33 @@ class _SettingsScreenState extends State<SettingsScreen> {
             onTap: () => Navigator.pushNamed(context, AppRoutes.manager),
           ),
 
-          _buildRow(
-            icon: CupertinoIcons.bell_fill,
-            title: 'Enable Notifications',
-            subtitle: 'Receive a daily Bible verse notification',
-            trailing: CupertinoSwitch(
-              value: _notificationEnabled,
-              onChanged: _onNotificationEnabledChanged,
-              activeTrackColor: primary,
+          if (testerModeEnabled) ...[
+            _buildRow(
+              icon: CupertinoIcons.bell_fill,
+              title: 'Enable Notifications',
+              subtitle: 'Receive a daily Bible verse notification',
+              trailing: CupertinoSwitch(
+                value: _notificationEnabled,
+                onChanged: _onNotificationEnabledChanged,
+                activeTrackColor: primary,
+              ),
             ),
-          ),
-          Container(height: 0.5, color: CupertinoColors.separator),
-          _buildRow(
-            icon: CupertinoIcons.clock,
-            title: 'Notification Time',
-            subtitle:
-                '${_notificationHour.toString().padLeft(2, '0')}:${_notificationMinute.toString().padLeft(2, '0')}',
-            onTap: _notificationEnabled ? _showNotificationTimePicker : null,
-          ),
-          Container(height: 0.5, color: CupertinoColors.separator),
-          _buildRow(
-            icon: CupertinoIcons.bell,
-            title: 'Test Notification',
-            subtitle: 'Send a test notification now',
-            onTap: _notificationEnabled ? _testNotification : null,
-          ),
+            Container(height: 0.5, color: CupertinoColors.separator),
+            _buildRow(
+              icon: CupertinoIcons.clock,
+              title: 'Notification Time',
+              subtitle:
+                  '${_notificationHour.toString().padLeft(2, '0')}:${_notificationMinute.toString().padLeft(2, '0')}',
+              onTap: _notificationEnabled ? _showNotificationTimePicker : null,
+            ),
+            Container(height: 0.5, color: CupertinoColors.separator),
+            _buildRow(
+              icon: CupertinoIcons.bell,
+              title: 'Test Notification',
+              subtitle: 'Send a test notification now',
+              onTap: _notificationEnabled ? _testNotification : null,
+            ),
+          ],
         ],
       ),
       _buildSectionCard(
