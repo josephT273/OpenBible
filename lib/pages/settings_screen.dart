@@ -743,6 +743,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
     final label = CupertinoColors.label.resolveFrom(context);
     final primary = CupertinoTheme.of(context).primaryColor;
     final onPrimary = CupertinoTheme.of(context).primaryContrastingColor;
+    final borderColor = CupertinoColors.separator.withValues(alpha: 0.5);
+
+    final weights = FontSettingsProvider.availableFontWeights;
 
     return Container(
       margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
@@ -750,9 +753,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       decoration: BoxDecoration(
         color: surface,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(
-          color: CupertinoColors.separator.withValues(alpha: 0.5),
-        ),
+        border: Border.all(color: borderColor),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -773,38 +774,44 @@ class _SettingsScreenState extends State<SettingsScreen> {
             ],
           ),
           const SizedBox(height: 16),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: FontSettingsProvider.availableFontWeights.map((
-              FontWeight weight,
-            ) {
-              final isSelected = fontSettings.fontWeight == weight;
-              return GestureDetector(
-                onTap: () => fontSettings.setFontWeight(weight),
-                child: Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 12,
-                    vertical: 6,
-                  ),
-                  decoration: BoxDecoration(
-                    color: isSelected
-                        ? primary
-                        : CupertinoColors.separator.withValues(alpha: 0.3),
-                    borderRadius: BorderRadius.circular(16),
-                  ),
-                  child: Text(
-                    fontSettings.getFontWeightName(weight),
-                    style: TextStyle(
-                      fontWeight: weight,
-                      color: isSelected ? onPrimary : label,
-                      fontSize: 13,
-                      decoration: TextDecoration.none,
+          ClipRRect(
+            borderRadius: BorderRadius.circular(10),
+            child: Container(
+              decoration: BoxDecoration(
+                border: Border.all(color: borderColor),
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: Row(
+                children: List.generate(weights.length, (i) {
+                  final weight = weights[i];
+                  final isSelected = fontSettings.fontWeight == weight;
+                  return Expanded(
+                    child: GestureDetector(
+                      onTap: () => fontSettings.setFontWeight(weight),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(vertical: 10),
+                        decoration: BoxDecoration(
+                          color: isSelected ? primary : null,
+                          border: i < weights.length - 1
+                              ? Border(right: BorderSide(color: borderColor))
+                              : null,
+                        ),
+                        child: Text(
+                          fontSettings.getFontWeightName(weight),
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            fontWeight: weight,
+                            color: isSelected ? onPrimary : label,
+                            fontSize: 11,
+                            decoration: TextDecoration.none,
+                          ),
+                        ),
+                      ),
                     ),
-                  ),
-                ),
-              );
-            }).toList(),
+                  );
+                }),
+              ),
+            ),
           ),
         ],
       ),
