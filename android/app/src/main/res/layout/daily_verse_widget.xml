@@ -46,7 +46,7 @@
         android:textSize="14sp"
         android:lineSpacingMultiplier="1.4"
         android:textColor="#EDEDED"
-        android:gravity="start|top"
+        android:gravity="center"
         android:maxLines="4"
         android:ellipsize="end" />
 
@@ -63,7 +63,6 @@
         android:background="@drawable/verse_reference_background"
         android:text="@string/sample_chapter"
         android:textColor="#D4AF37"
-        android:textSize="12sp"
-        android:textStyle="italic" />
+        android:textSize="12sp" />
 
 </LinearLayout>
