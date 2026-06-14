@@ -1117,7 +1117,7 @@ class _BibleScreenState extends State<BibleScreen> with WidgetsBindingObserver {
                 ),
               ),
               GestureDetector(
-                onTap: () => setState(() => _multiSelectMode = false),
+                onTap: _exitMultiSelect,
                 child: Icon(CupertinoIcons.xmark, size: 18, color: CupertinoColors.inactiveGray),
               ),
             ],
@@ -1129,13 +1129,13 @@ class _BibleScreenState extends State<BibleScreen> with WidgetsBindingObserver {
               _barBtn(CupertinoIcons.doc_on_doc, 'Copy', primary, () {
                 Clipboard.setData(ClipboardData(text: '$combinedText\n\n$ref'));
                 _showToast('Verses copied');
-                setState(() => _multiSelectMode = false);
+                _exitMultiSelect();
               }),
               _barBtn(CupertinoIcons.share, 'Share', primary, () {
                 SharePlus.instance.share(
                   ShareParams(text: '$combinedText\n\n$ref', title: 'Bible: $ref'),
                 );
-                setState(() => _multiSelectMode = false);
+                _exitMultiSelect();
               }),
               _barBtn(CupertinoIcons.bookmark, 'Bookmark', primary, () async {
                 for (final v in selectedVerses) {
@@ -1146,17 +1146,17 @@ class _BibleScreenState extends State<BibleScreen> with WidgetsBindingObserver {
                   );
                 }
                 await _loadBookmarks();
-                setState(() => _multiSelectMode = false);
+                _exitMultiSelect();
               }),
               _barBtn(CupertinoIcons.doc_text, 'Note', primary, () {
-                setState(() => _multiSelectMode = false);
+                _exitMultiSelect();
                 _addToNote(
                   combinedText, ref, book.title,
                   selectedChapter + 1, firstVerse,
                 );
               }),
               _barBtn(CupertinoIcons.arrow_right_arrow_left, 'Compare', primary, () {
-                setState(() => _multiSelectMode = false);
+                _exitMultiSelect();
                 Navigator.pushNamed(
                   context,
                   AppRoutes.verseComparison,
@@ -1195,6 +1195,13 @@ class _BibleScreenState extends State<BibleScreen> with WidgetsBindingObserver {
         ],
       ),
     );
+  }
+
+  void _exitMultiSelect() {
+    setState(() {
+      _multiSelectMode = false;
+      _selectedIndices.clear();
+    });
   }
 
   void _setBibleState({
