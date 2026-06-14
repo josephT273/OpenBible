@@ -82,6 +82,18 @@ class FontSettingsProvider extends ChangeNotifier {
     }
   }
 
+  void setFontSizePreview(double size) {
+    final clamped = size.clamp(minFontSize, maxFontSize);
+    if (_fontSize != clamped) {
+      _fontSize = clamped;
+      notifyListeners();
+    }
+  }
+
+  void saveFontSize() {
+    settings.put('fontSize', _fontSize);
+  }
+
   void setFontWeight(FontWeight weight) {
     if (_fontWeight != weight) {
       _fontWeight = weight;

@@ -42,6 +42,8 @@ class _BibleScreenState extends State<BibleScreen> with WidgetsBindingObserver {
   bool _multiSelectMode = false;
   final Set<int> _selectedIndices = {};
 
+  double _pinchStartSize = 16.0;
+
   int? _highlightedVerseIndex;
 
   @override
@@ -528,19 +530,21 @@ class _BibleScreenState extends State<BibleScreen> with WidgetsBindingObserver {
               children: [
                 Expanded(
                   child: GestureDetector(
+                    onScaleStart: (_) =>
+                        _pinchStartSize = fontSettings.fontSize,
                     onScaleUpdate: (details) {
                       if (details.pointerCount >= 2) {
-                        final scaleDelta = details.scale - 1.0;
-                        final newSize = (fontSettings.fontSize +
-                                scaleDelta *
-                                    FontSettingsProvider.maxFontSize *
-                                    0.15)
+                        final newSize = (_pinchStartSize *
+                                (1.0 + (details.scale - 1.0) * 0.5))
                             .clamp(
                               FontSettingsProvider.minFontSize,
                               FontSettingsProvider.maxFontSize,
                             );
-                        fontSettings.setFontSize(newSize);
+                        fontSettings.setFontSizePreview(newSize);
                       }
+                    },
+                    onScaleEnd: (_) {
+                      fontSettings.saveFontSize();
                     },
                     child: ListView.builder(
                     controller: _scrollController,
