@@ -495,49 +495,7 @@ class _BibleScreenState extends State<BibleScreen> with WidgetsBindingObserver {
               },
               child: const Icon(CupertinoIcons.book, size: 22),
             ),
-            middle: GestureDetector(
-              onTap: () async {
-                final result = await Navigator.pushNamed(
-                  context,
-                  AppRoutes.books,
-                  arguments: {
-                    "bookFile": currentBookKey,
-                    "chapter": selectedChapter + 1,
-                    "versionId": currentVersionId,
-                  },
-                );
-                if (result != null && result is Map) {
-                  final bookKey = result["bookFile"] as int;
-                  final chap = result["chapter"] as int;
-                  final versionId = result["versionId"] as String;
-                  _setBibleState(
-                    bookKey: bookKey,
-                    chapter: chap - 1,
-                    versionId: versionId,
-                  );
-                }
-              },
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(
-                    book.title,
-                    style: const TextStyle(
-                      fontSize: 14,
-                      fontWeight: FontWeight.w600,
-                    ),
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                  Text(
-                    'Chapter ${selectedChapter + 1}',
-                    style: const TextStyle(
-                      fontSize: 11,
-                      fontWeight: FontWeight.w400,
-                    ),
-                  ),
-                ],
-              ),
-            ),
+            middle: Text("${book.title} - ${selectedChapter + 1}"),
             trailing: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
