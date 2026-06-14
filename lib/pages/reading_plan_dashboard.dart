@@ -479,14 +479,11 @@ class ReadingPlanDashboard extends StatelessWidget {
   }
 
   Future<void> _openDetailScreen(BuildContext context, ReadingPlan plan) async {
-    final result = await Navigator.pushNamed(
+    await Navigator.pushNamed(
       context,
       AppRoutes.readingPlanDetail,
       arguments: {'plan': plan.toJson()},
-    ) as String?;
-    if (result == 'navigate' && context.mounted) {
-      Navigator.pop(context, 'navigate');
-    }
+    );
   }
 
   Widget _progressBar(double value, Color active, Color track) {

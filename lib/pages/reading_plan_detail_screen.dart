@@ -1,6 +1,6 @@
 import 'package:flutter/cupertino.dart';
-import 'package:hive_flutter/hive_flutter.dart';
 import 'package:openbible/models/reading_plan.dart';
+import 'package:openbible/pages/reading_plan_reader_screen.dart';
 import 'package:openbible/pages/reading_plan_setup_screen.dart';
 import 'package:openbible/providers/reading_plan_provider.dart';
 import 'package:provider/provider.dart';
@@ -559,12 +559,17 @@ class ReadingPlanDetailScreen extends StatelessWidget {
     );
   }
 
-  void _navigateToChapter(BuildContext context, String book, int chapter) async {
-    final settingsBox = await Hive.openBox('settings');
-    await settingsBox.put('lastBook', book);
-    await settingsBox.put('lastChapter', chapter);
-    if (context.mounted) {
-      Navigator.pop(context, 'navigate');
-    }
+  void _navigateToChapter(BuildContext context, String book, int chapter) {
+    Navigator.push(
+      context,
+      CupertinoPageRoute(
+        builder: (_) => ReadingPlanReaderScreen(
+          planId: plan.id,
+          planName: plan.name,
+          book: book,
+          chapter: chapter,
+        ),
+      ),
+    );
   }
 }
