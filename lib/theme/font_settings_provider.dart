@@ -23,15 +23,9 @@ class FontSettingsProvider extends ChangeNotifier {
   static const List<Color> availableBookmarkColors = kAvailableBookmarkColors;
 
   static const List<FontWeight> availableFontWeights = [
-    FontWeight.w100,
-    FontWeight.w200,
-    FontWeight.w300,
     FontWeight.w400,
     FontWeight.w500,
-    FontWeight.w600,
     FontWeight.w700,
-    FontWeight.w800,
-    FontWeight.w900,
   ];
 
   static const double minFontSize = 12.0;
@@ -106,24 +100,12 @@ class FontSettingsProvider extends ChangeNotifier {
 
   String getFontWeightName(FontWeight weight) {
     switch (weight) {
-      case FontWeight.w100:
-        return 'Thin';
-      case FontWeight.w200:
-        return 'Extra Light';
-      case FontWeight.w300:
-        return 'Light';
       case FontWeight.w400:
         return 'Normal';
       case FontWeight.w500:
         return 'Medium';
-      case FontWeight.w600:
-        return 'Semi Bold';
       case FontWeight.w700:
         return 'Bold';
-      case FontWeight.w800:
-        return 'Extra Bold';
-      case FontWeight.w900:
-        return 'Black';
       default:
         return 'Normal';
     }
