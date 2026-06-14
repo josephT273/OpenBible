@@ -39,9 +39,11 @@ class _VerseComparisonScreenState extends State<VerseComparisonScreen> {
     }
 
     final results = <Map<String, String>>[];
-    final verseIdx = widget.verseNumber.contains('-')
-        ? widget.verseNumber.split('-')[0]
-        : widget.verseNumber;
+    final verseNumbers = widget.verseNumber
+        .split(',')
+        .map((s) => s.trim())
+        .where((s) => s.isNotEmpty)
+        .toList();
 
     for (final v in versions) {
       try {
@@ -49,11 +51,13 @@ class _VerseComparisonScreenState extends State<VerseComparisonScreen> {
         if (book.chapters.isEmpty) continue;
         final chapIdx = widget.chapter - 1;
         if (chapIdx < 0 || chapIdx >= book.chapters.length) continue;
-        final verseObj = book.chapters[chapIdx].verses
-            .where((vv) => vv.verse == verseIdx)
-            .firstOrNull;
-        if (verseObj == null) continue;
-        results.add({'version': v.name, 'text': verseObj.text});
+        final chapter = book.chapters[chapIdx];
+        final texts = verseNumbers.map((vn) {
+          final verseObj = chapter.verses.where((vv) => vv.verse == vn).firstOrNull;
+          return verseObj?.text ?? '';
+        }).where((t) => t.isNotEmpty).join(' ');
+        if (texts.isEmpty) continue;
+        results.add({'version': v.name, 'text': texts});
       } catch (_) {}
     }
 
