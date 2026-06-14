@@ -1161,6 +1161,7 @@ class _BibleScreenState extends State<BibleScreen> with WidgetsBindingObserver {
               }),
               _barBtn(CupertinoIcons.arrow_right_arrow_left, 'Compare', primary, () {
                 _exitMultiSelect();
+                final verses = selectedVerses.map((v) => v.verse).join(',');
                 Navigator.pushNamed(
                   context,
                   AppRoutes.verseComparison,
@@ -1168,7 +1169,7 @@ class _BibleScreenState extends State<BibleScreen> with WidgetsBindingObserver {
                     'bookName': book.title,
                     'bookId': currentBookKey,
                     'chapter': selectedChapter + 1,
-                    'verseNumber': firstVerse,
+                    'verseNumber': verses,
                   },
                 );
               }),
