@@ -45,99 +45,182 @@ class VerseSelectionBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final primary = CupertinoTheme.of(context).primaryColor;
-    final surface = CupertinoTheme.of(context).scaffoldBackgroundColor;
+    final isDark = CupertinoTheme.of(context).brightness == Brightness.dark;
 
     return Container(
-      height: 108,
-      color: surface,
-      padding: const EdgeInsets.fromLTRB(8, 4, 8, 6),
+      padding: EdgeInsets.only(
+        bottom: MediaQuery.of(context).padding.bottom,
+      ),
+      decoration: BoxDecoration(
+        color: (isDark
+                ? CupertinoColors.systemBackground
+                : CupertinoColors.tertiarySystemBackground)
+            .resolveFrom(context),
+        border: Border(
+          top: BorderSide(
+            color: CupertinoColors.separator.withValues(alpha: 0.3),
+            width: 0.5,
+          ),
+        ),
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          _buildHeader(context, primary),
+          Container(
+            height: 0.5,
+            margin: const EdgeInsets.symmetric(horizontal: 16),
+            color: CupertinoColors.separator.withValues(alpha: 0.2),
+          ),
+          _buildActions(context, primary),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildHeader(BuildContext context, Color primary) {
+    final label = CupertinoColors.label.resolveFrom(context);
+    final secondaryLabel = CupertinoColors.secondaryLabel.resolveFrom(context);
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 8, 8, 8),
+      child: Row(
+        children: [
+          Container(
+            width: 28,
+            height: 28,
+            decoration: BoxDecoration(
+              color: primary.withValues(alpha: 0.1),
+              borderRadius: BorderRadius.circular(8),
+            ),
+            child: Icon(
+              CupertinoIcons.selection_pin_in_out,
+              size: 14,
+              color: primary,
+            ),
+          ),
+          const SizedBox(width: 8),
+          Text(
+            '$count selected',
+            style: TextStyle(
+              fontSize: 14,
+              fontWeight: FontWeight.w600,
+              color: label,
+              decoration: TextDecoration.none,
+            ),
+          ),
+          const SizedBox(width: 12),
+          Text(
+            reference,
+            style: TextStyle(
+              fontSize: 12,
+              color: secondaryLabel,
+              decoration: TextDecoration.none,
+            ),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
+          const Spacer(),
+          CupertinoButton(
+            padding: EdgeInsets.zero,
+            onPressed: onExit,
+            child: Icon(
+              CupertinoIcons.xmark_circle_fill,
+              size: 22,
+              color: CupertinoColors.inactiveGray,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildActions(BuildContext context, Color primary) {
+    final secondaryLabel = CupertinoColors.secondaryLabel.resolveFrom(context);
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(8, 10, 8, 10),
       child: Column(
         children: [
           Row(
             children: [
-              Icon(CupertinoIcons.selection_pin_in_out,
-                  size: 14, color: primary),
-              const SizedBox(width: 4),
+              const SizedBox(width: 8),
+              ...bookmarkColors.map((c) => GestureDetector(
+                    onTap: () {
+                      _haptic();
+                      onBookmarkWithColor(c.toARGB32());
+                    },
+                    child: Container(
+                      width: 26,
+                      height: 26,
+                      margin: const EdgeInsets.only(right: 8),
+                      decoration: BoxDecoration(
+                        color: c,
+                        shape: BoxShape.circle,
+                        border: Border.all(
+                          color: CupertinoColors.separator
+                              .withValues(alpha: 0.2),
+                          width: 1.5,
+                        ),
+                        boxShadow: [
+                          BoxShadow(
+                            color: c.withValues(alpha: 0.3),
+                            blurRadius: 4,
+                            offset: const Offset(0, 1),
+                          ),
+                        ],
+                      ),
+                    ),
+                  )),
+              const Spacer(),
               Text(
-                '$count',
+                'Mark',
                 style: TextStyle(
-                  fontSize: 13,
-                  fontWeight: FontWeight.w600,
-                  color: primary,
+                  fontSize: 11,
+                  color: secondaryLabel,
+                  fontWeight: FontWeight.w500,
                   decoration: TextDecoration.none,
                 ),
               ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: SingleChildScrollView(
-                  scrollDirection: Axis.horizontal,
-                  child: Row(
-                    children: bookmarkColors.map((c) {
-                      return GestureDetector(
-                        onTap: () {
-                          _haptic();
-                          onBookmarkWithColor(c.toARGB32());
-                        },
-                        child: Container(
-                          width: 22,
-                          height: 22,
-                          margin: const EdgeInsets.only(right: 6),
-                          decoration: BoxDecoration(
-                            color: c,
-                            shape: BoxShape.circle,
-                            border: Border.all(
-                              color: CupertinoColors.separator
-                                  .withValues(alpha: 0.3),
-                              width: 1,
-                            ),
-                          ),
-                        ),
-                      );
-                    }).toList(),
-                  ),
-                ),
-              ),
-              GestureDetector(
-                onTap: onExit,
-                child: Icon(CupertinoIcons.xmark,
-                    size: 18, color: CupertinoColors.inactiveGray),
-              ),
+              const SizedBox(width: 4),
             ],
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: 12),
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceEvenly,
             children: [
-              _barBtn(CupertinoIcons.doc_on_doc, 'Copy', primary, () {
+              _pillBtn(CupertinoIcons.doc_on_doc, 'Copy', primary, () {
                 _haptic();
                 Clipboard.setData(
                     ClipboardData(text: '$combinedText\n\n$reference'));
-                _showToast('Copied to clipboard');
+                _showToast('Copied');
                 onExit();
-              }),
-              _barBtn(CupertinoIcons.share, 'Share', primary, () {
+              }, labelColor: secondaryLabel),
+              _pillBtn(CupertinoIcons.share, 'Share', primary, () {
                 _haptic();
                 SharePlus.instance.share(ShareParams(
                   text: '$combinedText\n\n$reference',
                   title: 'Bible: $reference',
                 ));
                 onExit();
-              }),
-              _barBtn(CupertinoIcons.photo, 'Image', primary, () {
+              }, labelColor: secondaryLabel),
+              _pillBtn(CupertinoIcons.photo, 'Image', primary, () {
                 _haptic();
-                Navigator.pushNamed(context, AppRoutes.shareImage, arguments: {
-                  'text': combinedText,
-                  'reference': reference,
-                  'book': book,
-                  'chapter': chapter,
-                });
+                Navigator.pushNamed(context, AppRoutes.shareImage,
+                    arguments: {
+                      'text': combinedText,
+                      'reference': reference,
+                      'book': book,
+                      'chapter': chapter,
+                    });
                 onExit();
-              }),
-              _barBtn(CupertinoIcons.doc_text, 'Note', primary, () {
+              }, labelColor: secondaryLabel),
+              _pillBtn(CupertinoIcons.doc_text, 'Note', primary, () {
                 _haptic();
                 _showNoteDialog(context);
-              }),
-              _barBtn(CupertinoIcons.arrow_right_arrow_left, 'Compare', primary, () {
+              }, labelColor: secondaryLabel),
+              _pillBtn(CupertinoIcons.arrow_right_arrow_left, 'Compare',
+                  primary, () {
                 _haptic();
                 Navigator.pushNamed(
                   context,
@@ -150,7 +233,7 @@ class VerseSelectionBar extends StatelessWidget {
                   },
                 );
                 onExit();
-              }),
+              }, labelColor: secondaryLabel),
             ],
           ),
         ],
@@ -160,21 +243,34 @@ class VerseSelectionBar extends StatelessWidget {
 
   void _haptic() => HapticFeedback.mediumImpact();
 
-  Widget _barBtn(
-      IconData icon, String label, Color color, VoidCallback onTap) {
+  Widget _pillBtn(
+    IconData icon,
+    String label,
+    Color color,
+    VoidCallback onTap, {
+    Color? labelColor,
+  }) {
     return GestureDetector(
       onTap: onTap,
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icon, size: 20, color: color),
-          const SizedBox(height: 2),
+          Container(
+            width: 44,
+            height: 44,
+            decoration: BoxDecoration(
+              color: color.withValues(alpha: 0.08),
+              borderRadius: BorderRadius.circular(22),
+            ),
+            child: Icon(icon, size: 20, color: color),
+          ),
+          const SizedBox(height: 4),
           Text(
             label,
             style: TextStyle(
-              fontSize: 10,
-              color: color,
+              fontSize: 11,
               fontWeight: FontWeight.w500,
+              color: labelColor ?? CupertinoColors.inactiveGray,
               decoration: TextDecoration.none,
             ),
           ),
