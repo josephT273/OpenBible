@@ -47,6 +47,8 @@
 		<true />
 		<key>UNNotificationDefaultSoundName</key>
 		<string>default</string>
+		<key>NSPhotoLibraryAddUsageDescription</key>
+		<string>OpenBible saves verse images to your photo library.</string>
 
 	</dict>
 </plist>

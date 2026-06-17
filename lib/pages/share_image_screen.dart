@@ -3,6 +3,8 @@ import 'dart:ui' as ui;
 import 'dart:io';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/rendering.dart';
+import 'package:fluttertoast/fluttertoast.dart';
+import 'package:gal/gal.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 
@@ -51,7 +53,6 @@ class _ShareImageScreenState extends State<ShareImageScreen>
   final List<_Particle> _particles = [];
   final Random _random = Random();
 
-  bool _showCustomization = false;
   bool _isCapturing = false;
 
   static const List<String> _fonts = [
@@ -201,12 +202,25 @@ class _ShareImageScreenState extends State<ShareImageScreen>
           child: const Icon(CupertinoIcons.xmark, size: 22),
         ),
         middle: const Text('Share as Image'),
-        trailing: CupertinoButton(
-          padding: EdgeInsets.zero,
-          onPressed: _captureAndShare,
-          child: _isCapturing
-              ? const CupertinoActivityIndicator()
-              : const Icon(CupertinoIcons.share, size: 22),
+        trailing: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            CupertinoButton(
+              padding: EdgeInsets.zero,
+              onPressed: _saveToDevice,
+              child: _isCapturing
+                  ? const CupertinoActivityIndicator()
+                  : const Icon(CupertinoIcons.tray_arrow_down, size: 22),
+            ),
+            const SizedBox(width: 4),
+            CupertinoButton(
+              padding: EdgeInsets.zero,
+              onPressed: _captureAndShare,
+              child: _isCapturing
+                  ? const CupertinoActivityIndicator()
+                  : const Icon(CupertinoIcons.share, size: 22),
+            ),
+          ],
         ),
       ),
       child: Column(
@@ -216,27 +230,23 @@ class _ShareImageScreenState extends State<ShareImageScreen>
               child: Padding(
                 padding: const EdgeInsets.symmetric(vertical: 16),
                 child: Center(
-                  child: GestureDetector(
-                    onTap: () => setState(
-                        () => _showCustomization = !_showCustomization),
-                    child: RepaintBoundary(
-                      key: _repaintKey,
-                      child: AnimatedBuilder(
-                        animation: Listenable.merge([
-                          _gradientAnimController,
-                          _particleAnimController,
-                        ]),
-                        builder: (context, _) {
-                          return _buildCard();
-                        },
-                      ),
+                  child: RepaintBoundary(
+                    key: _repaintKey,
+                    child: AnimatedBuilder(
+                      animation: Listenable.merge([
+                        _gradientAnimController,
+                        _particleAnimController,
+                      ]),
+                      builder: (context, _) {
+                        return _buildCard();
+                      },
                     ),
                   ),
                 ),
               ),
             ),
           ),
-          if (_showCustomization) _buildCustomizationPanel(),
+          _buildCustomizationPanel(),
         ],
       ),
     );
@@ -245,11 +255,10 @@ class _ShareImageScreenState extends State<ShareImageScreen>
   Widget _buildCard() {
     final size = MediaQuery.of(context).size;
     final cardWidth = min(size.width - 32, 400.0);
-    final cardHeight = cardWidth / _aspectRatio;
+    final minHeight = cardWidth / _aspectRatio;
 
     return Container(
       width: cardWidth,
-      height: cardHeight,
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(16),
         boxShadow: [
@@ -263,9 +272,12 @@ class _ShareImageScreenState extends State<ShareImageScreen>
       clipBehavior: Clip.antiAlias,
       child: Stack(
         children: [
-          _buildGradientBackground(),
-          _buildParticles(),
-          _buildVerseContent(),
+          Positioned.fill(child: _buildGradientBackground()),
+          Positioned.fill(child: _buildParticles()),
+          ConstrainedBox(
+            constraints: BoxConstraints(minHeight: minHeight),
+            child: _buildVerseContent(),
+          ),
           if (_showWatermark) _buildWatermark(),
         ],
       ),
@@ -306,27 +318,24 @@ class _ShareImageScreenState extends State<ShareImageScreen>
 
   Widget _buildVerseContent() {
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
+      padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 32),
       child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        mainAxisSize: MainAxisSize.min,
         children: [
-          const Spacer(flex: 2),
-          Flexible(
-            child: SingleChildScrollView(
-              child: Text(
-                widget.verseText,
-                textAlign: _textAlign,
-                style: TextStyle(
-                  fontSize: _selectedFontSize,
-                  color: _textColor,
-                  fontFamily: _selectedFont == 'System Default' ? null : _selectedFont,
-                  fontWeight: FontWeight.w600,
-                  height: 1.6,
-                  decoration: TextDecoration.none,
-                ),
-              ),
+          Text(
+            widget.verseText,
+            textAlign: _textAlign,
+            style: TextStyle(
+              fontSize: _selectedFontSize,
+              color: _textColor,
+              fontFamily: _selectedFont == 'System Default' ? null : _selectedFont,
+              fontWeight: FontWeight.w600,
+              height: 1.6,
+              decoration: TextDecoration.none,
             ),
           ),
-          const Spacer(flex: 1),
+          const SizedBox(height: 20),
           Container(
             width: 40,
             height: 2,
@@ -347,7 +356,6 @@ class _ShareImageScreenState extends State<ShareImageScreen>
               decoration: TextDecoration.none,
             ),
           ),
-          const Spacer(flex: 1),
         ],
       ),
     );
@@ -393,89 +401,243 @@ class _ShareImageScreenState extends State<ShareImageScreen>
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text('Theme',
-                  style: TextStyle(fontSize: 13, color: secondaryLabel, decoration: TextDecoration.none)),
+              _buildSectionLabel('Theme', secondaryLabel),
               const SizedBox(height: 8),
-              SizedBox(
-                height: 44,
-                child: ListView.separated(
-                  scrollDirection: Axis.horizontal,
-                  itemCount: ImageTheme.values.length,
-                  separatorBuilder: (_, _) => const SizedBox(width: 8),
-                  itemBuilder: (_, i) {
-                    final theme = ImageTheme.values[i];
-                    final colors = _themeColorsForIndex(i);
-                    final isSelected = _selectedTheme == theme;
-                    return GestureDetector(
-                      onTap: () => setState(() => _selectedTheme = theme),
-                      child: Container(
-                        width: 44,
-                        height: 44,
-                        decoration: BoxDecoration(
-                          borderRadius: BorderRadius.circular(12),
-                          gradient: LinearGradient(
-                            colors: colors,
-                            begin: Alignment.topLeft,
-                            end: Alignment.bottomRight,
-                          ),
-                          border: isSelected
-                              ? Border.all(color: CupertinoTheme.of(context).primaryColor, width: 2.5)
-                              : Border.all(color: CupertinoColors.separator.withValues(alpha: 0.3)),
-                        ),
-                      ),
-                    );
-                  },
-                ),
-              ),
-              const SizedBox(height: 12),
-              Text('Format',
-                  style: TextStyle(fontSize: 13, color: secondaryLabel, decoration: TextDecoration.none)),
-              const SizedBox(height: 8),
-              Row(
-                children: ImageFormat.values.map((f) {
-                  final isSelected = _selectedFormat == f;
-                  return Expanded(
-                    child: Padding(
-                      padding: EdgeInsets.only(
-                        left: f == ImageFormat.values.first ? 0 : 4,
-                        right: f == ImageFormat.values.last ? 0 : 4,
-                      ),
-                      child: CupertinoButton(
-                        padding: const EdgeInsets.symmetric(vertical: 8),
-                        borderRadius: BorderRadius.circular(10),
-                        color: isSelected
-                            ? CupertinoTheme.of(context).primaryColor
-                            : CupertinoColors.tertiarySystemGroupedBackground.resolveFrom(context),
-                        onPressed: () => setState(() => _selectedFormat = f),
-                        child: Text(
-                          f.name.toUpperCase(),
-                          style: TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w600,
-                            color: isSelected
-                                ? CupertinoTheme.of(context).primaryContrastingColor
-                                : label,
-                            decoration: TextDecoration.none,
-                          ),
-                        ),
-                      ),
-                    ),
-                  );
-                }).toList(),
-              ),
+              _buildThemeRow(),
               const SizedBox(height: 10),
-              Row(
-                children: [
-                  Expanded(
-                    child: _buildFontPicker(label),
-                  ),
-                ],
-              ),
+              _buildSectionLabel('Format', secondaryLabel),
+              const SizedBox(height: 8),
+              _buildFormatRow(label, secondaryLabel),
+              const SizedBox(height: 10),
+              _buildSectionLabel('Font', secondaryLabel),
+              const SizedBox(height: 8),
+              _buildFontChips(label),
+              const SizedBox(height: 10),
+              _buildToolRow(label, secondaryLabel),
               const SizedBox(height: 4),
             ],
           ),
         ),
       ),
+    );
+  }
+
+  Widget _buildSectionLabel(String text, Color secondaryLabel) {
+    return Text(text,
+        style: TextStyle(
+          fontSize: 13,
+          color: secondaryLabel,
+          decoration: TextDecoration.none,
+        ));
+  }
+
+  Widget _buildThemeRow() {
+    return SizedBox(
+      height: 44,
+      child: ListView.separated(
+        scrollDirection: Axis.horizontal,
+        itemCount: ImageTheme.values.length,
+        separatorBuilder: (_, _) => const SizedBox(width: 8),
+        itemBuilder: (_, i) {
+          final theme = ImageTheme.values[i];
+          final colors = _themeColorsForIndex(i);
+          final isSelected = _selectedTheme == theme;
+          return GestureDetector(
+            onTap: () => setState(() => _selectedTheme = theme),
+            child: Container(
+              width: 44,
+              height: 44,
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(12),
+                gradient: LinearGradient(
+                  colors: colors,
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                ),
+                border: isSelected
+                    ? Border.all(
+                        color: CupertinoTheme.of(context).primaryColor,
+                        width: 2.5,
+                      )
+                    : Border.all(
+                        color: CupertinoColors.separator.withValues(alpha: 0.3)),
+              ),
+            ),
+          );
+        },
+      ),
+    );
+  }
+
+  Widget _buildFormatRow(Color label, Color secondaryLabel) {
+    return Row(
+      children: ImageFormat.values.map((f) {
+        final isSelected = _selectedFormat == f;
+        return Expanded(
+          child: Padding(
+            padding: EdgeInsets.only(
+              left: f == ImageFormat.values.first ? 0 : 4,
+              right: f == ImageFormat.values.last ? 0 : 4,
+            ),
+            child: CupertinoButton(
+              padding: const EdgeInsets.symmetric(vertical: 8),
+              borderRadius: BorderRadius.circular(10),
+              color: isSelected
+                  ? CupertinoTheme.of(context).primaryColor
+                  : CupertinoColors.tertiarySystemGroupedBackground
+                      .resolveFrom(context),
+              onPressed: () => setState(() => _selectedFormat = f),
+              child: Text(
+                f.name.toUpperCase(),
+                style: TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
+                  color: isSelected
+                      ? CupertinoTheme.of(context).primaryContrastingColor
+                      : label,
+                  decoration: TextDecoration.none,
+                ),
+              ),
+            ),
+          ),
+        );
+      }).toList(),
+    );
+  }
+
+  Widget _buildFontChips(Color label) {
+    return SizedBox(
+      height: 36,
+      child: ListView.separated(
+        scrollDirection: Axis.horizontal,
+        itemCount: _fonts.length,
+        separatorBuilder: (_, _) => const SizedBox(width: 6),
+        itemBuilder: (_, i) {
+          final font = _fonts[i];
+          final isSelected = _selectedFont == font;
+          return GestureDetector(
+            onTap: () => setState(() => _selectedFont = font),
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 14),
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: isSelected
+                    ? CupertinoTheme.of(context).primaryColor
+                    : CupertinoColors.tertiarySystemGroupedBackground
+                        .resolveFrom(context),
+                borderRadius: BorderRadius.circular(18),
+                border: isSelected
+                    ? null
+                    : Border.all(
+                        color: CupertinoColors.separator.withValues(alpha: 0.3)),
+              ),
+              child: Text(
+                font,
+                style: TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w500,
+                  fontFamily: font == 'System Default' ? null : font,
+                  color: isSelected
+                      ? CupertinoTheme.of(context).primaryContrastingColor
+                      : label,
+                  decoration: TextDecoration.none,
+                ),
+              ),
+            ),
+          );
+        },
+      ),
+    );
+  }
+
+  Widget _buildToolRow(Color label, Color secondaryLabel) {
+    return Row(
+      children: [
+        Expanded(
+          child: CupertinoButton(
+            padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 12),
+            borderRadius: BorderRadius.circular(10),
+            color: CupertinoColors.tertiarySystemGroupedBackground
+                .resolveFrom(context),
+            onPressed: () {
+              setState(() {
+                _selectedFontSize = switch (_selectedFontSize) {
+                  16 => 20,
+                  20 => 24,
+                  24 => 28,
+                  28 => 32,
+                  32 => 16,
+                  _ => 20,
+                };
+              });
+            },
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text(
+                  'Size',
+                  style: TextStyle(
+                    fontSize: 13,
+                    color: secondaryLabel,
+                    decoration: TextDecoration.none,
+                  ),
+                ),
+                Text(
+                  '${_selectedFontSize.toInt()}',
+                  style: TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w600,
+                    color: label,
+                    decoration: TextDecoration.none,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+        const SizedBox(width: 8),
+        CupertinoButton(
+          padding: const EdgeInsets.all(10),
+          borderRadius: BorderRadius.circular(10),
+          color: CupertinoColors.tertiarySystemGroupedBackground
+              .resolveFrom(context),
+          onPressed: () => setState(() {
+            _textAlign = switch (_textAlign) {
+              TextAlign.left => TextAlign.center,
+              TextAlign.center => TextAlign.right,
+              TextAlign.right => TextAlign.left,
+              _ => TextAlign.center,
+            };
+          }),
+          child: Icon(
+            switch (_textAlign) {
+              TextAlign.left => CupertinoIcons.text_alignleft,
+              TextAlign.center => CupertinoIcons.text_aligncenter,
+              TextAlign.right => CupertinoIcons.text_alignright,
+              _ => CupertinoIcons.text_aligncenter,
+            },
+            size: 18,
+            color: label,
+          ),
+        ),
+        const SizedBox(width: 4),
+        CupertinoButton(
+          padding: const EdgeInsets.all(10),
+          borderRadius: BorderRadius.circular(10),
+          color: CupertinoColors.tertiarySystemGroupedBackground
+              .resolveFrom(context),
+          onPressed: () => setState(() => _showWatermark = !_showWatermark),
+          child: Icon(
+            _showWatermark
+                ? CupertinoIcons.photo_on_rectangle
+                : CupertinoIcons.photo,
+            size: 18,
+            color: _showWatermark
+                ? CupertinoTheme.of(context).primaryColor
+                : CupertinoColors.inactiveGray,
+          ),
+        ),
+      ],
     );
   }
 
@@ -500,95 +662,45 @@ class _ShareImageScreenState extends State<ShareImageScreen>
     }
   }
 
-  Widget _buildFontPicker(Color label) {
-    return Row(
-      children: [
-        Expanded(
-          child: CupertinoButton(
-            padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 12),
-            borderRadius: BorderRadius.circular(10),
-            color: CupertinoColors.tertiarySystemGroupedBackground.resolveFrom(context),
-            onPressed: () => _showFontPicker(),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Text(
-                  _selectedFont,
-                  style: TextStyle(fontSize: 14, color: label, decoration: TextDecoration.none),
-                ),
-                Icon(CupertinoIcons.chevron_down, size: 14, color: CupertinoColors.inactiveGray),
-              ],
-            ),
-          ),
-        ),
-        const SizedBox(width: 8),
-        CupertinoButton(
-          padding: const EdgeInsets.all(10),
-          borderRadius: BorderRadius.circular(10),
-          color: CupertinoColors.tertiarySystemGroupedBackground.resolveFrom(context),
-          onPressed: () => setState(() {
-            _textAlign = switch (_textAlign) {
-              TextAlign.left => TextAlign.center,
-              TextAlign.center => TextAlign.right,
-              TextAlign.right => TextAlign.left,
-              _ => TextAlign.center,
-            };
-          }),
-          child: Icon(
-            switch (_textAlign) {
-              TextAlign.left => CupertinoIcons.text_alignleft,
-              TextAlign.center => CupertinoIcons.text_aligncenter,
-              TextAlign.right => CupertinoIcons.text_alignright,
-              _ => CupertinoIcons.text_aligncenter,
-            },
-            size: 18,
-            color: label,
-          ),
-        ),
-        const SizedBox(width: 4),
-        CupertinoButton(
-          padding: const EdgeInsets.all(10),
-          borderRadius: BorderRadius.circular(10),
-          color: CupertinoColors.tertiarySystemGroupedBackground.resolveFrom(context),
-          onPressed: () {
-            setState(() {
-              _showWatermark = !_showWatermark;
-            });
-          },
-          child: Icon(
-            _showWatermark ? CupertinoIcons.photo_on_rectangle : CupertinoIcons.photo,
-            size: 18,
-            color: _showWatermark
-                ? CupertinoTheme.of(context).primaryColor
-                : CupertinoColors.inactiveGray,
-          ),
-        ),
-      ],
-    );
-  }
 
-  void _showFontPicker() {
-    final label = CupertinoColors.label.resolveFrom(context);
-    showCupertinoModalPopup(
-      context: context,
-      builder: (ctx) => CupertinoActionSheet(
-        title: const Text('Select Font'),
-        actions: _fonts.map((font) {
-          return CupertinoActionSheetAction(
-            onPressed: () {
-              Navigator.pop(ctx);
-              setState(() => _selectedFont = font);
-            },
-            child: Text(font, style: TextStyle(color: label, decoration: TextDecoration.none)),
-          );
-        }).toList(),
-        cancelButton: CupertinoActionSheetAction(
-          isDefaultAction: true,
-          onPressed: () => Navigator.pop(ctx),
-          child: const Text('Cancel'),
-        ),
-      ),
-    );
+
+  Future<void> _saveToDevice() async {
+    setState(() => _isCapturing = true);
+    try {
+      final boundary =
+          _repaintKey.currentContext?.findRenderObject() as RenderRepaintBoundary?;
+      if (boundary == null) return;
+      final image = await boundary.toImage(pixelRatio: 3.0);
+      final byteData = await image.toByteData(format: ui.ImageByteFormat.png);
+      if (byteData == null) return;
+
+      final dir = await getTemporaryDirectory();
+      final file = File('${dir.path}/bible_verse_${DateTime.now().millisecondsSinceEpoch}.png');
+      await file.writeAsBytes(byteData.buffer.asUint8List());
+
+      await Gal.putImage(file.path);
+      if (mounted) {
+        Fluttertoast.showToast(msg: 'Saved to gallery');
+      }
+    } catch (e) {
+      if (mounted) {
+        showCupertinoDialog(
+          context: context,
+          builder: (ctx) => CupertinoAlertDialog(
+            title: const Text('Error'),
+            content: Text('Failed to save: $e'),
+            actions: [
+              CupertinoDialogAction(
+                onPressed: () => Navigator.pop(ctx),
+                child: const Text('OK'),
+              ),
+            ],
+          ),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _isCapturing = false);
+    }
   }
 
   Future<void> _captureAndShare() async {
