@@ -42,7 +42,7 @@ class _ShareImageScreenState extends State<ShareImageScreen>
   ImageTheme _selectedTheme = ImageTheme.oceanBlue;
   ImageFormat _selectedFormat = ImageFormat.square;
   String _selectedFont = 'Batangas';
-  double _selectedFontSize = 20;
+  double _selectedFontSize = 20; // ignore: prefer_final_fields
   TextAlign _textAlign = TextAlign.center;
   bool _showWatermark = true;
 
@@ -390,7 +390,7 @@ class _ShareImageScreenState extends State<ShareImageScreen>
                 child: ListView.separated(
                   scrollDirection: Axis.horizontal,
                   itemCount: ImageTheme.values.length,
-                  separatorBuilder: (_, __) => const SizedBox(width: 8),
+                  separatorBuilder: (_, _) => const SizedBox(width: 8),
                   itemBuilder: (_, i) {
                     final theme = ImageTheme.values[i];
                     final colors = _themeColorsForIndex(i);
@@ -544,7 +544,7 @@ class _ShareImageScreenState extends State<ShareImageScreen>
             });
           },
           child: Icon(
-            _showWatermark ? CupertinoIcons.photo_on_rectangle : CupertinoIcons.photo_off_rectangle,
+            _showWatermark ? CupertinoIcons.photo_on_rectangle : CupertinoIcons.photo,
             size: 18,
             color: _showWatermark
                 ? CupertinoTheme.of(context).primaryColor
