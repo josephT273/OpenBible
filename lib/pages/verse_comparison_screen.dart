@@ -1,5 +1,6 @@
 import 'package:flutter/cupertino.dart';
 import 'package:openbible/providers/bible_provider.dart';
+import 'package:openbible/theme/tokens.dart';
 import 'package:openbible/utils/services.dart';
 import 'package:provider/provider.dart';
 
@@ -88,33 +89,33 @@ class _VerseComparisonScreenState extends State<VerseComparisonScreen> {
                     child: Text('No downloaded versions found.',
                         style: TextStyle(color: secondaryLabel, decoration: TextDecoration.none)))
                 : ListView.builder(
-                    padding: const EdgeInsets.all(16),
+                    padding: const EdgeInsets.all(AppSpacing.lg),
                     itemCount: _results.length,
                     itemBuilder: (_, i) {
                       final item = _results[i];
                       return Container(
-                        margin: const EdgeInsets.only(bottom: 12),
-                        padding: const EdgeInsets.all(14),
+                        margin: const EdgeInsets.only(bottom: AppSpacing.md),
+                        padding: const EdgeInsets.all(AppSpacing.md + 2),
                         decoration: BoxDecoration(
                           color: fillColor,
-                          borderRadius: BorderRadius.circular(12),
+                          borderRadius: AppRadius.mdBr,
                         ),
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                              padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm, vertical: 3),
                               decoration: BoxDecoration(
                                 color: primary.withValues(alpha: 0.12),
-                                borderRadius: BorderRadius.circular(8),
+                                borderRadius: AppRadius.smBr,
                               ),
                               child: Text(item['version']!,
-                                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600,
+                                  style: TextStyle(fontSize: AppFontSize.caption, fontWeight: AppFontWeight.semibold,
                                       color: primary, decoration: TextDecoration.none)),
                             ),
-                            const SizedBox(height: 8),
+                            const SizedBox(height: AppSpacing.sm),
                             Text(item['text']!,
-                                style: TextStyle(fontSize: 16, height: 1.6,
+                                style: TextStyle(fontSize: AppFontSize.body + 1, height: 1.6,
                                     color: label, decoration: TextDecoration.none)),
                           ],
                         ),

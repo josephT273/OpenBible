@@ -2,6 +2,8 @@ import 'dart:io';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/services.dart';
 import 'package:fluttertoast/fluttertoast.dart';
+import 'package:openbible/theme/colors.dart';
+import 'package:openbible/theme/tokens.dart';
 import 'package:openbible/utils/app_routes.dart';
 import 'package:share_plus/share_plus.dart';
 
@@ -31,17 +33,6 @@ class VerseSelectionBar extends StatelessWidget {
     required this.onBookmarkWithColor,
   });
 
-  static const List<Color> bookmarkColors = [
-    CupertinoColors.systemBlue,
-    CupertinoColors.systemRed,
-    CupertinoColors.systemGreen,
-    CupertinoColors.systemOrange,
-    CupertinoColors.systemPurple,
-    CupertinoColors.systemTeal,
-    CupertinoColors.systemYellow,
-    CupertinoColors.systemPink,
-  ];
-
   @override
   Widget build(BuildContext context) {
     final primary = CupertinoTheme.of(context).primaryColor;
@@ -69,7 +60,7 @@ class VerseSelectionBar extends StatelessWidget {
           _buildHeader(context, primary),
           Container(
             height: 0.5,
-            margin: const EdgeInsets.symmetric(horizontal: 16),
+            margin: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
             color: CupertinoColors.separator.withValues(alpha: 0.2),
           ),
           _buildActions(context, primary),
@@ -83,7 +74,7 @@ class VerseSelectionBar extends StatelessWidget {
     final secondaryLabel = CupertinoColors.secondaryLabel.resolveFrom(context);
 
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 8, 8, 8),
+      padding: const EdgeInsets.fromLTRB(AppSpacing.lg, AppSpacing.sm, AppSpacing.sm, AppSpacing.sm),
       child: Row(
         children: [
           Container(
@@ -91,7 +82,7 @@ class VerseSelectionBar extends StatelessWidget {
             height: 28,
             decoration: BoxDecoration(
               color: primary.withValues(alpha: 0.1),
-              borderRadius: BorderRadius.circular(8),
+              borderRadius: AppRadius.smBr,
             ),
             child: Icon(
               CupertinoIcons.selection_pin_in_out,
@@ -99,34 +90,35 @@ class VerseSelectionBar extends StatelessWidget {
               color: primary,
             ),
           ),
-          const SizedBox(width: 8),
+          const SizedBox(width: AppSpacing.sm),
           Text(
             '$count selected',
             style: TextStyle(
-              fontSize: 14,
-              fontWeight: FontWeight.w600,
+              fontSize: AppFontSize.caption + 2,
+              fontWeight: AppFontWeight.semibold,
               color: label,
               decoration: TextDecoration.none,
             ),
           ),
-          const SizedBox(width: 12),
-          Text(
-            reference,
-            style: TextStyle(
-              fontSize: 12,
-              color: secondaryLabel,
-              decoration: TextDecoration.none,
+          const SizedBox(width: AppSpacing.md),
+          Expanded(
+            child: Text(
+              reference,
+              style: TextStyle(
+                fontSize: AppFontSize.caption,
+                color: secondaryLabel,
+                decoration: TextDecoration.none,
+              ),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
             ),
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
           ),
-          const Spacer(),
           CupertinoButton(
             padding: EdgeInsets.zero,
             onPressed: onExit,
             child: Icon(
               CupertinoIcons.xmark_circle_fill,
-              size: 22,
+              size: AppIconSize.medium + 2,
               color: CupertinoColors.inactiveGray,
             ),
           ),
@@ -139,13 +131,13 @@ class VerseSelectionBar extends StatelessWidget {
     final secondaryLabel = CupertinoColors.secondaryLabel.resolveFrom(context);
 
     return Padding(
-      padding: const EdgeInsets.fromLTRB(8, 10, 8, 10),
+      padding: const EdgeInsets.fromLTRB(AppSpacing.sm, AppSpacing.sm + 2, AppSpacing.sm, AppSpacing.sm + 2),
       child: Column(
         children: [
           Row(
             children: [
-              const SizedBox(width: 8),
-              ...bookmarkColors.map((c) => GestureDetector(
+              const SizedBox(width: AppSpacing.sm),
+              ...kAvailableBookmarkColors.map((c) => GestureDetector(
                     onTap: () {
                       _haptic();
                       onBookmarkWithColor(c.toARGB32());
@@ -153,7 +145,7 @@ class VerseSelectionBar extends StatelessWidget {
                     child: Container(
                       width: 26,
                       height: 26,
-                      margin: const EdgeInsets.only(right: 8),
+                      margin: const EdgeInsets.only(right: AppSpacing.sm),
                       decoration: BoxDecoration(
                         color: c,
                         shape: BoxShape.circle,
@@ -176,16 +168,16 @@ class VerseSelectionBar extends StatelessWidget {
               Text(
                 'Mark',
                 style: TextStyle(
-                  fontSize: 11,
+                  fontSize: AppFontSize.caption - 1,
                   color: secondaryLabel,
-                  fontWeight: FontWeight.w500,
+                  fontWeight: AppFontWeight.medium,
                   decoration: TextDecoration.none,
                 ),
               ),
               const SizedBox(width: 4),
             ],
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: AppSpacing.md),
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceEvenly,
             children: [
@@ -262,14 +254,14 @@ class VerseSelectionBar extends StatelessWidget {
               color: color.withValues(alpha: 0.08),
               borderRadius: BorderRadius.circular(22),
             ),
-            child: Icon(icon, size: 20, color: color),
+            child: Icon(icon, size: AppIconSize.medium, color: color),
           ),
           const SizedBox(height: 4),
           Text(
             label,
             style: TextStyle(
-              fontSize: 11,
-              fontWeight: FontWeight.w500,
+              fontSize: AppFontSize.caption - 1,
+              fontWeight: AppFontWeight.medium,
               color: labelColor ?? CupertinoColors.inactiveGray,
               decoration: TextDecoration.none,
             ),
@@ -289,7 +281,7 @@ class VerseSelectionBar extends StatelessWidget {
       builder: (ctx) => CupertinoAlertDialog(
         title: Text('Note for $reference'),
         content: Padding(
-          padding: const EdgeInsets.only(top: 8),
+          padding: const EdgeInsets.only(top: AppSpacing.sm),
           child: CupertinoTextField(
             controller: controller,
             maxLines: 3,

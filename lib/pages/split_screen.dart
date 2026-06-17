@@ -1,5 +1,6 @@
 import 'package:flutter/cupertino.dart';
 import 'package:openbible/providers/bible_provider.dart';
+import 'package:openbible/theme/tokens.dart';
 import 'package:openbible/utils/app_routes.dart';
 import 'package:openbible/utils/bible_class.dart';
 import 'package:openbible/utils/services.dart';
@@ -67,12 +68,12 @@ class _SplitScreenReaderState extends State<SplitScreenReader> {
             mainAxisSize: MainAxisSize.min,
             children: [
               Padding(
-                padding: const EdgeInsets.all(16),
+                padding: const EdgeInsets.all(AppSpacing.lg),
                 child: Text(
                   'Select Version',
                   style: TextStyle(
-                    fontSize: 17,
-                    fontWeight: FontWeight.w600,
+                    fontSize: AppFontSize.title,
+                    fontWeight: AppFontWeight.semibold,
                     color: label,
                     decoration: TextDecoration.none,
                   ),
@@ -101,8 +102,8 @@ class _SplitScreenReaderState extends State<SplitScreenReader> {
                       },
                       child: Container(
                         padding: const EdgeInsets.symmetric(
-                          horizontal: 16,
-                          vertical: 14,
+                          horizontal: AppSpacing.lg,
+                          vertical: AppSpacing.md + 2,
                         ),
                         child: Row(
                           children: [
@@ -111,13 +112,13 @@ class _SplitScreenReaderState extends State<SplitScreenReader> {
                                   ? CupertinoIcons.checkmark_circle_fill
                                   : CupertinoIcons.circle,
                               color: isSelected ? primary : secondaryLabel,
-                              size: 20,
+                              size: AppIconSize.medium,
                             ),
-                            const SizedBox(width: 12),
+                            const SizedBox(width: AppSpacing.md),
                             Text(
                               v.name,
                               style: TextStyle(
-                                fontSize: 16,
+                                fontSize: AppFontSize.body + 1,
                                 color: label,
                                 decoration: TextDecoration.none,
                               ),
@@ -182,7 +183,7 @@ class _SplitScreenReaderState extends State<SplitScreenReader> {
                 ? CupertinoIcons.arrow_left_right
                 : CupertinoIcons.arrow_up_down,
             color: CupertinoTheme.of(context).primaryColor,
-            size: 22,
+            size: AppIconSize.medium + 2,
           ),
         ),
       ),
@@ -237,7 +238,6 @@ class _SplitScreenReaderState extends State<SplitScreenReader> {
                     ),
             ),
 
-            // BOTTOM NAV BAR (manual Cupertino implementation)
             Container(
               height: 50,
               decoration: const BoxDecoration(
@@ -249,20 +249,18 @@ class _SplitScreenReaderState extends State<SplitScreenReader> {
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
                   CupertinoButton(
-                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
                     onPressed: _chapter > 0
                         ? () => setState(() => _chapter--)
                         : null,
                     child: const Icon(CupertinoIcons.chevron_left),
                   ),
-
                   Text(
                     'Chapter ${_chapter + 1}',
-                    style: const TextStyle(fontSize: 13),
+                    style: const TextStyle(fontSize: AppFontSize.caption + 1),
                   ),
-
                   CupertinoButton(
-                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
                     onPressed: () => setState(() => _chapter++),
                     child: const Icon(CupertinoIcons.chevron_right),
                   ),
@@ -293,7 +291,7 @@ class _SplitScreenReaderState extends State<SplitScreenReader> {
         Container(
           height: 40,
           color: fillColor,
-          padding: const EdgeInsets.symmetric(horizontal: 8),
+          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm),
           child: Row(
             children: [
               Expanded(
@@ -307,8 +305,8 @@ class _SplitScreenReaderState extends State<SplitScreenReader> {
                       return Text(
                         title.isEmpty ? 'Select Book' : '$title $chap',
                         style: TextStyle(
-                          fontSize: 13,
-                          fontWeight: FontWeight.w600,
+                          fontSize: AppFontSize.caption + 1,
+                          fontWeight: AppFontWeight.semibold,
                           color: primary,
                           decoration: TextDecoration.none,
                         ),
@@ -325,7 +323,7 @@ class _SplitScreenReaderState extends State<SplitScreenReader> {
                 child: Text(
                   versionLabel,
                   style: TextStyle(
-                    fontSize: 11,
+                    fontSize: AppFontSize.caption - 1,
                     color: primary,
                     decoration: TextDecoration.none,
                   ),
@@ -363,7 +361,7 @@ class _SplitScreenReaderState extends State<SplitScreenReader> {
                 children: [
                   Expanded(
                     child: ListView.builder(
-                      padding: const EdgeInsets.all(8),
+                      padding: const EdgeInsets.all(AppSpacing.sm),
                       itemCount: chap.verses.length,
                       itemBuilder: (_, i) {
                         final v = chap.verses[i];
@@ -375,8 +373,8 @@ class _SplitScreenReaderState extends State<SplitScreenReader> {
                               Text(
                                 '${v.verse} ',
                                 style: TextStyle(
-                                  fontSize: 11,
-                                  fontWeight: FontWeight.bold,
+                                  fontSize: AppFontSize.caption - 1,
+                                  fontWeight: AppFontWeight.bold,
                                   color: primary,
                                   decoration: TextDecoration.none,
                                 ),
@@ -385,7 +383,7 @@ class _SplitScreenReaderState extends State<SplitScreenReader> {
                                 child: Text(
                                   v.text.replaceAll(RegExp(r'\{[HG]\d+\}'), ''),
                                   style: TextStyle(
-                                    fontSize: 13,
+                                    fontSize: AppFontSize.caption + 1,
                                     color: label,
                                     height: 1.5,
                                     decoration: TextDecoration.none,
