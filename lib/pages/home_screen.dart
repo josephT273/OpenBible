@@ -546,10 +546,10 @@ class _HomeScreenState extends State<HomeScreen> {
       ),
       child: SafeArea(
         child: isWideContent
-            ? SingleChildScrollView(
-                child: Padding(
-                  padding: const EdgeInsets.all(16),
-                  child: Row(
+              ? SingleChildScrollView(
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 16, 16, 160),
+                    child: Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Expanded(
@@ -577,7 +577,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     const SizedBox(height: 8),
                     const ReadingPlanProgressWidget(),
                     _buildRecentNotes(context),
-                    const SizedBox(height: 20),
+                    const SizedBox(height: 160),
                   ],
                 ),
               ),

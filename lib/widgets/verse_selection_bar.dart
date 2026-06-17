@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:ui' as ui;
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/services.dart';
 import 'package:fluttertoast/fluttertoast.dart';
@@ -38,33 +39,49 @@ class VerseSelectionBar extends StatelessWidget {
     final primary = CupertinoTheme.of(context).primaryColor;
     final isDark = CupertinoTheme.of(context).brightness == Brightness.dark;
 
-    return Container(
+    return Padding(
       padding: EdgeInsets.only(
-        bottom: MediaQuery.of(context).padding.bottom,
+        left: AppSpacing.lg,
+        right: AppSpacing.lg,
+        bottom: MediaQuery.of(context).padding.bottom + AppSpacing.sm,
       ),
-      decoration: BoxDecoration(
-        color: (isDark
-                ? CupertinoColors.systemBackground
-                : CupertinoColors.tertiarySystemBackground)
-            .resolveFrom(context),
-        border: Border(
-          top: BorderSide(
-            color: CupertinoColors.separator.withValues(alpha: 0.3),
-            width: 0.5,
+      child: ClipRRect(
+        borderRadius: AppRadius.xlBr,
+        child: BackdropFilter(
+          filter: ui.ImageFilter.blur(sigmaX: 12, sigmaY: 12),
+          child: Container(
+            decoration: BoxDecoration(
+              color: (isDark
+                      ? CupertinoColors.systemGrey6
+                      : CupertinoColors.tertiarySystemBackground)
+                  .resolveFrom(context)
+                  .withValues(alpha: 0.55),
+              borderRadius: AppRadius.xlBr,
+              border: Border.all(
+                color: CupertinoColors.separator.withValues(alpha: 0.15),
+              ),
+              boxShadow: [
+                BoxShadow(
+                  color: CupertinoColors.black.withValues(alpha: 0.12),
+                  blurRadius: 16,
+                  offset: const Offset(0, 4),
+                ),
+              ],
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                _buildHeader(context, primary),
+                Container(
+                  height: 0.5,
+                  margin: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
+                  color: CupertinoColors.separator.withValues(alpha: 0.2),
+                ),
+                _buildActions(context, primary),
+              ],
+            ),
           ),
         ),
-      ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          _buildHeader(context, primary),
-          Container(
-            height: 0.5,
-            margin: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
-            color: CupertinoColors.separator.withValues(alpha: 0.2),
-          ),
-          _buildActions(context, primary),
-        ],
       ),
     );
   }

@@ -41,13 +41,26 @@ class _SearchScreenState extends State<SearchScreen> {
     final versionFile = provider.currentVersion?.file ?? 'KJV.sqlite';
     final books = await getBooksList(versionFile);
     if (mounted) {
-      setState(() => _booksData = books);
+      setState(() {
+        _booksData = books;
+        if (_currentBook == null) {
+          final val = Hive.box("settings").get("lastBook");
+          if (val is int) {
+            final entry = books.entries.firstWhere(
+              (e) => (e.value['id'] as int?) == val,
+              orElse: () => MapEntry("", <String, dynamic>{}),
+            );
+            if (entry.key.isNotEmpty) _currentBook = entry.key;
+          }
+        }
+      });
     }
   }
 
   void _loadCurrentBook() {
     try {
-      _currentBook = Hive.box("settings").get("lastBook") as String?;
+      final val = Hive.box("settings").get("lastBook");
+      if (val is String) _currentBook = val;
     } catch (_) {
       _loadCurrentBookAsync();
     }
@@ -56,7 +69,10 @@ class _SearchScreenState extends State<SearchScreen> {
   Future<void> _loadCurrentBookAsync() async {
     final bookBox = await Hive.openBox("settings");
     if (mounted) {
-      setState(() => _currentBook = bookBox.get("lastBook") as String?);
+      final val = bookBox.get("lastBook");
+      if (val is String) {
+        setState(() => _currentBook = val);
+      }
     }
   }
 
@@ -291,9 +307,8 @@ class _SearchScreenState extends State<SearchScreen> {
                               subtitle: _filterLabel(),
                             ))
                       : ListView.builder(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: AppSpacing.md,
-                            vertical: AppSpacing.sm,
+                          padding: const EdgeInsets.fromLTRB(
+                            AppSpacing.md, AppSpacing.sm, AppSpacing.md, 160,
                           ),
                           itemCount: _filtered.length,
                           itemBuilder: (context, index) {
