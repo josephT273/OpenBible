@@ -13,6 +13,7 @@ import 'package:openbible/pages/reading_plan_setup_screen.dart';
 import 'package:openbible/pages/splash_screen.dart';
 import 'package:openbible/pages/split_screen.dart';
 import 'package:openbible/pages/verse_comparison_screen.dart';
+import 'package:openbible/pages/share_image_screen.dart';
 import 'package:openbible/widgets/daily_verse_widget.dart';
 
 class AppRoutes {
@@ -32,6 +33,7 @@ class AppRoutes {
   static const String verseComparison = '/verse-comparison';
   static const String noteEdit = '/notes/edit';
   static const String feedback = '/feedback';
+  static const String shareImage = '/share-image';
   static const String dailyVerse = '/daily-verse';
 
   static Route<dynamic> onGenerateRoute(RouteSettings settings) {
@@ -103,6 +105,16 @@ class AppRoutes {
         );
       case feedback:
         return CupertinoPageRoute(builder: (_) => const FeedbackScreen());
+      case shareImage:
+        final args = settings.arguments as Map<String, dynamic>?;
+        return CupertinoPageRoute(
+          builder: (_) => ShareImageScreen(
+            verseText: args?['text'] as String? ?? '',
+            verseReference: args?['reference'] as String? ?? '',
+            book: args?['book'] as String? ?? '',
+            chapter: args?['chapter'] as int? ?? 1,
+          ),
+        );
       case dailyVerse:
         final args = settings.arguments as Map<String, dynamic>?;
         return CupertinoPageRoute(
