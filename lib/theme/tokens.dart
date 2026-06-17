@@ -36,6 +36,43 @@ class AppRadius {
   static BorderRadius get xlBr => BorderRadius.circular(xl);
 }
 
+// ─── Glassmorphism Design Tokens ────────────────────────────────────────────
+class GlassRadius {
+  GlassRadius._();
+
+  static const double small = 12;
+  static const double medium = 16;
+  static const double large = 24;
+  static const double xl = 32;
+
+  static BorderRadius get smallBr => BorderRadius.circular(small);
+  static BorderRadius get mediumBr => BorderRadius.circular(medium);
+  static BorderRadius get largeBr => BorderRadius.circular(large);
+  static BorderRadius get xlBr => BorderRadius.circular(xl);
+}
+
+class GlassTokens {
+  GlassTokens._();
+
+  // Glass Surface Specifications
+  static const double blurSigma = 25.0; // range 20-40
+  static const double opacity = 0.70; // range 0.65-0.85
+  static const double borderOpacity = 0.15;
+  static const double shadowOpacity = 0.12;
+
+  // Glass shadows
+  static List<BoxShadow> shadows(Color? baseColor) {
+    return [
+      BoxShadow(
+        color: (baseColor ?? CupertinoColors.black).withValues(alpha: shadowOpacity),
+        blurRadius: 16,
+        offset: const Offset(0, 4),
+      ),
+    ];
+  }
+}
+
+
 // ─── Shadow / Elevation ─────────────────────────────────────────────────────
 class AppShadows {
   AppShadows._();
