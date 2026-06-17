@@ -704,7 +704,16 @@ class _BibleScreenState extends State<BibleScreen> with WidgetsBindingObserver {
               _multiSelectMode
                   ? _buildSelectionBar(book, chapter)
                   : !isReadingMode
-                      ? _buildNavBar(primary, secondaryLabel, surface, book, chapter)
+                      ? AnimatedSlide(
+                          offset: _isVisible ? Offset.zero : const Offset(0, 1),
+                          duration: const Duration(milliseconds: 250),
+                          curve: Curves.easeInOut,
+                          child: AnimatedOpacity(
+                            opacity: _isVisible ? 1.0 : 0.0,
+                            duration: const Duration(milliseconds: 200),
+                            child: _buildNavBar(primary, secondaryLabel, surface, book, chapter),
+                          ),
+                        )
                       : const SizedBox.shrink(),
               ],
             ),
