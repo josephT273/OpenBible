@@ -636,19 +636,31 @@ class _BibleScreenState extends State<BibleScreen> with WidgetsBindingObserver {
                 ),
               ),
               if (_multiSelectMode)
-                VerseActionPanel(
-                  verseTexts: sortedIndices
-                      .map((i) => _cleanVerseText(chapter.verses[i].text))
-                      .toList(),
-                  verseNumbers: sortedIndices
-                      .map((i) => chapter.verses[i].verse)
-                      .toList(),
-                  book: book.title,
-                  chapter: selectedChapter + 1,
-                  bookKey: currentBookKey,
-                  versionId: currentVersionId,
-                  onDismiss: _exitMultiSelect,
-                  onBookmarkChanged: _loadBookmarks,
+                Positioned.fill(
+                  child: GestureDetector(
+                    onTap: _exitMultiSelect,
+                    child: Container(
+                      color: CupertinoColors.black.withValues(alpha: 0.25),
+                    ),
+                  ),
+                ),
+              if (_multiSelectMode)
+                Align(
+                  alignment: Alignment.bottomCenter,
+                  child: VerseActionPanel(
+                    verseTexts: sortedIndices
+                        .map((i) => _cleanVerseText(chapter.verses[i].text))
+                        .toList(),
+                    verseNumbers: sortedIndices
+                        .map((i) => chapter.verses[i].verse)
+                        .toList(),
+                    book: book.title,
+                    chapter: selectedChapter + 1,
+                    bookKey: currentBookKey,
+                    versionId: currentVersionId,
+                    onDismiss: _exitMultiSelect,
+                    onBookmarkChanged: _loadBookmarks,
+                  ),
                 ),
             ],
           ),
