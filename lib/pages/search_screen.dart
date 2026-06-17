@@ -2,6 +2,7 @@ import 'package:flutter/cupertino.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 import 'package:openbible/home_page.dart';
 import 'package:openbible/providers/bible_provider.dart';
+import 'package:openbible/theme/tokens.dart';
 import 'package:openbible/utils/bible_helper.dart';
 import 'package:openbible/utils/services.dart';
 import 'package:provider/provider.dart';
@@ -60,13 +61,13 @@ class _SearchScreenState extends State<SearchScreen> {
     final label = CupertinoColors.label.resolveFrom(context);
     final words = query.trim().split(RegExp(r'\s+')).where((w) => w.isNotEmpty).toList();
     if (words.isEmpty) {
-      return Text(text, style: TextStyle(color: label, fontSize: 16, decoration: TextDecoration.none));
+      return Text(text, style: TextStyle(color: label, fontSize: AppFontSize.body + 1, decoration: TextDecoration.none));
     }
 
     final pattern = RegExp(words.map((w) => RegExp.escape(w)).join('|'), caseSensitive: false);
     final matches = pattern.allMatches(text).toList();
     if (matches.isEmpty) {
-      return Text(text, style: TextStyle(color: label, fontSize: 16, decoration: TextDecoration.none));
+      return Text(text, style: TextStyle(color: label, fontSize: AppFontSize.body + 1, decoration: TextDecoration.none));
     }
 
     final spans = <TextSpan>[];
@@ -88,7 +89,7 @@ class _SearchScreenState extends State<SearchScreen> {
           style: TextStyle(color: label, decoration: TextDecoration.none)));
     }
     return RichText(
-      text: TextSpan(style: TextStyle(fontSize: 16, color: label, decoration: TextDecoration.none),
+      text: TextSpan(style: TextStyle(fontSize: AppFontSize.body + 1, color: label, decoration: TextDecoration.none),
           children: spans),
     );
   }
@@ -202,7 +203,7 @@ class _SearchScreenState extends State<SearchScreen> {
         child: Column(
           children: [
             Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+              padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md, vertical: AppSpacing.sm),
               child: Wrap(
                 spacing: 8,
                 runSpacing: 8,
@@ -249,42 +250,42 @@ class _SearchScreenState extends State<SearchScreen> {
             Expanded(
               child: _loading
                   ? const Center(child: CupertinoActivityIndicator())
-                  : _filtered.isEmpty
-                      ? Center(
-                          child: Column(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              Icon(
-                                CupertinoIcons.search,
-                                size: 64,
-                                color: secondaryLabel,
-                              ),
-                              const SizedBox(height: 16),
-                              Text(
-                                _controller.text.isEmpty
-                                    ? "Type to search verses..."
-                                    : "No verses found",
-                                style: TextStyle(
-                                  fontSize: 17,
-                                  fontWeight: FontWeight.w500,
-                                  color: label,
-                                  decoration: TextDecoration.none,
+                    : _filtered.isEmpty
+                        ? Center(
+                            child: Column(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                Icon(
+                                  CupertinoIcons.search,
+                                  size: AppIconSize.hero + 16,
+                                  color: secondaryLabel,
                                 ),
-                              ),
-                              if (_filter != _Filter.all) ...[
-                                const SizedBox(height: 8),
+                                const SizedBox(height: AppSpacing.lg),
                                 Text(
-                                  _filterLabel(),
+                                  _controller.text.isEmpty
+                                      ? "Type to search verses..."
+                                      : "No verses found",
                                   style: TextStyle(
-                                    fontSize: 14,
-                                    color: secondaryLabel,
+                                    fontSize: AppFontSize.title,
+                                    fontWeight: AppFontWeight.medium,
+                                    color: label,
                                     decoration: TextDecoration.none,
                                   ),
                                 ),
+                                if (_filter != _Filter.all) ...[
+                                  const SizedBox(height: AppSpacing.sm),
+                                  Text(
+                                    _filterLabel(),
+                                    style: TextStyle(
+                                      fontSize: AppFontSize.caption + 2,
+                                      color: secondaryLabel,
+                                      decoration: TextDecoration.none,
+                                    ),
+                                  ),
+                                ],
                               ],
-                            ],
-                          ),
-                        )
+                            ),
+                          )
                       : ListView.builder(
                           itemCount: _filtered.length,
                           itemBuilder: (context, index) {
@@ -293,13 +294,13 @@ class _SearchScreenState extends State<SearchScreen> {
                               onTap: () => _navigateToVerse(verse),
                               child: Container(
                                 margin: const EdgeInsets.symmetric(
-                                  horizontal: 8,
-                                  vertical: 4,
+                                  horizontal: AppSpacing.sm,
+                                  vertical: AppSpacing.xs,
                                 ),
-                                padding: const EdgeInsets.all(12),
+                                padding: const EdgeInsets.all(AppSpacing.md),
                                 decoration: BoxDecoration(
                                   color: surface,
-                                  borderRadius: BorderRadius.circular(12),
+                                  borderRadius: AppRadius.mdBr,
                                   border: Border.all(
                                     color: CupertinoColors.separator.withValues(
                                       alpha: 0.5,
@@ -317,11 +318,11 @@ class _SearchScreenState extends State<SearchScreen> {
                                             _controller.text,
                                             context,
                                           ),
-                                          const SizedBox(height: 4),
+                                          const SizedBox(height: AppSpacing.xs),
                                           Text(
                                             verse["reference"]?.toString() ?? "",
                                             style: TextStyle(
-                                              fontSize: 13,
+                                              fontSize: AppFontSize.caption + 1,
                                               color: primary,
                                               decoration: TextDecoration.none,
                                             ),
@@ -331,7 +332,7 @@ class _SearchScreenState extends State<SearchScreen> {
                                     ),
                                     Icon(
                                       CupertinoIcons.chevron_right,
-                                      size: 16,
+                                      size: AppIconSize.small + 2,
                                       color: secondaryLabel,
                                     ),
                                   ],
@@ -361,16 +362,16 @@ class _SearchScreenState extends State<SearchScreen> {
       onTap: disabled ? null : onTap,
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 200),
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg, vertical: AppSpacing.sm),
         decoration: BoxDecoration(
           color: selected ? primary : fillColor,
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(AppRadius.lg),
         ),
         child: Text(
           label,
           style: TextStyle(
-            fontSize: 14,
-            fontWeight: FontWeight.w600,
+            fontSize: AppFontSize.caption + 2,
+            fontWeight: AppFontWeight.semibold,
             color: selected ? onPrimary : labelColor,
             decoration: TextDecoration.none,
           ),

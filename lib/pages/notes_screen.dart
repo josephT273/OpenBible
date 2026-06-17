@@ -3,6 +3,7 @@ import 'package:openbible/database/app_database.dart';
 import 'package:openbible/database/note_database.dart';
 import 'package:openbible/models/notes.dart';
 import 'package:openbible/models/verse_bookmark.dart';
+import 'package:openbible/theme/tokens.dart';
 import 'package:openbible/utils/app_routes.dart';
 
 class NotesScreen extends StatefulWidget {
@@ -123,7 +124,7 @@ class _NotesScreenState extends State<NotesScreen> {
         child: Column(
           children: [
             Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+              padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg, vertical: AppSpacing.sm),
               child: CupertinoSlidingSegmentedControl<int>(
                 groupValue: _tabIndex,
                 onValueChanged: (v) => setState(() => _tabIndex = v ?? 0),
@@ -175,27 +176,27 @@ class _NotesScreenState extends State<NotesScreen> {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(CupertinoIcons.doc_text, size: 64, color: secondaryLabel),
-            const SizedBox(height: 16),
+            Icon(CupertinoIcons.doc_text, size: AppIconSize.hero + 16, color: secondaryLabel),
+            const SizedBox(height: AppSpacing.lg),
             Text(
               'No notes yet',
               style: TextStyle(
-                fontSize: 17,
-                fontWeight: FontWeight.w500,
+                fontSize: AppFontSize.title,
+                fontWeight: AppFontWeight.medium,
                 color: label,
                 decoration: TextDecoration.none,
               ),
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: AppSpacing.sm),
             Text(
               'Tap + to create your first note',
               style: TextStyle(
-                fontSize: 15,
+                fontSize: AppFontSize.body,
                 color: secondaryLabel,
                 decoration: TextDecoration.none,
               ),
             ),
-            const SizedBox(height: 24),
+            const SizedBox(height: AppSpacing.xl),
             CupertinoButton.filled(
               onPressed: () => _openNoteEditor(),
               child: const Text('Create Note'),
@@ -207,16 +208,16 @@ class _NotesScreenState extends State<NotesScreen> {
     return Stack(
       children: [
         ListView.builder(
-          padding: const EdgeInsets.fromLTRB(16, 16, 16, 80),
+          padding: const EdgeInsets.fromLTRB(AppSpacing.lg, AppSpacing.lg, AppSpacing.lg, 80),
           itemCount: _notes.length,
           itemBuilder: (_, i) =>
               _noteCard(_notes[i], primary, surface, label, secondaryLabel),
         ),
         Positioned(
-          bottom: 16,
-          right: 16,
+          bottom: AppSpacing.lg,
+          right: AppSpacing.lg,
           child: CupertinoButton.filled(
-            padding: const EdgeInsets.all(16),
+            padding: const EdgeInsets.all(AppSpacing.lg),
             borderRadius: BorderRadius.circular(30),
             onPressed: () => _openNoteEditor(),
             child: const Icon(CupertinoIcons.add, size: 24),
@@ -237,22 +238,22 @@ class _NotesScreenState extends State<NotesScreen> {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(CupertinoIcons.bookmark, size: 64, color: secondaryLabel),
-            const SizedBox(height: 16),
+            Icon(CupertinoIcons.bookmark, size: AppIconSize.hero + 16, color: secondaryLabel),
+            const SizedBox(height: AppSpacing.lg),
             Text(
               'No bookmarks yet',
               style: TextStyle(
-                fontSize: 17,
-                fontWeight: FontWeight.w500,
+                fontSize: AppFontSize.title,
+                fontWeight: AppFontWeight.medium,
                 color: label,
                 decoration: TextDecoration.none,
               ),
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: AppSpacing.sm),
             Text(
               'Long press on a verse to bookmark it',
               style: TextStyle(
-                fontSize: 15,
+                fontSize: AppFontSize.body,
                 color: secondaryLabel,
                 decoration: TextDecoration.none,
               ),
@@ -262,7 +263,7 @@ class _NotesScreenState extends State<NotesScreen> {
       );
     }
     return ListView.builder(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.all(AppSpacing.lg),
       itemCount: _bookmarks.length,
       itemBuilder: (_, i) =>
           _bookmarkCard(_bookmarks[i], primary, surface, label, secondaryLabel),
@@ -279,11 +280,11 @@ class _NotesScreenState extends State<NotesScreen> {
     return GestureDetector(
       onTap: () => _openNoteEditor(note),
       child: Container(
-        margin: const EdgeInsets.only(bottom: 12),
-        padding: const EdgeInsets.all(16),
+        margin: const EdgeInsets.only(bottom: AppSpacing.md),
+        padding: AppSpacing.cardPadding,
         decoration: BoxDecoration(
           color: surface,
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: AppRadius.mdBr,
           border: Border.all(
             color: CupertinoColors.separator.withValues(alpha: 0.5),
           ),
@@ -297,8 +298,8 @@ class _NotesScreenState extends State<NotesScreen> {
                   child: Text(
                     note.title,
                     style: TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.bold,
+                      fontSize: AppFontSize.body + 1,
+                      fontWeight: AppFontWeight.bold,
                       color: label,
                       decoration: TextDecoration.none,
                     ),
@@ -312,40 +313,40 @@ class _NotesScreenState extends State<NotesScreen> {
                   minimumSize: Size(0, 0),
                   child: Icon(
                     CupertinoIcons.delete,
-                    size: 20,
+                    size: AppIconSize.medium,
                     color: CupertinoColors.destructiveRed,
                   ),
                 ),
               ],
             ),
             if (note.verseReference != null) ...[
-              const SizedBox(height: 4),
+              const SizedBox(height: AppSpacing.xs),
               Text(
                 note.verseReference!,
                 style: TextStyle(
-                  fontSize: 13,
+                  fontSize: AppFontSize.caption + 1,
                   color: primary,
                   fontStyle: FontStyle.italic,
                   decoration: TextDecoration.none,
                 ),
               ),
             ],
-            const SizedBox(height: 8),
+            const SizedBox(height: AppSpacing.sm),
             Text(
               note.content,
               style: TextStyle(
-                fontSize: 15,
+                fontSize: AppFontSize.body,
                 color: label,
                 decoration: TextDecoration.none,
               ),
               maxLines: 3,
               overflow: TextOverflow.ellipsis,
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: AppSpacing.sm),
             Text(
               _formatDate(note.lastModified),
               style: TextStyle(
-                fontSize: 13,
+                fontSize: AppFontSize.caption + 1,
                 color: secondaryLabel,
                 decoration: TextDecoration.none,
               ),
@@ -364,11 +365,11 @@ class _NotesScreenState extends State<NotesScreen> {
     Color secondaryLabel,
   ) {
     return Container(
-      margin: const EdgeInsets.only(bottom: 12),
-      padding: const EdgeInsets.all(16),
+      margin: const EdgeInsets.only(bottom: AppSpacing.md),
+      padding: AppSpacing.cardPadding,
       decoration: BoxDecoration(
         color: surface,
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: AppRadius.mdBr,
         border: Border.all(
           color: CupertinoColors.separator.withValues(alpha: 0.5),
         ),
@@ -386,7 +387,7 @@ class _NotesScreenState extends State<NotesScreen> {
                   borderRadius: BorderRadius.circular(2),
                 ),
               ),
-              const SizedBox(width: 12),
+              const SizedBox(width: AppSpacing.md),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -394,8 +395,8 @@ class _NotesScreenState extends State<NotesScreen> {
                     Text(
                       bookmark.verseReference,
                       style: TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.bold,
+                        fontSize: AppFontSize.body + 1,
+                        fontWeight: AppFontWeight.bold,
                         color: label,
                         decoration: TextDecoration.none,
                       ),
@@ -403,7 +404,7 @@ class _NotesScreenState extends State<NotesScreen> {
                     Text(
                       '${bookmark.book} ${bookmark.chapter}:${bookmark.verse}',
                       style: TextStyle(
-                        fontSize: 13,
+                        fontSize: AppFontSize.caption + 1,
                         color: primary,
                         decoration: TextDecoration.none,
                       ),
@@ -417,26 +418,26 @@ class _NotesScreenState extends State<NotesScreen> {
                 minimumSize: Size(0, 0),
                 child: Icon(
                   CupertinoIcons.delete,
-                  size: 20,
+                  size: AppIconSize.medium,
                   color: CupertinoColors.destructiveRed,
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: AppSpacing.md),
           Text(
             bookmark.verseText,
             style: TextStyle(
-              fontSize: 15,
+              fontSize: AppFontSize.body,
               color: label,
               decoration: TextDecoration.none,
             ),
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: AppSpacing.sm),
           Text(
             _formatDate(bookmark.dateAdded),
             style: TextStyle(
-              fontSize: 13,
+              fontSize: AppFontSize.caption + 1,
               color: secondaryLabel,
               decoration: TextDecoration.none,
             ),

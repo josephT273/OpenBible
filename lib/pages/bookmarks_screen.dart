@@ -2,6 +2,7 @@ import 'package:flutter/cupertino.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 import 'package:openbible/database/app_database.dart';
 import 'package:openbible/models/verse_bookmark.dart';
+import 'package:openbible/theme/tokens.dart';
 
 class BookmarksScreen extends StatefulWidget {
   const BookmarksScreen({super.key});
@@ -129,54 +130,54 @@ class _BookmarksScreenState extends State<BookmarksScreen> {
         child: _isLoading
             ? const Center(child: CupertinoActivityIndicator())
             : _filtered.isEmpty
-            ? Center(
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Icon(
-                      CupertinoIcons.bookmark,
-                      size: 64,
-                      color: secondaryLabel,
-                    ),
-                    const SizedBox(height: 16),
-                    Text(
-                      _searchQuery.isNotEmpty
-                          ? 'No results found'
-                          : 'No bookmarks yet',
-                      style: TextStyle(
-                        fontSize: 17,
-                        fontWeight: FontWeight.w500,
-                        color: label,
-                        decoration: TextDecoration.none,
+              ? Center(
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Icon(
+                        CupertinoIcons.bookmark,
+                        size: AppIconSize.hero + 16,
+                        color: secondaryLabel,
                       ),
-                    ),
-                    if (_searchQuery.isEmpty) ...[
-                      const SizedBox(height: 8),
+                      const SizedBox(height: AppSpacing.lg),
                       Text(
-                        'Long press on a verse to bookmark it',
+                        _searchQuery.isNotEmpty
+                            ? 'No results found'
+                            : 'No bookmarks yet',
                         style: TextStyle(
-                          fontSize: 15,
-                          color: secondaryLabel,
+                          fontSize: AppFontSize.title,
+                          fontWeight: AppFontWeight.medium,
+                          color: label,
                           decoration: TextDecoration.none,
                         ),
                       ),
+                      if (_searchQuery.isEmpty) ...[
+                        const SizedBox(height: AppSpacing.sm),
+                        Text(
+                          'Long press on a verse to bookmark it',
+                          style: TextStyle(
+                            fontSize: AppFontSize.body,
+                            color: secondaryLabel,
+                            decoration: TextDecoration.none,
+                          ),
+                        ),
+                      ],
                     ],
-                  ],
-                ),
-              )
+                  ),
+                )
             : ListView.builder(
-                padding: const EdgeInsets.all(16),
+                padding: const EdgeInsets.all(AppSpacing.lg),
                 itemCount: _filtered.length,
                 itemBuilder: (context, index) {
                   final bookmark = _filtered[index];
                   return GestureDetector(
                     onTap: () => _navigateToVerse(bookmark),
                     child: Container(
-                      margin: const EdgeInsets.only(bottom: 12),
-                      padding: const EdgeInsets.all(16),
+                      margin: const EdgeInsets.only(bottom: AppSpacing.md),
+                      padding: AppSpacing.cardPadding,
                       decoration: BoxDecoration(
                         color: surface,
-                        borderRadius: BorderRadius.circular(12),
+                        borderRadius: AppRadius.mdBr,
                         border: Border.all(
                           color: bookmark.color != null
                               ? Color(bookmark.color!)
@@ -193,15 +194,15 @@ class _BookmarksScreenState extends State<BookmarksScreen> {
                                 color: bookmark.color != null
                                     ? Color(bookmark.color!)
                                     : primary,
-                                size: 20,
+                                size: AppIconSize.medium,
                               ),
-                              const SizedBox(width: 8),
+                              const SizedBox(width: AppSpacing.sm),
                               Expanded(
                                 child: Text(
                                   bookmark.verseReference,
                                   style: TextStyle(
-                                    fontSize: 16,
-                                    fontWeight: FontWeight.bold,
+                                    fontSize: AppFontSize.body + 1,
+                                    fontWeight: AppFontWeight.bold,
                                     color: label,
                                     decoration: TextDecoration.none,
                                   ),
@@ -214,27 +215,27 @@ class _BookmarksScreenState extends State<BookmarksScreen> {
                                 child: const Icon(
                                   CupertinoIcons.delete,
                                   color: CupertinoColors.destructiveRed,
-                                  size: 20,
+                                  size: AppIconSize.medium,
                                 ),
                               ),
                             ],
                           ),
-                          const SizedBox(height: 8),
+                          const SizedBox(height: AppSpacing.sm),
                           Text(
                             bookmark.verseText,
                             maxLines: 3,
                             overflow: TextOverflow.ellipsis,
                             style: TextStyle(
-                              fontSize: 15,
+                              fontSize: AppFontSize.body,
                               color: label,
                               decoration: TextDecoration.none,
                             ),
                           ),
-                          const SizedBox(height: 8),
+                          const SizedBox(height: AppSpacing.sm),
                           Text(
                             _formatDate(bookmark.dateAdded),
                             style: TextStyle(
-                              fontSize: 13,
+                              fontSize: AppFontSize.caption + 1,
                               color: secondaryLabel,
                               decoration: TextDecoration.none,
                             ),
