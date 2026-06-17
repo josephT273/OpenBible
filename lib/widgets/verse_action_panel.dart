@@ -89,32 +89,14 @@ class _VerseActionPanelState extends State<VerseActionPanel>
     final label = CupertinoColors.label.resolveFrom(context);
     final isDark = CupertinoTheme.of(context).brightness == Brightness.dark;
 
-    return GestureDetector(
-      onTap: _dismiss,
-      child: AnimatedBuilder(
-        animation: _animController,
-        builder: (context, _) {
-          return Container(
-            color: CupertinoColors.black
-                .withValues(alpha: 0.25 * _fadeAnimation.value),
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.end,
-              children: [
-                const Spacer(),
-                SlideTransition(
-                  position: _slideAnimation,
-                  child: FadeTransition(
-                    opacity: _fadeAnimation,
-                    child: Padding(
-                      padding: const EdgeInsets.fromLTRB(12, 0, 12, 24),
-                      child: _buildPanel(primary, label, isDark),
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          );
-        },
+    return SlideTransition(
+      position: _slideAnimation,
+      child: FadeTransition(
+        opacity: _fadeAnimation,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(12, 0, 12, 24),
+          child: _buildPanel(primary, label, isDark),
+        ),
       ),
     );
   }
