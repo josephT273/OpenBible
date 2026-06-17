@@ -529,192 +529,204 @@ class _BibleScreenState extends State<BibleScreen> with WidgetsBindingObserver {
                   ),
                 ),
           child: SafeArea(
-            child: Column(
+            child: Stack(
               children: [
-                Expanded(
-                  child: GestureDetector(
-                    onScaleStart: (_) =>
-                        _pinchStartSize = fontSettings.fontSize,
-                    onScaleUpdate: (details) {
-                      if (details.pointerCount >= 2) {
-                        final newSize = (_pinchStartSize *
-                                (1.0 + (details.scale - 1.0) * 0.5))
-                            .clamp(
-                              FontSettingsProvider.minFontSize,
-                              FontSettingsProvider.maxFontSize,
-                            );
-                        fontSettings.setFontSizePreview(newSize);
-                      }
-                    },
-                    onScaleEnd: (_) {
-                      fontSettings.saveFontSize();
-                    },
-                    child: ListView.builder(
-                    controller: _scrollController,
-                    itemCount: chapter.verses.length,
-                    itemBuilder: (context, index) {
-                      final verseText = chapter.verses[index];
-                      final verseReference =
-                          "${book.title} ${selectedChapter + 1}:${verseText.verse}";
-                      final isBookmarked = _bookmarks.any(
-                        (b) => b.verseReference == verseReference,
-                      );
-                      final bookmarkColor =
-                          _bookmarks
-                              .where((b) => b.verseReference == verseReference)
-                              .map(
-                                (b) => b.color != null
-                                    ? Color(b.color!)
-                                    : CupertinoColors.systemBlue,
-                              )
-                              .firstOrNull ??
-                          CupertinoColors.systemBlue;
-                      final showTitle =
-                          verseText.title != null &&
-                          verseText.title!.isNotEmpty &&
-                          (index == 0 ||
-                              verseText.title !=
-                                  chapter.verses[index - 1].title);
+                Positioned.fill(
+                  child: Column(
+                    children: [
+                      Expanded(
+                        child: GestureDetector(
+                          onScaleStart: (_) =>
+                              _pinchStartSize = fontSettings.fontSize,
+                          onScaleUpdate: (details) {
+                            if (details.pointerCount >= 2) {
+                              final newSize = (_pinchStartSize *
+                                      (1.0 + (details.scale - 1.0) * 0.5))
+                                  .clamp(
+                                    FontSettingsProvider.minFontSize,
+                                    FontSettingsProvider.maxFontSize,
+                                  );
+                              fontSettings.setFontSizePreview(newSize);
+                            }
+                          },
+                          onScaleEnd: (_) {
+                            fontSettings.saveFontSize();
+                          },
+                          child: ListView.builder(
+                            controller: _scrollController,
+                            padding: EdgeInsets.only(
+                              bottom: MediaQuery.of(context).padding.bottom + 80,
+                            ),
+                            itemCount: chapter.verses.length,
+                            itemBuilder: (context, index) {
+                              final verseText = chapter.verses[index];
+                              final verseReference =
+                                  "${book.title} ${selectedChapter + 1}:${verseText.verse}";
+                              final isBookmarked = _bookmarks.any(
+                                (b) => b.verseReference == verseReference,
+                              );
+                              final bookmarkColor =
+                                  _bookmarks
+                                      .where((b) => b.verseReference == verseReference)
+                                      .map(
+                                        (b) => b.color != null
+                                            ? Color(b.color!)
+                                            : CupertinoColors.systemBlue,
+                                      )
+                                      .firstOrNull ??
+                                  CupertinoColors.systemBlue;
+                              final showTitle =
+                                  verseText.title != null &&
+                                  verseText.title!.isNotEmpty &&
+                                  (index == 0 ||
+                                      verseText.title !=
+                                          chapter.verses[index - 1].title);
 
-                      final isSelected = _multiSelectMode &&
-                          _selectedIndices.contains(index);
+                              final isSelected = _multiSelectMode &&
+                                  _selectedIndices.contains(index);
 
-                      return GestureDetector(
-                        onTap: () {
-                          if (_multiSelectMode) {
-                            setState(() {
-                              if (_selectedIndices.contains(index)) {
-                                _selectedIndices.remove(index);
-                                if (_selectedIndices.isEmpty) {
-                                  _multiSelectMode = false;
-                                }
-                              } else {
-                                _selectedIndices.add(index);
-                              }
-                            });
-                          } else {
-                            setState(() {
-                              _multiSelectMode = true;
-                              _selectedIndices.add(index);
-                            });
-                          }
-                        },
-                        child: Container(
-                          margin: EdgeInsets.symmetric(
-                            horizontal: isReadingMode ? AppSpacing.sm : AppSpacing.xs,
-                            vertical: 2,
-                          ),
-                          decoration: BoxDecoration(
-                            color: isSelected
-                                ? primary.withValues(alpha: 0.06)
-                                : _highlightedVerseIndex == index
-                                    ? CupertinoColors.systemYellow
-                                        .withValues(alpha: 0.25)
-                                    : null,
-                            borderRadius: AppRadius.smBr,
-                            border: isSelected
-                                ? Border.all(
-                                    color: primary.withValues(alpha: 0.15),
-                                    width: 1,
-                                  )
-                                : null,
-                          ),
-                          padding: EdgeInsets.fromLTRB(
-                            isReadingMode ? AppSpacing.sm + 2 : AppSpacing.sm,
-                            isReadingMode ? AppSpacing.sm : AppSpacing.xs + 2,
-                            isReadingMode ? AppSpacing.sm + 2 : AppSpacing.sm,
-                            isReadingMode ? AppSpacing.sm : AppSpacing.xs + 2,
-                          ),
-                          child: Row(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Container(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: AppSpacing.xs + 2,
-                                  vertical: 1,
-                                ),
-                                decoration: BoxDecoration(
-                                  color: isBookmarked
-                                      ? bookmarkColor.withValues(alpha: 0.12)
-                                      : primary.withValues(alpha: 0.08),
-                                  borderRadius: BorderRadius.circular(6),
-                                ),
-                                child: Text(
-                                  verseText.verse,
-                                  style: TextStyle(
-                                    fontWeight: AppFontWeight.semibold,
-                                    color: isBookmarked ? bookmarkColor : primary,
-                                    fontSize: effectiveFontSize * 0.75,
-                                    fontFamily: fontSettings.getFontFamily(),
-                                    decoration: TextDecoration.none,
+                              return GestureDetector(
+                                onTap: () {
+                                  if (_multiSelectMode) {
+                                    setState(() {
+                                      if (_selectedIndices.contains(index)) {
+                                        _selectedIndices.remove(index);
+                                        if (_selectedIndices.isEmpty) {
+                                          _multiSelectMode = false;
+                                        }
+                                      } else {
+                                        _selectedIndices.add(index);
+                                      }
+                                    });
+                                  } else {
+                                    setState(() {
+                                      _multiSelectMode = true;
+                                      _selectedIndices.add(index);
+                                    });
+                                  }
+                                },
+                                child: Container(
+                                  margin: EdgeInsets.symmetric(
+                                    horizontal: isReadingMode ? AppSpacing.sm : AppSpacing.xs,
+                                    vertical: 2,
                                   ),
-                                ),
-                              ),
-                              const SizedBox(width: AppSpacing.xs + 2),
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    if (showTitle)
-                                      Padding(
-                                        padding: const EdgeInsets.only(bottom: AppSpacing.xs),
+                                  decoration: BoxDecoration(
+                                    color: isSelected
+                                        ? primary.withValues(alpha: 0.06)
+                                        : _highlightedVerseIndex == index
+                                            ? CupertinoColors.systemYellow
+                                                .withValues(alpha: 0.25)
+                                            : null,
+                                    borderRadius: AppRadius.smBr,
+                                    border: isSelected
+                                        ? Border.all(
+                                            color: primary.withValues(alpha: 0.15),
+                                            width: 1,
+                                          )
+                                        : null,
+                                  ),
+                                  padding: EdgeInsets.fromLTRB(
+                                    isReadingMode ? AppSpacing.sm + 2 : AppSpacing.sm,
+                                    isReadingMode ? AppSpacing.sm : AppSpacing.xs + 2,
+                                    isReadingMode ? AppSpacing.sm + 2 : AppSpacing.sm,
+                                    isReadingMode ? AppSpacing.sm : AppSpacing.xs + 2,
+                                  ),
+                                  child: Row(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    children: [
+                                      Container(
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: AppSpacing.xs + 2,
+                                          vertical: 1,
+                                        ),
+                                        decoration: BoxDecoration(
+                                          color: isBookmarked
+                                              ? bookmarkColor.withValues(alpha: 0.12)
+                                              : primary.withValues(alpha: 0.08),
+                                          borderRadius: BorderRadius.circular(6),
+                                        ),
                                         child: Text(
-                                          verseText.title!,
+                                          verseText.verse,
                                           style: TextStyle(
-                                            fontStyle: FontStyle.italic,
-                                            color: secondaryLabel,
-                                            fontSize: effectiveFontSize * 0.85,
+                                            fontWeight: AppFontWeight.semibold,
+                                            color: isBookmarked ? bookmarkColor : primary,
+                                            fontSize: effectiveFontSize * 0.75,
                                             fontFamily: fontSettings.getFontFamily(),
-                                            height: isReadingMode ? 1.6 : 1.4,
                                             decoration: TextDecoration.none,
                                           ),
                                         ),
                                       ),
-                                    RichText(
-                                      textDirection: Directionality.of(context),
-                                      text: _buildVerseSpan(
-                                        verseText.text,
-                                        isBookmarked ? bookmarkColor : label,
-                                        CupertinoColors.systemTeal
-                                            .resolveFrom(context),
-                                        effectiveFontSize,
-                                        fontSettings.getFontFamily(),
+                                      const SizedBox(width: AppSpacing.xs + 2),
+                                      Expanded(
+                                        child: Column(
+                                          crossAxisAlignment: CrossAxisAlignment.start,
+                                          children: [
+                                            if (showTitle)
+                                              Padding(
+                                                padding: const EdgeInsets.only(bottom: AppSpacing.xs),
+                                                child: Text(
+                                                  verseText.title!,
+                                                  style: TextStyle(
+                                                    fontStyle: FontStyle.italic,
+                                                    color: secondaryLabel,
+                                                    fontSize: effectiveFontSize * 0.85,
+                                                    fontFamily: fontSettings.getFontFamily(),
+                                                    height: isReadingMode ? 1.6 : 1.4,
+                                                    decoration: TextDecoration.none,
+                                                  ),
+                                                ),
+                                              ),
+                                            RichText(
+                                              textDirection: Directionality.of(context),
+                                              text: _buildVerseSpan(
+                                                verseText.text,
+                                                isBookmarked ? bookmarkColor : label,
+                                                CupertinoColors.systemTeal
+                                                    .resolveFrom(context),
+                                                effectiveFontSize,
+                                                fontSettings.getFontFamily(),
+                                              ),
+                                            ),
+                                          ],
+                                        ),
                                       ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                              if (isSelected)
-                                Padding(
-                                  padding: const EdgeInsets.only(left: AppSpacing.xs + 2),
-                                  child: Icon(
-                                    CupertinoIcons.check_mark_circled_solid,
-                                    size: AppIconSize.small + 4,
-                                    color: primary,
+                                      if (isSelected)
+                                        Padding(
+                                          padding: const EdgeInsets.only(left: AppSpacing.xs + 2),
+                                          child: Icon(
+                                            CupertinoIcons.check_mark_circled_solid,
+                                            size: AppIconSize.small + 4,
+                                            color: primary,
+                                          ),
+                                        ),
+                                    ],
                                   ),
                                 ),
-                            ],
+                              );
+                            },
                           ),
                         ),
-                      );
-                    },
+                      ),
+                    ],
                   ),
                 ),
-              ),
-              _multiSelectMode
-                  ? _buildSelectionBar(book, chapter)
-                  : !isReadingMode
-                      ? AnimatedSlide(
-                          offset: _isVisible ? Offset.zero : const Offset(0, 1),
-                          duration: const Duration(milliseconds: 250),
-                          curve: Curves.easeInOut,
-                          child: AnimatedOpacity(
-                            opacity: _isVisible ? 1.0 : 0.0,
-                            duration: const Duration(milliseconds: 200),
-                            child: _buildNavBar(primary, secondaryLabel, surface, book, chapter),
-                          ),
-                        )
-                      : const SizedBox.shrink(),
+                Align(
+                  alignment: Alignment.bottomCenter,
+                  child: _multiSelectMode
+                      ? _buildSelectionBar(book, chapter)
+                      : !isReadingMode
+                          ? AnimatedSlide(
+                              offset: _isVisible ? Offset.zero : const Offset(0, 1),
+                              duration: const Duration(milliseconds: 250),
+                              curve: Curves.easeInOut,
+                              child: AnimatedOpacity(
+                                opacity: _isVisible ? 1.0 : 0.0,
+                                duration: const Duration(milliseconds: 200),
+                                child: _buildNavBar(primary, secondaryLabel, surface, book, chapter),
+                              ),
+                            )
+                          : const SizedBox.shrink(),
+                ),
               ],
             ),
           ),
