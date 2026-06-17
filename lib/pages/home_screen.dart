@@ -13,6 +13,9 @@ import 'package:openbible/utils/update_service.dart';
 import 'package:openbible/widgets/daily_verse_widget.dart';
 import 'package:openbible/widgets/reading_plan_progress_widget.dart';
 import 'package:openbible/theme/app_theme.dart';
+import 'package:openbible/theme/tokens.dart';
+import 'package:openbible/widgets/glass_navigation_bar.dart';
+import 'package:openbible/widgets/glass_card.dart';
 import 'package:provider/provider.dart';
 
 final GlobalKey<NavigatorState> navigatorKey = GlobalKey<NavigatorState>();
@@ -310,19 +313,13 @@ class _HomeScreenState extends State<HomeScreen> {
   Widget _buildRecentNotes(BuildContext context) {
     final theme = CupertinoTheme.of(context);
     final primary = theme.primaryColor;
-    // secondarySystemGroupedBackground = card surface inside grouped bg
-    final cardColor = context.appThemeColors.surface;
-    final fillColor = context.appThemeColors.cardBackground;
     final labelColor = context.appThemeColors.textPrimary;
     final secondaryLabel = context.appThemeColors.textSecondary;
 
-    return Container(
+    return GlassCard(
       margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
       padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: cardColor,
-        borderRadius: BorderRadius.circular(16),
-      ),
+      borderRadius: GlassRadius.medium,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -351,7 +348,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     await _addNote(result);
                   }
                 },
-                minimumSize: Size(0, 0),
+                minimumSize: Size.zero,
                 child: Icon(
                   CupertinoIcons.add_circled,
                   color: primary,
@@ -369,13 +366,9 @@ class _HomeScreenState extends State<HomeScreen> {
               ),
             )
           else if (_recentNotes.isEmpty)
-            Container(
-              width: double.infinity,
+            GlassCard(
               padding: const EdgeInsets.all(20),
-              decoration: BoxDecoration(
-                color: fillColor,
-                borderRadius: BorderRadius.circular(12),
-              ),
+              borderRadius: GlassRadius.small,
               child: Column(
                 children: [
                   Icon(
@@ -398,19 +391,16 @@ class _HomeScreenState extends State<HomeScreen> {
             )
           else
             ConstrainedBox(
-              constraints: BoxConstraints(maxHeight: 400),
+              constraints: const BoxConstraints(maxHeight: 400),
               child: ListView(
                 shrinkWrap: true,
-                physics: NeverScrollableScrollPhysics(),
+                physics: const NeverScrollableScrollPhysics(),
                 children: _recentNotes
                     .map(
-                      (note) => Container(
+                      (note) => GlassCard(
                         margin: const EdgeInsets.only(bottom: 10),
                         padding: const EdgeInsets.all(12),
-                        decoration: BoxDecoration(
-                          color: fillColor,
-                          borderRadius: BorderRadius.circular(12),
-                        ),
+                        borderRadius: GlassRadius.small,
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
@@ -481,7 +471,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
     return CupertinoPageScaffold(
       backgroundColor: context.appThemeColors.background,
-      navigationBar: CupertinoNavigationBar(
+      navigationBar: GlassNavigationBar(
         leading: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
