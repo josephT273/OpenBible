@@ -1,7 +1,9 @@
 import 'package:flutter/cupertino.dart';
 import 'package:openbible/theme/app_theme.dart';
+import 'package:openbible/theme/tokens.dart';
 import 'package:openbible/utils/app_routes.dart';
 import 'package:openbible/utils/bible_loader.dart';
+import 'package:openbible/widgets/glass_card.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:provider/provider.dart';
 
@@ -107,93 +109,118 @@ class _SplashScreenState extends State<SplashScreen>
     final secondaryLabel = context.appThemeColors.textSecondary;
 
     return CupertinoPageScaffold(
-      child: SafeArea(
-        child: Center(
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              AnimatedBuilder(
-                animation: _logoController,
-                builder: (_, _) => Transform.scale(
-                  scale: _logoScaleAnimation.value,
-                  child: Transform.rotate(
-                    angle: _logoRotationAnimation.value,
-                    child: SizedBox(
-                      width: 200,
-                      height: 200,
-                      child: ClipOval(
-                        child: Image.asset(
-                          "assets/images/app-icon-transparent.png",
-                          fit: BoxFit.contain,
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-              const SizedBox(height: 40),
-              SlideTransition(
-                position: _textSlideAnimation,
-                child: FadeTransition(
-                  opacity: _fadeAnimation,
-                  child: Column(
-                    children: [
-                      Text(
-                        'OpenBible',
-                        style: TextStyle(
-                          fontSize: 36,
-                          fontWeight: FontWeight.bold,
-                          color: label,
-                          letterSpacing: 2,
-                          decoration: TextDecoration.none,
-                        ),
-                      ),
-                      const SizedBox(height: 8),
-                      Text(
-                        'Your Digital Bible Companion',
-                        style: TextStyle(
-                          fontSize: 16,
-                          fontWeight: FontWeight.w300,
-                          color: secondaryLabel,
-                          letterSpacing: 1,
-                          decoration: TextDecoration.none,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-              const SizedBox(height: 60),
-              FadeTransition(
-                opacity: _fadeAnimation,
-                child: Column(
-                  children: [
-                    CupertinoActivityIndicator(color: primary, radius: 15),
-                    const SizedBox(height: 16),
-                    Text(
-                      'Loading...',
-                      style: TextStyle(
-                        fontSize: 14,
-                        color: secondaryLabel,
-                        decoration: TextDecoration.none,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 40),
-              FadeTransition(
-                opacity: _fadeAnimation,
-                child: Text(
-                  'Version $version',
-                  style: TextStyle(
-                    fontSize: 12,
-                    color: secondaryLabel.withValues(alpha: 0.7),
-                    decoration: TextDecoration.none,
-                  ),
-                ),
-              ),
+      child: Container(
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [
+              context.appThemeColors.background,
+              context.appThemeColors.surface,
             ],
+          ),
+        ),
+        child: SafeArea(
+          child: Center(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xl),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  AnimatedBuilder(
+                    animation: _logoController,
+                    builder: (_, _) => Transform.scale(
+                      scale: _logoScaleAnimation.value,
+                      child: Transform.rotate(
+                        angle: _logoRotationAnimation.value,
+                        child: SizedBox(
+                          width: 160,
+                          height: 160,
+                          child: ClipOval(
+                            child: Image.asset(
+                              "assets/images/app-icon-transparent.png",
+                              fit: BoxFit.contain,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 40),
+                  GlassCard(
+                    padding: const EdgeInsets.all(AppSpacing.xl),
+                    borderRadius: GlassRadius.large,
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        SlideTransition(
+                          position: _textSlideAnimation,
+                          child: FadeTransition(
+                            opacity: _fadeAnimation,
+                            child: Column(
+                              children: [
+                                Text(
+                                  'OpenBible',
+                                  style: TextStyle(
+                                    fontSize: 32,
+                                    fontWeight: FontWeight.bold,
+                                    color: label,
+                                    letterSpacing: 2,
+                                    decoration: TextDecoration.none,
+                                  ),
+                                ),
+                                const SizedBox(height: 8),
+                                Text(
+                                  'Your Digital Bible Companion',
+                                  style: TextStyle(
+                                    fontSize: 14,
+                                    fontWeight: FontWeight.w300,
+                                    color: secondaryLabel,
+                                    letterSpacing: 0.5,
+                                    decoration: TextDecoration.none,
+                                  ),
+                                  textAlign: TextAlign.center,
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 32),
+                        FadeTransition(
+                          opacity: _fadeAnimation,
+                          child: Column(
+                            children: [
+                              CupertinoActivityIndicator(color: primary, radius: 12),
+                              const SizedBox(height: 12),
+                              Text(
+                                'Loading...',
+                                style: TextStyle(
+                                  fontSize: 13,
+                                  color: secondaryLabel,
+                                  decoration: TextDecoration.none,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(height: 24),
+                        FadeTransition(
+                          opacity: _fadeAnimation,
+                          child: Text(
+                            'Version $version',
+                            style: TextStyle(
+                              fontSize: 11,
+                              color: secondaryLabel.withValues(alpha: 0.6),
+                              decoration: TextDecoration.none,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
           ),
         ),
       ),
