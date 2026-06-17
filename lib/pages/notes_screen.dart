@@ -119,12 +119,22 @@ class _NotesScreenState extends State<NotesScreen> {
     final fillColor = context.appThemeColors.surface;
 
     return CupertinoPageScaffold(
-      navigationBar: const CupertinoNavigationBar(middle: Text('Notes')),
+      navigationBar: CupertinoNavigationBar(
+        middle: Text('Notes'),
+        trailing: GestureDetector(
+          onTap: () => _openNoteEditor(),
+          child: Icon(CupertinoIcons.add, size: 24),
+        ),
+      ),
+      backgroundColor: context.appThemeColors.surface,
       child: SafeArea(
         child: Column(
           children: [
             Padding(
-              padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg, vertical: AppSpacing.sm),
+              padding: const EdgeInsets.symmetric(
+                horizontal: AppSpacing.lg,
+                vertical: AppSpacing.sm,
+              ),
               child: CupertinoSlidingSegmentedControl<int>(
                 groupValue: _tabIndex,
                 onValueChanged: (v) => setState(() => _tabIndex = v ?? 0),
@@ -176,7 +186,11 @@ class _NotesScreenState extends State<NotesScreen> {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(CupertinoIcons.doc_text, size: AppIconSize.hero + 16, color: secondaryLabel),
+            Icon(
+              CupertinoIcons.doc_text,
+              size: AppIconSize.hero + 16,
+              color: secondaryLabel,
+            ),
             const SizedBox(height: AppSpacing.lg),
             Text(
               'No notes yet',
@@ -208,20 +222,15 @@ class _NotesScreenState extends State<NotesScreen> {
     return Stack(
       children: [
         ListView.builder(
-          padding: const EdgeInsets.fromLTRB(AppSpacing.lg, AppSpacing.lg, AppSpacing.lg, 80),
+          padding: const EdgeInsets.fromLTRB(
+            AppSpacing.lg,
+            AppSpacing.lg,
+            AppSpacing.lg,
+            80,
+          ),
           itemCount: _notes.length,
           itemBuilder: (_, i) =>
               _noteCard(_notes[i], primary, surface, label, secondaryLabel),
-        ),
-        Positioned(
-          bottom: AppSpacing.lg,
-          right: AppSpacing.lg,
-          child: CupertinoButton.filled(
-            padding: const EdgeInsets.all(AppSpacing.lg),
-            borderRadius: BorderRadius.circular(30),
-            onPressed: () => _openNoteEditor(),
-            child: const Icon(CupertinoIcons.add, size: 24),
-          ),
         ),
       ],
     );
@@ -238,7 +247,11 @@ class _NotesScreenState extends State<NotesScreen> {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(CupertinoIcons.bookmark, size: AppIconSize.hero + 16, color: secondaryLabel),
+            Icon(
+              CupertinoIcons.bookmark,
+              size: AppIconSize.hero + 16,
+              color: secondaryLabel,
+            ),
             const SizedBox(height: AppSpacing.lg),
             Text(
               'No bookmarks yet',

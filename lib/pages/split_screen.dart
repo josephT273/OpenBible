@@ -170,19 +170,14 @@ class _SplitScreenReaderState extends State<SplitScreenReader> {
 
     return CupertinoPageScaffold(
       navigationBar: CupertinoNavigationBar(
-        leading: CupertinoButton(
-          padding: EdgeInsets.zero,
-          onPressed: () => Navigator.pop(context),
-          child: const Icon(CupertinoIcons.back),
-        ),
         middle: const Text('Split Reading'),
         trailing: CupertinoButton(
           padding: EdgeInsets.zero,
           onPressed: () => setState(() => _isVertical = !_isVertical),
           child: Icon(
             _isVertical
-                ? CupertinoIcons.arrow_left_right
-                : CupertinoIcons.arrow_up_down,
+                ? CupertinoIcons.square_split_2x1
+                : CupertinoIcons.square_split_1x2,
             color: CupertinoTheme.of(context).primaryColor,
             size: AppIconSize.medium + 2,
           ),
@@ -243,14 +238,19 @@ class _SplitScreenReaderState extends State<SplitScreenReader> {
               height: 50,
               decoration: BoxDecoration(
                 border: Border(
-                  top: BorderSide(color: context.appThemeColors.divider, width: 0.5),
+                  top: BorderSide(
+                    color: context.appThemeColors.divider,
+                    width: 0.5,
+                  ),
                 ),
               ),
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
                   CupertinoButton(
-                    padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: AppSpacing.lg,
+                    ),
                     onPressed: _chapter > 0
                         ? () => setState(() => _chapter--)
                         : null,
@@ -261,7 +261,9 @@ class _SplitScreenReaderState extends State<SplitScreenReader> {
                     style: const TextStyle(fontSize: AppFontSize.caption + 1),
                   ),
                   CupertinoButton(
-                    padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: AppSpacing.lg,
+                    ),
                     onPressed: () => setState(() => _chapter++),
                     child: const Icon(CupertinoIcons.chevron_right),
                   ),

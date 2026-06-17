@@ -9,14 +9,14 @@ import 'package:openbible/models/verse_bookmark.dart';
 import 'package:openbible/providers/bible_provider.dart';
 import 'package:openbible/providers/reading_mode_provider.dart';
 import 'package:openbible/providers/reading_plan_provider.dart';
-import 'package:openbible/theme/font_settings_provider.dart';
 import 'package:openbible/theme/app_theme.dart';
+import 'package:openbible/theme/font_settings_provider.dart';
 import 'package:openbible/theme/tokens.dart';
 import 'package:openbible/utils/app_routes.dart';
 import 'package:openbible/utils/bible_class.dart';
 import 'package:openbible/utils/services.dart';
-import 'package:openbible/widgets/verse_selection_bar.dart';
 import 'package:openbible/widgets/glass_navigation_bar.dart';
+import 'package:openbible/widgets/verse_selection_bar.dart';
 import 'package:provider/provider.dart';
 
 class BibleScreen extends StatefulWidget {
@@ -503,7 +503,7 @@ class _BibleScreenState extends State<BibleScreen> with WidgetsBindingObserver {
                           },
                         ),
                         child: Icon(
-                          CupertinoIcons.arrow_right_arrow_left,
+                          CupertinoIcons.square_split_2x1,
                           size: AppIconSize.medium,
                           color: primary,
                         ),
@@ -530,7 +530,7 @@ class _BibleScreenState extends State<BibleScreen> with WidgetsBindingObserver {
                         padding: EdgeInsets.zero,
                         onPressed: () => readingMode.toggleReadingMode(),
                         child: Icon(
-                          CupertinoIcons.textformat_size,
+                          CupertinoIcons.eyeglasses,
                           size: AppIconSize.medium,
                           color: primary,
                         ),
@@ -909,10 +909,7 @@ class _BibleScreenState extends State<BibleScreen> with WidgetsBindingObserver {
     );
   }
 
-  Widget _buildBottomBar(
-    BibleBook book,
-    BibleChapter chapter,
-  ) {
+  Widget _buildBottomBar(BibleBook book, BibleChapter chapter) {
     if (_multiSelectMode) {
       return _buildSelectionBar(book, chapter);
     }
@@ -928,10 +925,7 @@ class _BibleScreenState extends State<BibleScreen> with WidgetsBindingObserver {
     );
   }
 
-  Widget _buildNavBar(
-    BibleBook book,
-    BibleChapter chapter,
-  ) {
+  Widget _buildNavBar(BibleBook book, BibleChapter chapter) {
     final themeColors = context.appThemeColors;
     final isDark = themeColors.brightness == Brightness.dark;
     final isWide = MediaQuery.of(context).size.width >= 600;
@@ -941,7 +935,7 @@ class _BibleScreenState extends State<BibleScreen> with WidgetsBindingObserver {
         right: AppSpacing.lg,
         bottom: isWide
             ? MediaQuery.of(context).padding.bottom + AppSpacing.sm
-            : MediaQuery.of(context).padding.bottom + AppSpacing.xxl + 40,
+            : MediaQuery.of(context).padding.bottom + AppSpacing.xl,
       ),
       child: ClipRRect(
         borderRadius: AppRadius.xlBr,
@@ -1020,11 +1014,15 @@ class _BibleScreenState extends State<BibleScreen> with WidgetsBindingObserver {
                           ),
                           decoration: BoxDecoration(
                             color: isDark
-                                ? themeColors.navBarInactive.withValues(alpha: 0.4)
+                                ? themeColors.navBarInactive.withValues(
+                                    alpha: 0.4,
+                                  )
                                 : themeColors.background.withValues(alpha: 0.6),
                             borderRadius: BorderRadius.circular(17),
                             border: Border.all(
-                              color: themeColors.divider.withValues(alpha: 0.12),
+                              color: themeColors.divider.withValues(
+                                alpha: 0.12,
+                              ),
                             ),
                           ),
                           alignment: Alignment.center,

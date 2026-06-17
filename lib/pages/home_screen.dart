@@ -6,16 +6,15 @@ import 'package:openbible/database/note_database.dart';
 import 'package:openbible/models/notes.dart';
 import 'package:openbible/models/update_info.dart';
 import 'package:openbible/providers/app_streak_provider.dart';
-import 'package:openbible/home_page.dart';
+import 'package:openbible/theme/app_theme.dart';
+import 'package:openbible/theme/tokens.dart';
 import 'package:openbible/utils/app_routes.dart';
 import 'package:openbible/utils/installer.dart';
 import 'package:openbible/utils/update_service.dart';
 import 'package:openbible/widgets/daily_verse_widget.dart';
-import 'package:openbible/widgets/reading_plan_progress_widget.dart';
-import 'package:openbible/theme/app_theme.dart';
-import 'package:openbible/theme/tokens.dart';
-import 'package:openbible/widgets/glass_navigation_bar.dart';
 import 'package:openbible/widgets/glass_card.dart';
+import 'package:openbible/widgets/glass_navigation_bar.dart';
+import 'package:openbible/widgets/reading_plan_progress_widget.dart';
 import 'package:provider/provider.dart';
 
 final GlobalKey<NavigatorState> navigatorKey = GlobalKey<NavigatorState>();
@@ -42,7 +41,9 @@ Future<Box> _settingsBox() => Hive.openBox('settings');
 Future<void> _saveSnooze(String version) async {
   final box = await _settingsBox();
   final count = (box.get(_snoozeCountKey, defaultValue: 0) as int) + 1;
-  final until = DateTime.now().add(_snoozeDuration(count)).millisecondsSinceEpoch;
+  final until = DateTime.now()
+      .add(_snoozeDuration(count))
+      .millisecondsSinceEpoch;
   await box.put(_snoozeUntilKey, until);
   await box.put(_snoozeCountKey, count);
   await box.put(_snoozeVersionKey, version);
@@ -153,7 +154,10 @@ Future<void> _downloadAndInstall(UpdateInfo info) async {
                       if (value < 1.0)
                         Flexible(
                           flex: (100 - (value * 100).round()).clamp(0, 100),
-                          child: Container(color: context.appThemeColors.navBarInactive.withValues(alpha: 0.3)),
+                          child: Container(
+                            color: context.appThemeColors.navBarInactive
+                                .withValues(alpha: 0.3),
+                          ),
                         ),
                     ],
                   ),
@@ -464,8 +468,6 @@ class _HomeScreenState extends State<HomeScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final theme = CupertinoTheme.of(context);
-    final primary = theme.primaryColor;
     final screenWidth = MediaQuery.of(context).size.width;
     final isWideContent = screenWidth > 800;
 
@@ -520,21 +522,13 @@ class _HomeScreenState extends State<HomeScreen> {
                 ],
               )
             : const Text("Welcome"),
-        trailing: GestureDetector(
-          onTap: () => HomePageState.of(context)?.goToTab(4),
-          child: Icon(
-            CupertinoIcons.paintbrush_fill,
-            color: primary,
-            size: 22,
-          ),
-        ),
       ),
       child: SafeArea(
         child: isWideContent
-              ? SingleChildScrollView(
-                  child: Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 16, 16, 160),
-                    child: Row(
+            ? SingleChildScrollView(
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 16, 16, 160),
+                  child: Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Expanded(
