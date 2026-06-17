@@ -16,6 +16,7 @@ import 'package:openbible/utils/app_routes.dart';
 import 'package:openbible/utils/bible_class.dart';
 import 'package:openbible/utils/services.dart';
 import 'package:openbible/widgets/verse_selection_bar.dart';
+import 'package:openbible/widgets/glass_navigation_bar.dart';
 import 'package:provider/provider.dart';
 
 class BibleScreen extends StatefulWidget {
@@ -367,7 +368,7 @@ class _BibleScreenState extends State<BibleScreen> with WidgetsBindingObserver {
         final book = snapshot.data!;
         if (book.chapters.isEmpty) {
           return CupertinoPageScaffold(
-            navigationBar: const CupertinoNavigationBar(middle: Text("Bible")),
+            navigationBar: const GlassNavigationBar(middle: Text("Bible")),
             child: SafeArea(
               child: Center(
                 child: Column(
@@ -401,13 +402,7 @@ class _BibleScreenState extends State<BibleScreen> with WidgetsBindingObserver {
         return CupertinoPageScaffold(
           backgroundColor: context.appThemeColors.background,
           navigationBar: isReadingMode
-              ? CupertinoNavigationBar(
-                  backgroundColor: context.appThemeColors.background.withValues(alpha: 0.3),
-                  border: Border(
-                    bottom: BorderSide(
-                      color: context.appThemeColors.divider.withValues(alpha: 0.15),
-                    ),
-                  ),
+              ? GlassNavigationBar(
                   middle: GestureDetector(
                     onTap: () async {
                       final result = await Navigator.pushNamed(
@@ -441,13 +436,7 @@ class _BibleScreenState extends State<BibleScreen> with WidgetsBindingObserver {
                     ),
                   ),
                 )
-              : CupertinoNavigationBar(
-                  backgroundColor: context.appThemeColors.background.withValues(alpha: 0.3),
-                  border: Border(
-                    bottom: BorderSide(
-                      color: context.appThemeColors.divider.withValues(alpha: 0.15),
-                    ),
-                  ),
+              : GlassNavigationBar(
                   leading: CupertinoButton(
                     padding: EdgeInsets.zero,
                     onPressed: () async {
