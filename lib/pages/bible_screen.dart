@@ -402,9 +402,32 @@ class _BibleScreenState extends State<BibleScreen> with WidgetsBindingObserver {
           ),
           navigationBar: isReadingMode
               ? CupertinoNavigationBar(
-                  middle: Text(
-                    "${book.title} - ${selectedChapter + 1}",
-                    style: const TextStyle(decoration: TextDecoration.none),
+                  backgroundColor: CupertinoColors.systemGroupedBackground
+                      .resolveFrom(context).withValues(alpha: 0.3),
+                  border: Border(
+                    bottom: BorderSide(
+                      color: CupertinoColors.separator.withValues(alpha: 0.15),
+                    ),
+                  ),
+                  middle: GestureDetector(
+                    onTap: () async {
+                      final result = await Navigator.pushNamed(context, AppRoutes.books);
+                      if (result != null && result is Map) {
+                        _setBibleState(
+                          bookKey: result["bookFile"] as int,
+                          chapter: (result["chapter"] as int) - 1,
+                          versionId: result["versionId"] as String,
+                        );
+                      }
+                    },
+                    child: Text(
+                      "${book.title}  ·  ${selectedChapter + 1}",
+                      style: TextStyle(
+                        fontWeight: AppFontWeight.semibold,
+                        color: label,
+                        decoration: TextDecoration.none,
+                      ),
+                    ),
                   ),
                   trailing: CupertinoButton(
                     padding: EdgeInsets.zero,
@@ -417,6 +440,13 @@ class _BibleScreenState extends State<BibleScreen> with WidgetsBindingObserver {
                   ),
                 )
               : CupertinoNavigationBar(
+                  backgroundColor: CupertinoColors.systemGroupedBackground
+                      .resolveFrom(context).withValues(alpha: 0.3),
+                  border: Border(
+                    bottom: BorderSide(
+                      color: CupertinoColors.separator.withValues(alpha: 0.15),
+                    ),
+                  ),
                   leading: CupertinoButton(
                     padding: EdgeInsets.zero,
                     onPressed: () async {
@@ -440,9 +470,28 @@ class _BibleScreenState extends State<BibleScreen> with WidgetsBindingObserver {
                         );
                       }
                     },
-                    child: const Icon(CupertinoIcons.book, size: AppIconSize.medium + 2),
+                    child: Icon(CupertinoIcons.book, size: AppIconSize.medium + 2, color: primary),
                   ),
-                  middle: Text("${book.title} - ${selectedChapter + 1}"),
+                  middle: GestureDetector(
+                    onTap: () async {
+                      final result = await Navigator.pushNamed(context, AppRoutes.books);
+                      if (result != null && result is Map) {
+                        _setBibleState(
+                          bookKey: result["bookFile"] as int,
+                          chapter: (result["chapter"] as int) - 1,
+                          versionId: result["versionId"] as String,
+                        );
+                      }
+                    },
+                    child: Text(
+                      "${book.title}  ·  ${selectedChapter + 1}",
+                      style: TextStyle(
+                        fontWeight: AppFontWeight.semibold,
+                        color: label,
+                        decoration: TextDecoration.none,
+                      ),
+                    ),
+                  ),
                   trailing: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
@@ -456,7 +505,7 @@ class _BibleScreenState extends State<BibleScreen> with WidgetsBindingObserver {
                             'chapter': selectedChapter + 1,
                           },
                         ),
-                        child: const Icon(CupertinoIcons.doc_on_doc, size: AppIconSize.medium),
+                        child: Icon(CupertinoIcons.doc_on_doc, size: AppIconSize.medium, color: primary),
                       ),
                       CupertinoButton(
                         padding: EdgeInsets.zero,
@@ -465,17 +514,16 @@ class _BibleScreenState extends State<BibleScreen> with WidgetsBindingObserver {
                             context,
                             AppRoutes.bookmarks,
                           );
-                          if (result is Map &&
-                              result['navigateToVerse'] == true) {
+                          if (result is Map && result['navigateToVerse'] == true) {
                             _checkForSearchVerse();
                           }
                         },
-                        child: const Icon(CupertinoIcons.bookmark, size: AppIconSize.medium + 2),
+                        child: Icon(CupertinoIcons.bookmark, size: AppIconSize.medium + 2, color: primary),
                       ),
                       CupertinoButton(
                         padding: EdgeInsets.zero,
                         onPressed: () => readingMode.toggleReadingMode(),
-                        child: const Icon(CupertinoIcons.textformat_size, size: AppIconSize.medium),
+                        child: Icon(CupertinoIcons.textformat_size, size: AppIconSize.medium, color: primary),
                       ),
                     ],
                   ),
