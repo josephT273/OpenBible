@@ -277,7 +277,7 @@ class _VerseActionPanelState extends State<VerseActionPanel>
               ),
             ],
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: 4),
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceAround,
             children: [
@@ -309,26 +309,11 @@ class _VerseActionPanelState extends State<VerseActionPanel>
                   _dismiss();
                 },
               ),
-              _actionItem(
-                CupertinoIcons.heart,
-                'Favorite',
-                CupertinoColors.systemRed,
-                () async {
-                  _haptic();
-                  await _toggleFavorite(bookmarkProvider);
-                },
-              ),
-              _actionItem(
-                CupertinoIcons.tag,
-                'Tag',
-                primary,
-                () {
-                  _haptic();
-                  _dismiss();
-                },
-              ),
+              const Spacer(),
             ],
           ),
+          const SizedBox(height: 8),
+          _buildColorRow(primary, bookmarkProvider),
         ],
       ),
     );
@@ -372,15 +357,87 @@ class _VerseActionPanelState extends State<VerseActionPanel>
     );
   }
 
+  static const List<Color> _bookmarkColors = [
+    CupertinoColors.systemBlue,
+    CupertinoColors.systemRed,
+    CupertinoColors.systemGreen,
+    CupertinoColors.systemOrange,
+    CupertinoColors.systemPurple,
+    CupertinoColors.systemTeal,
+    CupertinoColors.systemYellow,
+    CupertinoColors.systemPink,
+  ];
+
+  Widget _buildColorRow(Color primary, VerseBookmarkProvider bookmarkProvider) {
+    final secondaryLabel =
+        CupertinoColors.secondaryLabel.resolveFrom(context);
+    return Row(
+      children: [
+        Padding(
+          padding: const EdgeInsets.only(left: 8),
+          child: Text(
+            'Color',
+            style: TextStyle(
+              fontSize: 11,
+              fontWeight: FontWeight.w500,
+              color: secondaryLabel,
+              decoration: TextDecoration.none,
+            ),
+          ),
+        ),
+        const SizedBox(width: 8),
+        ..._bookmarkColors.map((c) {
+          final argb = c.toARGB32();
+          return GestureDetector(
+            onTap: () async {
+              _haptic();
+              await _toggleAllBookmarks(bookmarkProvider, selectedColor: argb);
+              _dismiss();
+            },
+            child: Container(
+              width: 28,
+              height: 28,
+              margin: const EdgeInsets.only(right: 6),
+              decoration: BoxDecoration(
+                color: c,
+                shape: BoxShape.circle,
+                border: Border.all(
+                  color: CupertinoColors.separator.withValues(alpha: 0.3),
+                  width: 1,
+                ),
+              ),
+            ),
+          );
+        }),
+      ],
+    );
+  }
+
   Future<void> _toggleAllBookmarks(
-      VerseBookmarkProvider bookmarkProvider) async {
+      VerseBookmarkProvider bookmarkProvider, {int? selectedColor}) async {
     for (int i = 0; i < widget.verseTexts.length; i++) {
       final ref =
           '${widget.book} ${widget.chapter}:${widget.verseNumbers[i]}';
       if (bookmarkProvider.isBookmarked(ref)) {
         final existing = bookmarkProvider.getBookmarkByReference(ref);
-        if (existing != null) {
+        if (selectedColor != null && existing != null) {
+          await bookmarkProvider.updateBookmark(
+            existing.copyWith(color: selectedColor),
+          );
+        } else if (existing != null) {
           await bookmarkProvider.removeBookmark(existing);
+        } else {
+          await bookmarkProvider.addBookmark(
+            VerseBookmark(
+              verseText: widget.verseTexts[i],
+              verseReference: ref,
+              book: widget.book,
+              chapter: widget.chapter,
+              verse: int.tryParse(widget.verseNumbers[i]) ?? 0,
+              dateAdded: DateTime.now(),
+              color: selectedColor,
+            ),
+          );
         }
       } else {
         await bookmarkProvider.addBookmark(
@@ -391,24 +448,13 @@ class _VerseActionPanelState extends State<VerseActionPanel>
             chapter: widget.chapter,
             verse: int.tryParse(widget.verseNumbers[i]) ?? 0,
             dateAdded: DateTime.now(),
+            color: selectedColor,
           ),
         );
       }
     }
     _showToast('Bookmarks updated');
     widget.onBookmarkChanged?.call();
-  }
-
-  Future<void> _toggleFavorite(VerseBookmarkProvider provider) async {
-    for (int i = 0; i < widget.verseTexts.length; i++) {
-      final ref =
-          '${widget.book} ${widget.chapter}:${widget.verseNumbers[i]}';
-      final existing = provider.getBookmarkByReference(ref);
-      if (existing != null) {
-        await provider.toggleFavorite(existing);
-      }
-    }
-    _showToast('Favorites updated');
   }
 
   void _showNoteDialog() {
