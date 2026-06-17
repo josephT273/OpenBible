@@ -13,6 +13,7 @@ Future<List<Map<String, dynamic>>> searchBible(
   String query,
   String versionId, {
   String? bookName,
+  Set<int>? bookIds,
 }) async {
   List<Map<String, dynamic>> results = [];
 
@@ -44,7 +45,11 @@ Future<List<Map<String, dynamic>>> searchBible(
       WHERE $conditions
     ''';
 
-    if (bookName != null && bookName.isNotEmpty) {
+    if (bookIds != null && bookIds.isNotEmpty) {
+      final placeholders = bookIds.map((_) => '?').join(',');
+      sql += ' AND b.id IN ($placeholders)';
+      params.addAll(bookIds);
+    } else if (bookName != null && bookName.isNotEmpty) {
       sql += ' AND b.name = ?';
       params.add(bookName);
     }
