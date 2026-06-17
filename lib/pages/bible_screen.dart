@@ -784,9 +784,6 @@ class _BibleScreenState extends State<BibleScreen> with WidgetsBindingObserver {
   Widget _buildNavBar(Color primary, Color secondaryLabel, Color surface, BibleBook book, BibleChapter chapter) {
     final isDark = CupertinoTheme.of(context).brightness == Brightness.dark;
     return Container(
-      padding: EdgeInsets.only(
-        bottom: MediaQuery.of(context).padding.bottom,
-      ),
       decoration: BoxDecoration(
         color: (isDark
                 ? CupertinoColors.systemBackground
