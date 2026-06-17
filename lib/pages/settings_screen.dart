@@ -5,6 +5,7 @@ import 'package:openbible/services/notification_service.dart';
 import 'package:openbible/utils/app_routes.dart';
 import 'package:openbible/theme/font_settings_provider.dart';
 import 'package:openbible/theme/open_bible_theme.dart';
+import 'package:openbible/providers/reading_mode_provider.dart';
 import 'package:openbible/utils/installer.dart';
 import 'package:openbible/utils/update_service.dart';
 import 'package:package_info_plus/package_info_plus.dart';
@@ -818,6 +819,22 @@ class _SettingsScreenState extends State<SettingsScreen> {
               builder: (_, tp, _) => CupertinoSwitch(
                 value: tp.isDarkMode,
                 onChanged: tp.toggleTheme,
+                activeTrackColor: primary,
+              ),
+            ),
+          ),
+        ],
+      ),
+      _buildSectionCard(
+        children: [
+          _buildRow(
+            icon: CupertinoIcons.eye_fill,
+            title: 'Reading Mode',
+            subtitle: 'Keep screen awake and reduce distractions',
+            trailing: Consumer<ReadingModeProvider>(
+              builder: (_, rm, _) => CupertinoSwitch(
+                value: rm.isReadingMode,
+                onChanged: (_) => rm.toggleReadingMode(),
                 activeTrackColor: primary,
               ),
             ),
