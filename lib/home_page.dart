@@ -198,18 +198,10 @@ class HomePageState extends State<HomePage> {
       );
     }
 
-    final bottomBarHeight = 56.0 + MediaQuery.of(context).padding.bottom + AppSpacing.sm;
     return CupertinoPageScaffold(
       child: Stack(
         children: [
-          SizedBox.expand(
-            child: MediaQuery(
-              data: MediaQuery.of(context).copyWith(
-                padding: MediaQuery.of(context).padding.copyWith(bottom: bottomBarHeight),
-              ),
-              child: _buildPage(),
-            ),
-          ),
+          SizedBox.expand(child: _buildPage()),
           Positioned(
             left: 0,
             right: 0,

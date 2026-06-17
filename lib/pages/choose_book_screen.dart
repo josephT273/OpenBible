@@ -22,11 +22,6 @@ class _ChooseBookScreenState extends State<ChooseBookScreen> {
   String _searchQuery = '';
   int _testament = 0;
 
-  dynamic bookFileArg;
-  int? chapterArg;
-  bool _hasChanges = false;
-  int? _incomingBookId;
-
   final TextEditingController _searchController = TextEditingController();
 
   @override
@@ -55,21 +50,6 @@ class _ChooseBookScreenState extends State<ChooseBookScreen> {
       }
     } catch (_) {
       if (mounted) setState(() => _isLoading = false);
-    }
-  }
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-
-    final args = ModalRoute.of(context)?.settings.arguments as Map?;
-
-    if (args != null && _incomingBookId == null) {
-      bookFileArg = args["bookFile"];
-      chapterArg = args["chapter"];
-
-      final currentBooks = _booksData;
-      _incomingBookId = currentBooks[bookFileArg]?['id'];
     }
   }
 
@@ -121,7 +101,6 @@ class _ChooseBookScreenState extends State<ChooseBookScreen> {
                   setState(() {
                     _isLoading = true;
                     _selectedBook = null;
-                    _hasChanges = true;
                   });
                   _loadBooks();
                 },
@@ -429,28 +408,7 @@ class _ChooseBookScreenState extends State<ChooseBookScreen> {
   }
 
   void _handleBack() {
-    final versionFile =
-        context.read<BibleProvider>().currentVersion?.file ?? '';
-
-    int resolvedBook;
-
-    if (_selectedBook != null) {
-      resolvedBook = _booksData[_selectedBook]?['id'] as int? ?? 0;
-    } else if (_hasChanges) {
-      resolvedBook = _incomingBookId ?? 0;
-    } else if (bookFileArg != null) {
-      resolvedBook = bookFileArg is int
-          ? bookFileArg!
-          : (_booksData[bookFileArg]?['id'] as int? ?? 0);
-    } else {
-      resolvedBook = 0;
-    }
-
-    Navigator.pop(context, {
-      "bookFile": resolvedBook,
-      "chapter": chapterArg,
-      "versionId": versionFile,
-    });
+    Navigator.pop(context);
   }
 
   Widget _buildChapterGrid(

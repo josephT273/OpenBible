@@ -36,7 +36,7 @@ class FloatingTabBar extends StatelessWidget {
                       ? CupertinoColors.systemGrey6
                       : CupertinoColors.tertiarySystemBackground)
                   .resolveFrom(context)
-                  .withValues(alpha: 0.85),
+                  .withValues(alpha: 0.55),
               borderRadius: AppRadius.xlBr,
               border: Border.all(
                 color: CupertinoColors.separator.withValues(alpha: 0.15),
