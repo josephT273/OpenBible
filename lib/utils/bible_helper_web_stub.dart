@@ -6,4 +6,5 @@ Future<List<Map<String, dynamic>>> searchBible(
   String query,
   String versionId, {
   String? bookName,
+  Set<int>? bookIds,
 }) async => [];
