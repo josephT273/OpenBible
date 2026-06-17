@@ -5,6 +5,9 @@ import 'package:openbible/providers/bible_provider.dart';
 import 'package:openbible/theme/tokens.dart';
 import 'package:openbible/utils/bible_helper.dart';
 import 'package:openbible/utils/services.dart';
+import 'package:openbible/widgets/app_card.dart';
+import 'package:openbible/widgets/app_chip.dart';
+import 'package:openbible/widgets/app_empty_state.dart';
 import 'package:provider/provider.dart';
 
 enum _Filter { book, ot, nt, all }
@@ -61,36 +64,66 @@ class _SearchScreenState extends State<SearchScreen> {
     final label = CupertinoColors.label.resolveFrom(context);
     final words = query.trim().split(RegExp(r'\s+')).where((w) => w.isNotEmpty).toList();
     if (words.isEmpty) {
-      return Text(text, style: TextStyle(color: label, fontSize: AppFontSize.body + 1, decoration: TextDecoration.none));
+      return Text(
+        text,
+        style: TextStyle(
+          fontSize: AppFontSize.body + 1,
+          color: label,
+          decoration: TextDecoration.none,
+        ),
+      );
     }
 
-    final pattern = RegExp(words.map((w) => RegExp.escape(w)).join('|'), caseSensitive: false);
+    final pattern = RegExp(
+      words.map((w) => RegExp.escape(w)).join('|'),
+      caseSensitive: false,
+    );
     final matches = pattern.allMatches(text).toList();
     if (matches.isEmpty) {
-      return Text(text, style: TextStyle(color: label, fontSize: AppFontSize.body + 1, decoration: TextDecoration.none));
+      return Text(
+        text,
+        style: TextStyle(
+          fontSize: AppFontSize.body + 1,
+          color: label,
+          decoration: TextDecoration.none,
+        ),
+      );
     }
 
     final spans = <TextSpan>[];
     int lastEnd = 0;
     for (final match in matches) {
       if (match.start > lastEnd) {
-        spans.add(TextSpan(text: text.substring(lastEnd, match.start),
-            style: TextStyle(color: label, decoration: TextDecoration.none)));
+        spans.add(TextSpan(
+          text: text.substring(lastEnd, match.start),
+          style: TextStyle(color: label, decoration: TextDecoration.none),
+        ));
       }
       spans.add(TextSpan(
         text: text.substring(match.start, match.end),
-        style: const TextStyle(backgroundColor: CupertinoColors.systemYellow,
-            fontWeight: FontWeight.bold, decoration: TextDecoration.none),
+        style: const TextStyle(
+          backgroundColor: CupertinoColors.systemYellow,
+          fontWeight: FontWeight.bold,
+          decoration: TextDecoration.none,
+        ),
       ));
       lastEnd = match.end;
     }
     if (lastEnd < text.length) {
-      spans.add(TextSpan(text: text.substring(lastEnd),
-          style: TextStyle(color: label, decoration: TextDecoration.none)));
+      spans.add(TextSpan(
+        text: text.substring(lastEnd),
+        style: TextStyle(color: label, decoration: TextDecoration.none),
+      ));
     }
     return RichText(
-      text: TextSpan(style: TextStyle(fontSize: AppFontSize.body + 1, color: label, decoration: TextDecoration.none),
-          children: spans),
+      text: TextSpan(
+        style: TextStyle(
+          fontSize: AppFontSize.body + 1,
+          color: label,
+          decoration: TextDecoration.none,
+        ),
+        children: spans,
+      ),
     );
   }
 
@@ -179,14 +212,11 @@ class _SearchScreenState extends State<SearchScreen> {
   @override
   Widget build(BuildContext context) {
     final primary = CupertinoTheme.of(context).primaryColor;
-    final onPrimary = CupertinoTheme.of(context).primaryContrastingColor;
-    final surface = CupertinoTheme.of(context).scaffoldBackgroundColor;
     final label = CupertinoColors.label.resolveFrom(context);
     final secondaryLabel = CupertinoColors.secondaryLabel.resolveFrom(context);
-    final fillColor = CupertinoColors.secondarySystemGroupedBackground
-        .resolveFrom(context);
 
     return CupertinoPageScaffold(
+      backgroundColor: CupertinoColors.systemGroupedBackground.resolveFrom(context),
       resizeToAvoidBottomInset: false,
       navigationBar: CupertinoNavigationBar(
         leading: const Icon(CupertinoIcons.search),
@@ -195,7 +225,11 @@ class _SearchScreenState extends State<SearchScreen> {
           placeholder: "Search...",
           decoration: null,
           onChanged: _search,
-          style: TextStyle(color: label, decoration: TextDecoration.none),
+          style: TextStyle(
+            fontSize: AppFontSize.bodyLarge,
+            color: label,
+            decoration: TextDecoration.none,
+          ),
         ),
       ),
       child: SafeArea(
@@ -203,178 +237,107 @@ class _SearchScreenState extends State<SearchScreen> {
         child: Column(
           children: [
             Padding(
-              padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md, vertical: AppSpacing.sm),
-              child: Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: [
-                  _buildChip(
-                    label: _effectiveBook,
-                    selected: _filter == _Filter.book,
-                    onTap: () => _setFilter(_Filter.book),
-                    primary: primary,
-                    onPrimary: onPrimary,
-                    fillColor: fillColor,
-                    labelColor: label,
-                  ),
-                  _buildChip(
-                    label: "Old",
-                    selected: _filter == _Filter.ot,
-                    onTap: () => _setFilter(_Filter.ot),
-                    primary: primary,
-                    onPrimary: onPrimary,
-                    fillColor: fillColor,
-                    labelColor: label,
-                  ),
-                  _buildChip(
-                    label: "New",
-                    selected: _filter == _Filter.nt,
-                    onTap: () => _setFilter(_Filter.nt),
-                    primary: primary,
-                    onPrimary: onPrimary,
-                    fillColor: fillColor,
-                    labelColor: label,
-                  ),
-                  _buildChip(
-                    label: "All",
-                    selected: _filter == _Filter.all,
-                    onTap: () => _setFilter(_Filter.all),
-                    primary: primary,
-                    onPrimary: onPrimary,
-                    fillColor: fillColor,
-                    labelColor: label,
-                  ),
-                ],
+              padding: const EdgeInsets.symmetric(
+                horizontal: AppSpacing.md,
+                vertical: AppSpacing.sm,
+              ),
+              child: SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                child: Row(
+                  children: [
+                    AppChip(
+                      label: _effectiveBook,
+                      isSelected: _filter == _Filter.book,
+                      onTap: () => _setFilter(_Filter.book),
+                      selectedColor: primary,
+                    ),
+                    const SizedBox(width: AppSpacing.sm),
+                    AppChip(
+                      label: "Old",
+                      isSelected: _filter == _Filter.ot,
+                      onTap: () => _setFilter(_Filter.ot),
+                      selectedColor: primary,
+                    ),
+                    const SizedBox(width: AppSpacing.sm),
+                    AppChip(
+                      label: "New",
+                      isSelected: _filter == _Filter.nt,
+                      onTap: () => _setFilter(_Filter.nt),
+                      selectedColor: primary,
+                    ),
+                    const SizedBox(width: AppSpacing.sm),
+                    AppChip(
+                      label: "All",
+                      isSelected: _filter == _Filter.all,
+                      onTap: () => _setFilter(_Filter.all),
+                      selectedColor: primary,
+                    ),
+                  ],
+                ),
               ),
             ),
             Expanded(
               child: _loading
                   ? const Center(child: CupertinoActivityIndicator())
-                    : _filtered.isEmpty
-                        ? Center(
-                            child: Column(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              children: [
-                                Icon(
-                                  CupertinoIcons.search,
-                                  size: AppIconSize.hero + 16,
-                                  color: secondaryLabel,
-                                ),
-                                const SizedBox(height: AppSpacing.lg),
-                                Text(
-                                  _controller.text.isEmpty
-                                      ? "Type to search verses..."
-                                      : "No verses found",
-                                  style: TextStyle(
-                                    fontSize: AppFontSize.title,
-                                    fontWeight: AppFontWeight.medium,
-                                    color: label,
-                                    decoration: TextDecoration.none,
-                                  ),
-                                ),
-                                if (_filter != _Filter.all) ...[
-                                  const SizedBox(height: AppSpacing.sm),
-                                  Text(
-                                    _filterLabel(),
-                                    style: TextStyle(
-                                      fontSize: AppFontSize.caption + 2,
-                                      color: secondaryLabel,
-                                      decoration: TextDecoration.none,
-                                    ),
-                                  ),
-                                ],
-                              ],
-                            ),
-                          )
+                  : _filtered.isEmpty
+                      ? (_controller.text.isEmpty
+                          ? AppEmptyState(
+                              icon: CupertinoIcons.search,
+                              title: 'Type to search verses...',
+                            )
+                          : AppEmptyState(
+                              icon: CupertinoIcons.search,
+                              title: 'No verses found',
+                              subtitle: _filterLabel(),
+                            ))
                       : ListView.builder(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: AppSpacing.md,
+                            vertical: AppSpacing.sm,
+                          ),
                           itemCount: _filtered.length,
                           itemBuilder: (context, index) {
                             final verse = _filtered[index];
-                            return GestureDetector(
+                            return AppCard(
+                              margin: const EdgeInsets.only(bottom: AppSpacing.sm),
                               onTap: () => _navigateToVerse(verse),
-                              child: Container(
-                                margin: const EdgeInsets.symmetric(
-                                  horizontal: AppSpacing.sm,
-                                  vertical: AppSpacing.xs,
-                                ),
-                                padding: const EdgeInsets.all(AppSpacing.md),
-                                decoration: BoxDecoration(
-                                  color: surface,
-                                  borderRadius: AppRadius.mdBr,
-                                  border: Border.all(
-                                    color: CupertinoColors.separator.withValues(
-                                      alpha: 0.5,
+                              child: Row(
+                                children: [
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment: CrossAxisAlignment.start,
+                                      children: [
+                                        _highlightText(
+                                          verse["text"]?.toString() ?? "",
+                                          _controller.text,
+                                          context,
+                                        ),
+                                        const SizedBox(height: AppSpacing.xs + 2),
+                                        Text(
+                                          verse["reference"]?.toString() ?? "",
+                                          style: TextStyle(
+                                            fontSize: AppFontSize.caption + 1,
+                                            fontWeight: AppFontWeight.semibold,
+                                            color: primary,
+                                            decoration: TextDecoration.none,
+                                          ),
+                                        ),
+                                      ],
                                     ),
                                   ),
-                                ),
-                                child: Row(
-                                  children: [
-                                    Expanded(
-                                      child: Column(
-                                        crossAxisAlignment: CrossAxisAlignment.start,
-                                        children: [
-                                          _highlightText(
-                                            verse["text"]?.toString() ?? "",
-                                            _controller.text,
-                                            context,
-                                          ),
-                                          const SizedBox(height: AppSpacing.xs),
-                                          Text(
-                                            verse["reference"]?.toString() ?? "",
-                                            style: TextStyle(
-                                              fontSize: AppFontSize.caption + 1,
-                                              color: primary,
-                                              decoration: TextDecoration.none,
-                                            ),
-                                          ),
-                                        ],
-                                      ),
-                                    ),
-                                    Icon(
-                                      CupertinoIcons.chevron_right,
-                                      size: AppIconSize.small + 2,
-                                      color: secondaryLabel,
-                                    ),
-                                  ],
-                                ),
+                                  const SizedBox(width: AppSpacing.sm),
+                                  Icon(
+                                    CupertinoIcons.chevron_right,
+                                    size: AppIconSize.small + 2,
+                                    color: secondaryLabel,
+                                  ),
+                                ],
                               ),
                             );
                           },
                         ),
             ),
           ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildChip({
-    required String label,
-    required bool selected,
-    bool disabled = false,
-    VoidCallback? onTap,
-    required Color primary,
-    required Color onPrimary,
-    required Color fillColor,
-    required Color labelColor,
-  }) {
-    return GestureDetector(
-      onTap: disabled ? null : onTap,
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 200),
-        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg, vertical: AppSpacing.sm),
-        decoration: BoxDecoration(
-          color: selected ? primary : fillColor,
-          borderRadius: BorderRadius.circular(AppRadius.lg),
-        ),
-        child: Text(
-          label,
-          style: TextStyle(
-            fontSize: AppFontSize.caption + 2,
-            fontWeight: AppFontWeight.semibold,
-            color: selected ? onPrimary : labelColor,
-            decoration: TextDecoration.none,
-          ),
         ),
       ),
     );
@@ -389,7 +352,7 @@ class _SearchScreenState extends State<SearchScreen> {
       case _Filter.nt:
         return "Searching in: New Testament";
       case _Filter.all:
-        return "Searching all books";
+        return "";
     }
   }
 }
