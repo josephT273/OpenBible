@@ -306,21 +306,24 @@ class _ShareImageScreenState extends State<ShareImageScreen>
 
   Widget _buildVerseContent() {
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 40),
+      padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
       child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
         children: [
           const Spacer(flex: 2),
-          Text(
-            widget.verseText,
-            textAlign: _textAlign,
-            style: TextStyle(
-              fontSize: _selectedFontSize,
-              color: _textColor,
-              fontFamily: _selectedFont == 'System Default' ? null : _selectedFont,
-              fontWeight: FontWeight.w600,
-              height: 1.6,
-              decoration: TextDecoration.none,
+          Flexible(
+            child: SingleChildScrollView(
+              child: Text(
+                widget.verseText,
+                textAlign: _textAlign,
+                style: TextStyle(
+                  fontSize: _selectedFontSize,
+                  color: _textColor,
+                  fontFamily: _selectedFont == 'System Default' ? null : _selectedFont,
+                  fontWeight: FontWeight.w600,
+                  height: 1.6,
+                  decoration: TextDecoration.none,
+                ),
+              ),
             ),
           ),
           const Spacer(flex: 1),
@@ -332,7 +335,7 @@ class _ShareImageScreenState extends State<ShareImageScreen>
               borderRadius: BorderRadius.circular(1),
             ),
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: 12),
           Text(
             widget.verseReference,
             textAlign: TextAlign.center,
@@ -373,13 +376,21 @@ class _ShareImageScreenState extends State<ShareImageScreen>
     final surface = CupertinoColors.systemGroupedBackground.resolveFrom(context);
 
     return Container(
-      height: 260,
-      color: surface,
+      decoration: BoxDecoration(
+        color: surface,
+        border: Border(
+          top: BorderSide(
+            color: CupertinoColors.separator.withValues(alpha: 0.3),
+            width: 0.5,
+          ),
+        ),
+      ),
       child: SafeArea(
         top: false,
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(16),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
           child: Column(
+            mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text('Theme',
@@ -416,7 +427,7 @@ class _ShareImageScreenState extends State<ShareImageScreen>
                   },
                 ),
               ),
-              const SizedBox(height: 16),
+              const SizedBox(height: 12),
               Text('Format',
                   style: TextStyle(fontSize: 13, color: secondaryLabel, decoration: TextDecoration.none)),
               const SizedBox(height: 8),
@@ -452,7 +463,7 @@ class _ShareImageScreenState extends State<ShareImageScreen>
                   );
                 }).toList(),
               ),
-              const SizedBox(height: 12),
+              const SizedBox(height: 10),
               Row(
                 children: [
                   Expanded(
@@ -460,6 +471,7 @@ class _ShareImageScreenState extends State<ShareImageScreen>
                   ),
                 ],
               ),
+              const SizedBox(height: 4),
             ],
           ),
         ),
