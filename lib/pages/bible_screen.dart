@@ -1,3 +1,4 @@
+import 'dart:ui' as ui;
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/rendering.dart';
 import 'package:hive_flutter/hive_flutter.dart';
@@ -783,99 +784,111 @@ class _BibleScreenState extends State<BibleScreen> with WidgetsBindingObserver {
 
   Widget _buildNavBar(Color primary, Color secondaryLabel, Color surface, BibleBook book, BibleChapter chapter) {
     final isDark = CupertinoTheme.of(context).brightness == Brightness.dark;
-    return Container(
-      decoration: BoxDecoration(
-        color: (isDark
-                ? CupertinoColors.systemBackground
-                : CupertinoColors.tertiarySystemBackground)
-            .resolveFrom(context),
-        border: Border(
-          top: BorderSide(
-            color: CupertinoColors.separator.withValues(alpha: 0.3),
-            width: 0.5,
+    return ClipRRect(
+      child: BackdropFilter(
+        filter: ui.ImageFilter.blur(sigmaX: 12, sigmaY: 12),
+        child: Container(
+          decoration: BoxDecoration(
+            color: (isDark
+                    ? CupertinoColors.systemBackground
+                    : CupertinoColors.tertiarySystemBackground)
+                .resolveFrom(context)
+                .withValues(alpha: 0.85),
+            border: Border(
+              top: BorderSide(
+                color: CupertinoColors.separator.withValues(alpha: 0.2),
+                width: 0.5,
+              ),
+            ),
           ),
-        ),
-      ),
-      child: SafeArea(
-        top: false,
-        child: SizedBox(
-          height: 50,
-          child: Row(
-            children: [
-              const SizedBox(width: AppSpacing.xs),
-              _navBtn(
-                CupertinoIcons.clock,
-                _recentVerses.isNotEmpty ? primary : CupertinoColors.inactiveGray,
-                _recentVerses.isNotEmpty ? () => _showRecentModal() : null,
-              ),
-              _navBtn(
-                CupertinoIcons.chevron_left,
-                selectedChapter > 0 ? primary : CupertinoColors.inactiveGray,
-                selectedChapter > 0
-                    ? () => _setBibleState(
-                          bookKey: currentBookKey,
-                          chapter: selectedChapter - 1,
-                          versionId: currentVersionId,
-                        )
-                    : null,
-              ),
-              Expanded(
-                child: GestureDetector(
-                  onTap: () async {
-                    final result = await Navigator.pushNamed(
-                      context,
-                      AppRoutes.books,
-                    );
-                    if (result != null && result is Map) {
-                      final bk = result["bookFile"] as int;
-                      final chap = result["chapter"] as int;
-                      final vId = result["versionId"] as String;
-                      _setBibleState(
-                        bookKey: bk,
-                        chapter: chap - 1,
-                        versionId: vId,
-                      );
-                    }
-                  },
-                  child: Container(
-                    margin: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
-                    padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
-                    decoration: BoxDecoration(
-                      color: CupertinoColors.tertiarySystemBackground
-                          .resolveFrom(context),
-                      borderRadius: BorderRadius.circular(AppRadius.sm + 2),
-                      border: Border.all(
-                        color: CupertinoColors.separator.withValues(alpha: 0.15),
-                      ),
-                    ),
-                    alignment: Alignment.center,
-                    child: Text(
-                      '${book.title}  ·  ${selectedChapter + 1} / ${book.chapters.length}',
-                      style: TextStyle(
-                        fontSize: AppFontSize.caption + 1,
-                        fontWeight: AppFontWeight.semibold,
-                        color: primary,
-                        decoration: TextDecoration.none,
+          child: SafeArea(
+            top: false,
+            child: SizedBox(
+              height: 50,
+              child: Row(
+                children: [
+                  const SizedBox(width: AppSpacing.xs),
+                  _navBtn(
+                    CupertinoIcons.clock,
+                    _recentVerses.isNotEmpty ? primary : CupertinoColors.inactiveGray,
+                    _recentVerses.isNotEmpty ? () => _showRecentModal() : null,
+                  ),
+                  _navBtn(
+                    CupertinoIcons.chevron_left,
+                    selectedChapter > 0 ? primary : CupertinoColors.inactiveGray,
+                    selectedChapter > 0
+                        ? () => _setBibleState(
+                              bookKey: currentBookKey,
+                              chapter: selectedChapter - 1,
+                              versionId: currentVersionId,
+                            )
+                        : null,
+                  ),
+                  Expanded(
+                    child: GestureDetector(
+                      onTap: () async {
+                        final result = await Navigator.pushNamed(
+                          context,
+                          AppRoutes.books,
+                        );
+                        if (result != null && result is Map) {
+                          final bk = result["bookFile"] as int;
+                          final chap = result["chapter"] as int;
+                          final vId = result["versionId"] as String;
+                          _setBibleState(
+                            bookKey: bk,
+                            chapter: chap - 1,
+                            versionId: vId,
+                          );
+                        }
+                      },
+                      child: Container(
+                        height: 34,
+                        margin: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
+                        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
+                        decoration: BoxDecoration(
+                          color: isDark
+                              ? CupertinoColors.systemGrey5
+                                  .resolveFrom(context)
+                                  .withValues(alpha: 0.5)
+                              : CupertinoColors.systemBackground
+                                  .resolveFrom(context)
+                                  .withValues(alpha: 0.6),
+                          borderRadius: BorderRadius.circular(17),
+                          border: Border.all(
+                            color: CupertinoColors.separator.withValues(alpha: 0.12),
+                          ),
+                        ),
+                        alignment: Alignment.center,
+                        child: Text(
+                          '${book.title}  ·  ${selectedChapter + 1} / ${book.chapters.length}',
+                          style: TextStyle(
+                            fontSize: AppFontSize.caption + 1,
+                            fontWeight: AppFontWeight.semibold,
+                            color: primary,
+                            decoration: TextDecoration.none,
+                          ),
+                        ),
                       ),
                     ),
                   ),
-                ),
+                  _navBtn(
+                    CupertinoIcons.chevron_right,
+                    selectedChapter < book.chapters.length - 1
+                        ? primary
+                        : CupertinoColors.inactiveGray,
+                    selectedChapter < book.chapters.length - 1
+                        ? () => _setBibleState(
+                              bookKey: currentBookKey,
+                              chapter: selectedChapter + 1,
+                              versionId: currentVersionId,
+                            )
+                        : null,
+                  ),
+                  const SizedBox(width: AppSpacing.xs),
+                ],
               ),
-              _navBtn(
-                CupertinoIcons.chevron_right,
-                selectedChapter < book.chapters.length - 1
-                    ? primary
-                    : CupertinoColors.inactiveGray,
-                selectedChapter < book.chapters.length - 1
-                    ? () => _setBibleState(
-                          bookKey: currentBookKey,
-                          chapter: selectedChapter + 1,
-                          versionId: currentVersionId,
-                        )
-                    : null,
-              ),
-              const SizedBox(width: AppSpacing.xs),
-            ],
+            ),
           ),
         ),
       ),
