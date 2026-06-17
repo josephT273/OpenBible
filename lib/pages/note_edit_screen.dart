@@ -1,5 +1,6 @@
 import 'package:flutter/cupertino.dart';
 import 'package:openbible/models/notes.dart';
+import 'package:openbible/theme/app_theme.dart';
 
 class NoteEditScreen extends StatefulWidget {
   const NoteEditScreen({super.key, this.note});
@@ -57,7 +58,7 @@ class _NoteEditScreenState extends State<NoteEditScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final bg = CupertinoColors.tertiarySystemGroupedBackground.resolveFrom(context);
+    final bg = context.appThemeColors.cardBackground;
 
     return CupertinoPageScaffold(
       navigationBar: CupertinoNavigationBar(

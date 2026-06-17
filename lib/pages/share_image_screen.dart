@@ -5,7 +5,9 @@ import 'package:flutter/cupertino.dart';
 import 'package:flutter/rendering.dart';
 import 'package:fluttertoast/fluttertoast.dart';
 import 'package:gal/gal.dart';
+import 'package:openbible/theme/app_theme.dart';
 import 'package:path_provider/path_provider.dart';
+import 'package:provider/provider.dart';
 import 'package:share_plus/share_plus.dart';
 
 enum ImageTheme {
@@ -75,6 +77,37 @@ class _ShareImageScreenState extends State<ShareImageScreen>
       duration: const Duration(seconds: 4),
     )..repeat();
     _initParticles();
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _selectedTheme = _themeFromAppTheme();
+    if (mounted) setState(() {});
+  }
+
+  ImageTheme _themeFromAppTheme() {
+    final appTheme = context.read<AppThemeProvider>().type;
+    switch (appTheme) {
+      case AppThemeType.oceanBlue:
+        return ImageTheme.oceanBlue;
+      case AppThemeType.forest:
+        return ImageTheme.forestGreen;
+      case AppThemeType.royalPurple:
+        return ImageTheme.royalPurple;
+      case AppThemeType.classicDark:
+      case AppThemeType.midnightNavy:
+        return ImageTheme.amoledDark;
+      case AppThemeType.classicLight:
+      case AppThemeType.slateMinimal:
+        return ImageTheme.minimalWhite;
+      case AppThemeType.sepia:
+      case AppThemeType.parchment:
+      case AppThemeType.desertSand:
+        return ImageTheme.sunsetOrange;
+      case AppThemeType.burgundy:
+        return ImageTheme.goldBlack;
+    }
   }
 
   void _initParticles() {
@@ -379,16 +412,16 @@ class _ShareImageScreenState extends State<ShareImageScreen>
   }
 
   Widget _buildCustomizationPanel() {
-    final label = CupertinoColors.label.resolveFrom(context);
-    final secondaryLabel = CupertinoColors.secondaryLabel.resolveFrom(context);
-    final surface = CupertinoColors.systemGroupedBackground.resolveFrom(context);
+    final label = context.appThemeColors.textPrimary;
+    final secondaryLabel = context.appThemeColors.textSecondary;
+    final surface = context.appThemeColors.background;
 
     return Container(
       decoration: BoxDecoration(
         color: surface,
         border: Border(
           top: BorderSide(
-            color: CupertinoColors.separator.withValues(alpha: 0.3),
+            color: context.appThemeColors.divider.withValues(alpha: 0.3),
             width: 0.5,
           ),
         ),
@@ -460,7 +493,7 @@ class _ShareImageScreenState extends State<ShareImageScreen>
                         width: 2.5,
                       )
                     : Border.all(
-                        color: CupertinoColors.separator.withValues(alpha: 0.3)),
+                        color: context.appThemeColors.divider.withValues(alpha: 0.3)),
               ),
             ),
           );
@@ -484,8 +517,7 @@ class _ShareImageScreenState extends State<ShareImageScreen>
               borderRadius: BorderRadius.circular(10),
               color: isSelected
                   ? CupertinoTheme.of(context).primaryColor
-                  : CupertinoColors.tertiarySystemGroupedBackground
-                      .resolveFrom(context),
+                  : context.appThemeColors.cardBackground,
               onPressed: () => setState(() => _selectedFormat = f),
               child: Text(
                 f.name.toUpperCase(),
@@ -523,13 +555,12 @@ class _ShareImageScreenState extends State<ShareImageScreen>
               decoration: BoxDecoration(
                 color: isSelected
                     ? CupertinoTheme.of(context).primaryColor
-                    : CupertinoColors.tertiarySystemGroupedBackground
-                        .resolveFrom(context),
+                    : context.appThemeColors.cardBackground,
                 borderRadius: BorderRadius.circular(18),
                 border: isSelected
                     ? null
                     : Border.all(
-                        color: CupertinoColors.separator.withValues(alpha: 0.3)),
+                        color: context.appThemeColors.divider.withValues(alpha: 0.3)),
               ),
               child: Text(
                 font,
@@ -557,8 +588,7 @@ class _ShareImageScreenState extends State<ShareImageScreen>
           child: CupertinoButton(
             padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 12),
             borderRadius: BorderRadius.circular(10),
-            color: CupertinoColors.tertiarySystemGroupedBackground
-                .resolveFrom(context),
+            color: context.appThemeColors.cardBackground,
             onPressed: () {
               setState(() {
                 _selectedFontSize = switch (_selectedFontSize) {
@@ -599,8 +629,7 @@ class _ShareImageScreenState extends State<ShareImageScreen>
         CupertinoButton(
           padding: const EdgeInsets.all(10),
           borderRadius: BorderRadius.circular(10),
-          color: CupertinoColors.tertiarySystemGroupedBackground
-              .resolveFrom(context),
+          color: context.appThemeColors.cardBackground,
           onPressed: () => setState(() {
             _textAlign = switch (_textAlign) {
               TextAlign.left => TextAlign.center,
@@ -624,8 +653,7 @@ class _ShareImageScreenState extends State<ShareImageScreen>
         CupertinoButton(
           padding: const EdgeInsets.all(10),
           borderRadius: BorderRadius.circular(10),
-          color: CupertinoColors.tertiarySystemGroupedBackground
-              .resolveFrom(context),
+          color: context.appThemeColors.cardBackground,
           onPressed: () => setState(() => _showWatermark = !_showWatermark),
           child: Icon(
             _showWatermark
@@ -634,7 +662,7 @@ class _ShareImageScreenState extends State<ShareImageScreen>
             size: 18,
             color: _showWatermark
                 ? CupertinoTheme.of(context).primaryColor
-                : CupertinoColors.inactiveGray,
+                : context.appThemeColors.navBarInactive,
           ),
         ),
       ],

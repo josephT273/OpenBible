@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:fluttertoast/fluttertoast.dart';
 import 'package:openbible/models/verse_bookmark.dart';
 import 'package:openbible/providers/verse_bookmark_provider.dart';
+import 'package:openbible/theme/app_theme.dart';
 import 'package:provider/provider.dart';
 import 'package:share_plus/share_plus.dart';
 
@@ -28,7 +29,7 @@ class VerseActions extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final primary = CupertinoTheme.of(context).primaryColor;
-    final secondaryLabel = CupertinoColors.secondaryLabel.resolveFrom(context);
+    final secondaryLabel = context.appThemeColors.textSecondary;
 
     return Consumer<VerseBookmarkProvider>(
       builder: (context, bookmarkProvider, _) {
@@ -196,8 +197,8 @@ class VerseActions extends StatelessWidget {
     VerseBookmark bookmark,
   ) {
     final controller = TextEditingController(text: bookmark.note ?? '');
-    final label = CupertinoColors.label.resolveFrom(context);
-    final secondaryLabel = CupertinoColors.secondaryLabel.resolveFrom(context);
+    final label = context.appThemeColors.textPrimary;
+    final secondaryLabel = context.appThemeColors.textSecondary;
     showCupertinoDialog(
       context: context,
       builder: (ctx) => CupertinoAlertDialog(

@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:flutter/cupertino.dart';
+import 'package:openbible/theme/app_theme.dart';
 import 'package:openbible/utils/app_routes.dart';
 import 'package:openbible/utils/daily_verse.dart';
 import 'package:openbible/widgets/verse_actions_notes.dart';
@@ -68,10 +69,9 @@ class _DailyVerseWidgetState extends State<DailyVerseWidget>
   Widget build(BuildContext context) {
     final dailyVerse = Provider.of<DailyVerse>(context);
     final primary = CupertinoTheme.of(context).primaryColor;
-    final cardColor = CupertinoColors.secondarySystemGroupedBackground
-        .resolveFrom(context);
-    final labelColor = CupertinoColors.label.resolveFrom(context);
-    final secondaryLabel = CupertinoColors.secondaryLabel.resolveFrom(context);
+    final cardColor = context.appThemeColors.surface;
+    final labelColor = context.appThemeColors.textPrimary;
+    final secondaryLabel = context.appThemeColors.textSecondary;
 
     return LayoutBuilder(
       builder: (context, constraints) {
@@ -262,10 +262,9 @@ class DailyVerseWidgetSettings extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final primary = CupertinoTheme.of(context).primaryColor;
-    final cardColor = CupertinoColors.secondarySystemGroupedBackground
-        .resolveFrom(context);
-    final labelColor = CupertinoColors.label.resolveFrom(context);
-    final secondaryLabel = CupertinoColors.secondaryLabel.resolveFrom(context);
+    final cardColor = context.appThemeColors.surface;
+    final labelColor = context.appThemeColors.textPrimary;
+    final secondaryLabel = context.appThemeColors.textSecondary;
 
     Widget row(
       String title,
@@ -339,7 +338,7 @@ class DailyVerseWidgetSettings extends StatelessWidget {
           ),
           Container(
             height: 0.5,
-            color: CupertinoColors.separator,
+            color: context.appThemeColors.divider,
             margin: const EdgeInsets.symmetric(vertical: 10),
           ),
           row(
@@ -361,10 +360,9 @@ class DailyVerseDetailPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final primary = CupertinoTheme.of(context).primaryColor;
-    final cardColor = CupertinoColors.secondarySystemGroupedBackground
-        .resolveFrom(context);
-    final labelColor = CupertinoColors.label.resolveFrom(context);
-    final bg = CupertinoColors.systemGroupedBackground.resolveFrom(context);
+    final cardColor = context.appThemeColors.surface;
+    final labelColor = context.appThemeColors.textPrimary;
+    final bg = context.appThemeColors.background;
 
     return CupertinoPageScaffold(
       backgroundColor: bg,

@@ -9,7 +9,7 @@ import 'package:openbible/providers/reading_plan_provider.dart';
 import 'package:openbible/providers/verse_bookmark_provider.dart';
 import 'package:openbible/services/notification_service.dart';
 import 'package:openbible/theme/font_settings_provider.dart';
-import 'package:openbible/theme/open_bible_theme.dart';
+import 'package:openbible/theme/app_theme.dart';
 import 'package:openbible/utils/app_routes.dart';
 import 'package:openbible/utils/daily_verse.dart';
 import 'package:openbible/utils/home_widget_updater.dart';
@@ -50,7 +50,7 @@ void main() async {
   runApp(
     MultiProvider(
       providers: [
-        ChangeNotifierProvider(create: (_) => ThemeProvider()),
+        ChangeNotifierProvider(create: (_) => AppThemeProvider()),
         ChangeNotifierProvider(create: (_) => FontSettingsProvider()),
         ChangeNotifierProvider(create: (_) => ReadingModeProvider()),
         ChangeNotifierProvider(
@@ -77,13 +77,12 @@ class MainPage extends StatefulWidget {
 class _MainPageState extends State<MainPage> {
   @override
   Widget build(BuildContext context) {
-    final themeProvider = Provider.of<ThemeProvider>(context);
-    final theme = OpenBibleTheme.getTheme(isDarkMode: themeProvider.isDarkMode);
+    final themeProvider = Provider.of<AppThemeProvider>(context);
 
     return CupertinoApp(
       navigatorKey: navigatorKey,
       title: 'OpenBible',
-      theme: theme,
+      theme: themeProvider.themeData,
       debugShowCheckedModeBanner: false,
       initialRoute: AppRoutes.splash,
       onGenerateRoute: AppRoutes.onGenerateRoute,

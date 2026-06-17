@@ -1,6 +1,7 @@
 import 'package:flutter/cupertino.dart';
 import 'package:openbible/models/reading_plan.dart';
 import 'package:openbible/providers/app_streak_provider.dart';
+import 'package:openbible/theme/app_theme.dart';
 import 'package:openbible/utils/app_routes.dart';
 import 'package:openbible/providers/reading_plan_provider.dart';
 import 'package:openbible/widgets/reading_heatmap_widget.dart';
@@ -12,12 +13,10 @@ class ReadingPlanDashboard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final primary = CupertinoTheme.of(context).primaryColor;
-    final label = CupertinoColors.label.resolveFrom(context);
-    final secondaryLabel = CupertinoColors.secondaryLabel.resolveFrom(context);
-    final cardColor = CupertinoColors.secondarySystemGroupedBackground
-        .resolveFrom(context);
-    final fillColor = CupertinoColors.tertiarySystemGroupedBackground
-        .resolveFrom(context);
+    final label = context.appThemeColors.textPrimary;
+    final secondaryLabel = context.appThemeColors.textSecondary;
+    final cardColor = context.appThemeColors.surface;
+    final fillColor = context.appThemeColors.cardBackground;
 
     return Consumer<ReadingPlanProvider>(
       builder: (context, provider, _) {
@@ -25,9 +24,7 @@ class ReadingPlanDashboard extends StatelessWidget {
         final stats = provider.stats;
 
         return CupertinoPageScaffold(
-          backgroundColor: CupertinoColors.systemGroupedBackground.resolveFrom(
-            context,
-          ),
+          backgroundColor: context.appThemeColors.background,
           navigationBar: CupertinoNavigationBar(
             leading: CupertinoButton(
               padding: EdgeInsets.zero,

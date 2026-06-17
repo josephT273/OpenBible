@@ -3,6 +3,7 @@ import 'package:openbible/models/reading_plan.dart';
 import 'package:openbible/pages/reading_plan_reader_screen.dart';
 import 'package:openbible/pages/reading_plan_setup_screen.dart';
 import 'package:openbible/providers/reading_plan_provider.dart';
+import 'package:openbible/theme/app_theme.dart';
 import 'package:provider/provider.dart';
 
 class ReadingPlanDetailScreen extends StatelessWidget {
@@ -13,8 +14,8 @@ class ReadingPlanDetailScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final primary = CupertinoTheme.of(context).primaryColor;
-    final label = CupertinoColors.label.resolveFrom(context);
-    final secondaryLabel = CupertinoColors.secondaryLabel.resolveFrom(context);
+    final label = context.appThemeColors.textPrimary;
+    final secondaryLabel = context.appThemeColors.textSecondary;
 
     return Consumer<ReadingPlanProvider>(
       builder: (context, provider, _) {
@@ -27,7 +28,7 @@ class ReadingPlanDetailScreen extends StatelessWidget {
         final remaining = total - completed;
 
         return CupertinoPageScaffold(
-          backgroundColor: CupertinoColors.systemGroupedBackground.resolveFrom(context),
+          backgroundColor: context.appThemeColors.background,
           navigationBar: CupertinoNavigationBar(
             leading: CupertinoButton(
               padding: EdgeInsets.zero,
@@ -59,7 +60,7 @@ class ReadingPlanDetailScreen extends StatelessWidget {
               children: [
                 _buildStatsHeader(context, currentPlan, completed, missed, remaining, total, primary, label, secondaryLabel),
                 _buildReminderRow(context, currentPlan, provider, primary, label, secondaryLabel),
-                Container(height: 1, color: CupertinoColors.separator),
+                Container(height: 1, color: context.appThemeColors.divider),
                 Expanded(
                   child: entries.isEmpty
                       ? Center(
@@ -102,7 +103,7 @@ class ReadingPlanDetailScreen extends StatelessWidget {
 
     return Container(
       padding: const EdgeInsets.all(16),
-      color: CupertinoColors.secondarySystemGroupedBackground.resolveFrom(context),
+      color: context.appThemeColors.surface,
       child: Column(
         children: [
           Row(
@@ -143,7 +144,7 @@ class ReadingPlanDetailScreen extends StatelessWidget {
             borderRadius: BorderRadius.circular(4),
             child: Container(
               height: 6,
-              decoration: BoxDecoration(color: CupertinoColors.tertiarySystemGroupedBackground.resolveFrom(context)),
+              decoration: BoxDecoration(color: context.appThemeColors.cardBackground),
               child: FractionallySizedBox(
                 alignment: Alignment.centerLeft,
                 widthFactor: progress.clamp(0.0, 1.0),
@@ -185,7 +186,7 @@ class ReadingPlanDetailScreen extends StatelessWidget {
       onTap: () => _showReminderDialog(context, currentPlan, provider),
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-        color: CupertinoColors.secondarySystemGroupedBackground.resolveFrom(context),
+        color: context.appThemeColors.surface,
         child: Row(
           children: [
             Icon(
@@ -208,7 +209,7 @@ class ReadingPlanDetailScreen extends StatelessWidget {
               decoration: BoxDecoration(
                 color: enabled
                     ? CupertinoColors.systemGreen.withValues(alpha: 0.15)
-                    : CupertinoColors.separator.withValues(alpha: 0.3),
+                    : context.appThemeColors.divider.withValues(alpha: 0.3),
                 borderRadius: BorderRadius.circular(6),
               ),
               child: Text(
@@ -248,7 +249,7 @@ class ReadingPlanDetailScreen extends StatelessWidget {
         builder: (ctx, setDialogState) {
           final surface = CupertinoTheme.of(ctx).scaffoldBackgroundColor;
           final primary = CupertinoTheme.of(ctx).primaryColor;
-          final label = CupertinoColors.label.resolveFrom(ctx);
+          final label = ctx.appThemeColors.textPrimary;
 
           return Container(
             color: surface,
@@ -284,7 +285,7 @@ class ReadingPlanDetailScreen extends StatelessWidget {
                 ),
                 Container(
                   height: 0.5,
-                  color: CupertinoColors.separator,
+                  color: context.appThemeColors.divider,
                 ),
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
@@ -388,7 +389,7 @@ class ReadingPlanDetailScreen extends StatelessWidget {
       statusText = 'Today';
       statusIcon = CupertinoIcons.circle_filled;
     } else {
-      statusColor = CupertinoColors.tertiaryLabel;
+      statusColor = context.appThemeColors.textSecondary;
       statusText = 'Upcoming';
       statusIcon = CupertinoIcons.circle;
     }
@@ -407,7 +408,7 @@ class ReadingPlanDetailScreen extends StatelessWidget {
                     Expanded(
                       child: Container(
                         width: 2,
-                        color: CupertinoColors.separator,
+                        color: context.appThemeColors.divider,
                       ),
                     )
                   else
@@ -426,7 +427,7 @@ class ReadingPlanDetailScreen extends StatelessWidget {
                     Expanded(
                       child: Container(
                         width: 2,
-                        color: CupertinoColors.separator,
+                        color: context.appThemeColors.divider,
                       ),
                     )
                   else
@@ -439,12 +440,12 @@ class ReadingPlanDetailScreen extends StatelessWidget {
                 padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
                 margin: const EdgeInsets.fromLTRB(0, 0, 16, 8),
                 decoration: BoxDecoration(
-                  color: CupertinoColors.secondarySystemGroupedBackground.resolveFrom(context),
+      color: context.appThemeColors.surface,
                   borderRadius: BorderRadius.circular(10),
                   border: Border.all(
                     color: entryDate == todayDate
                         ? CupertinoColors.systemBlue.withValues(alpha: 0.4)
-                        : CupertinoColors.separator,
+                        : context.appThemeColors.divider,
                   ),
                 ),
                 child: Row(

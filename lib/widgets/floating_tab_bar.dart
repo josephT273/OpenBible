@@ -1,6 +1,7 @@
 import 'dart:ui' as ui;
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/services.dart';
+import 'package:openbible/theme/app_theme.dart';
 import 'package:openbible/theme/tokens.dart';
 
 class FloatingTabBar extends StatelessWidget {
@@ -17,7 +18,7 @@ class FloatingTabBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = CupertinoTheme.of(context).brightness == Brightness.dark;
+    final themeColors = context.appThemeColors;
 
     return Padding(
       padding: EdgeInsets.only(
@@ -32,14 +33,10 @@ class FloatingTabBar extends StatelessWidget {
           child: Container(
             height: 56,
             decoration: BoxDecoration(
-              color: (isDark
-                      ? CupertinoColors.systemGrey6
-                      : CupertinoColors.tertiarySystemBackground)
-                  .resolveFrom(context)
-                  .withValues(alpha: 0.55),
+              color: themeColors.navBarBackground.withValues(alpha: 0.55),
               borderRadius: AppRadius.xlBr,
               border: Border.all(
-                color: CupertinoColors.separator.withValues(alpha: 0.15),
+                color: themeColors.divider.withValues(alpha: 0.15),
               ),
               boxShadow: [
                 BoxShadow(
@@ -70,9 +67,8 @@ class FloatingTabBar extends StatelessWidget {
                               item.icon,
                               size: AppIconSize.medium,
                               color: isSelected
-                                  ? CupertinoTheme.of(context).primaryColor
-                                  : CupertinoColors.secondaryLabel
-                                      .resolveFrom(context),
+                                  ? themeColors.navBarActive
+                                  : themeColors.navBarInactive,
                             ),
                             if (item.badge != null)
                               Positioned(
@@ -91,9 +87,8 @@ class FloatingTabBar extends StatelessWidget {
                                 ? AppFontWeight.semibold
                                 : AppFontWeight.regular,
                             color: isSelected
-                                ? CupertinoTheme.of(context).primaryColor
-                                : CupertinoColors.secondaryLabel
-                                    .resolveFrom(context),
+                                ? themeColors.navBarActive
+                                : themeColors.navBarInactive,
                             decoration: TextDecoration.none,
                           ),
                         ),

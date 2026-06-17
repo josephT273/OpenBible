@@ -8,6 +8,7 @@ import 'package:openbible/utils/services.dart';
 import 'package:openbible/widgets/app_card.dart';
 import 'package:openbible/widgets/app_chip.dart';
 import 'package:openbible/widgets/app_empty_state.dart';
+import 'package:openbible/theme/app_theme.dart';
 import 'package:provider/provider.dart';
 
 enum _Filter { book, ot, nt, all }
@@ -77,7 +78,7 @@ class _SearchScreenState extends State<SearchScreen> {
   }
 
   Widget _highlightText(String text, String query, BuildContext context) {
-    final label = CupertinoColors.label.resolveFrom(context);
+    final label = context.appThemeColors.textPrimary;
     final words = query.trim().split(RegExp(r'\s+')).where((w) => w.isNotEmpty).toList();
     if (words.isEmpty) {
       return Text(
@@ -228,23 +229,39 @@ class _SearchScreenState extends State<SearchScreen> {
   @override
   Widget build(BuildContext context) {
     final primary = CupertinoTheme.of(context).primaryColor;
-    final label = CupertinoColors.label.resolveFrom(context);
-    final secondaryLabel = CupertinoColors.secondaryLabel.resolveFrom(context);
+    final label = context.appThemeColors.textPrimary;
+    final secondaryLabel = context.appThemeColors.textSecondary;
 
     return CupertinoPageScaffold(
-      backgroundColor: CupertinoColors.systemGroupedBackground.resolveFrom(context),
+      backgroundColor: context.appThemeColors.background,
       resizeToAvoidBottomInset: false,
       navigationBar: CupertinoNavigationBar(
         leading: const Icon(CupertinoIcons.search),
-        middle: CupertinoTextField(
-          controller: _controller,
-          placeholder: "Search...",
-          decoration: null,
-          onChanged: _search,
-          style: TextStyle(
-            fontSize: AppFontSize.bodyLarge,
-            color: label,
-            decoration: TextDecoration.none,
+        middle: Container(
+          height: 36,
+          decoration: BoxDecoration(
+            color: context.appThemeColors.cardBackground,
+            borderRadius: BorderRadius.circular(10),
+            border: Border.all(
+              color: context.appThemeColors.divider.withValues(alpha: 0.3),
+            ),
+          ),
+          child: CupertinoTextField(
+            controller: _controller,
+            placeholder: "Search...",
+            placeholderStyle: TextStyle(
+              fontSize: AppFontSize.bodyLarge,
+              color: context.appThemeColors.textSecondary.withValues(alpha: 0.7),
+              decoration: TextDecoration.none,
+            ),
+            decoration: null,
+            padding: const EdgeInsets.symmetric(horizontal: 10),
+            onChanged: _search,
+            style: TextStyle(
+              fontSize: AppFontSize.bodyLarge,
+              color: label,
+              decoration: TextDecoration.none,
+            ),
           ),
         ),
       ),

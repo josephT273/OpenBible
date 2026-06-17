@@ -4,6 +4,7 @@ import 'package:flutter/cupertino.dart';
 import 'package:flutter/services.dart';
 import 'package:fluttertoast/fluttertoast.dart';
 import 'package:openbible/theme/colors.dart';
+import 'package:openbible/theme/app_theme.dart';
 import 'package:openbible/theme/tokens.dart';
 import 'package:openbible/utils/app_routes.dart';
 import 'package:share_plus/share_plus.dart';
@@ -52,13 +53,12 @@ class VerseSelectionBar extends StatelessWidget {
           child: Container(
             decoration: BoxDecoration(
               color: (isDark
-                      ? CupertinoColors.systemGrey6
-                      : CupertinoColors.tertiarySystemBackground)
-                  .resolveFrom(context)
+                      ? context.appThemeColors.navBarInactive
+                      : context.appThemeColors.cardBackground)
                   .withValues(alpha: 0.55),
               borderRadius: AppRadius.xlBr,
               border: Border.all(
-                color: CupertinoColors.separator.withValues(alpha: 0.15),
+                color: context.appThemeColors.divider.withValues(alpha: 0.15),
               ),
               boxShadow: [
                 BoxShadow(
@@ -75,7 +75,7 @@ class VerseSelectionBar extends StatelessWidget {
                 Container(
                   height: 0.5,
                   margin: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
-                  color: CupertinoColors.separator.withValues(alpha: 0.2),
+                  color: context.appThemeColors.divider.withValues(alpha: 0.2),
                 ),
                 _buildActions(context, primary),
               ],
@@ -87,8 +87,8 @@ class VerseSelectionBar extends StatelessWidget {
   }
 
   Widget _buildHeader(BuildContext context, Color primary) {
-    final label = CupertinoColors.label.resolveFrom(context);
-    final secondaryLabel = CupertinoColors.secondaryLabel.resolveFrom(context);
+    final label = context.appThemeColors.textPrimary;
+    final secondaryLabel = context.appThemeColors.textSecondary;
 
     return Padding(
       padding: const EdgeInsets.fromLTRB(AppSpacing.lg, AppSpacing.sm, AppSpacing.sm, AppSpacing.sm),
@@ -136,7 +136,7 @@ class VerseSelectionBar extends StatelessWidget {
             child: Icon(
               CupertinoIcons.xmark_circle_fill,
               size: AppIconSize.medium + 2,
-              color: CupertinoColors.inactiveGray,
+              color: context.appThemeColors.navBarInactive,
             ),
           ),
         ],
@@ -145,7 +145,7 @@ class VerseSelectionBar extends StatelessWidget {
   }
 
   Widget _buildActions(BuildContext context, Color primary) {
-    final secondaryLabel = CupertinoColors.secondaryLabel.resolveFrom(context);
+    final secondaryLabel = context.appThemeColors.textSecondary;
 
     return Padding(
       padding: const EdgeInsets.fromLTRB(AppSpacing.sm, AppSpacing.sm + 2, AppSpacing.sm, AppSpacing.sm + 2),
@@ -167,7 +167,7 @@ class VerseSelectionBar extends StatelessWidget {
                         color: c,
                         shape: BoxShape.circle,
                         border: Border.all(
-                          color: CupertinoColors.separator
+                          color: context.appThemeColors.divider
                               .withValues(alpha: 0.2),
                           width: 1.5,
                         ),
@@ -198,14 +198,14 @@ class VerseSelectionBar extends StatelessWidget {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceEvenly,
             children: [
-              _pillBtn(CupertinoIcons.doc_on_doc, 'Copy', primary, () {
+              _pillBtn(context, CupertinoIcons.doc_on_doc, 'Copy', primary, () {
                 _haptic();
                 Clipboard.setData(
                     ClipboardData(text: '$combinedText\n\n$reference'));
                 _showToast('Copied');
                 onExit();
               }, labelColor: secondaryLabel),
-              _pillBtn(CupertinoIcons.share, 'Share', primary, () {
+              _pillBtn(context, CupertinoIcons.share, 'Share', primary, () {
                 _haptic();
                 SharePlus.instance.share(ShareParams(
                   text: '$combinedText\n\n$reference',
@@ -213,7 +213,7 @@ class VerseSelectionBar extends StatelessWidget {
                 ));
                 onExit();
               }, labelColor: secondaryLabel),
-              _pillBtn(CupertinoIcons.photo, 'Image', primary, () {
+              _pillBtn(context, CupertinoIcons.photo, 'Image', primary, () {
                 _haptic();
                 Navigator.pushNamed(context, AppRoutes.shareImage,
                     arguments: {
@@ -224,11 +224,11 @@ class VerseSelectionBar extends StatelessWidget {
                     });
                 onExit();
               }, labelColor: secondaryLabel),
-              _pillBtn(CupertinoIcons.doc_text, 'Note', primary, () {
+              _pillBtn(context, CupertinoIcons.doc_text, 'Note', primary, () {
                 _haptic();
                 _showNoteDialog(context);
               }, labelColor: secondaryLabel),
-              _pillBtn(CupertinoIcons.arrow_right_arrow_left, 'Compare',
+              _pillBtn(context, CupertinoIcons.arrow_right_arrow_left, 'Compare',
                   primary, () {
                 _haptic();
                 Navigator.pushNamed(
@@ -253,6 +253,7 @@ class VerseSelectionBar extends StatelessWidget {
   void _haptic() => HapticFeedback.mediumImpact();
 
   Widget _pillBtn(
+    BuildContext context,
     IconData icon,
     String label,
     Color color,
@@ -279,7 +280,7 @@ class VerseSelectionBar extends StatelessWidget {
             style: TextStyle(
               fontSize: AppFontSize.caption - 1,
               fontWeight: AppFontWeight.medium,
-              color: labelColor ?? CupertinoColors.inactiveGray,
+              color: labelColor ?? context.appThemeColors.navBarInactive,
               decoration: TextDecoration.none,
             ),
           ),
@@ -290,8 +291,8 @@ class VerseSelectionBar extends StatelessWidget {
 
   void _showNoteDialog(BuildContext context) {
     final controller = TextEditingController();
-    final label = CupertinoColors.label.resolveFrom(context);
-    final secondaryLabel = CupertinoColors.secondaryLabel.resolveFrom(context);
+    final label = context.appThemeColors.textPrimary;
+    final secondaryLabel = context.appThemeColors.textSecondary;
 
     showCupertinoDialog(
       context: context,

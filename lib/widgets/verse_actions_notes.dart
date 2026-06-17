@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:fluttertoast/fluttertoast.dart';
 import 'package:openbible/database/app_database.dart';
 import 'package:openbible/models/verse_bookmark.dart';
+import 'package:openbible/theme/app_theme.dart';
 import 'package:share_plus/share_plus.dart';
 
 class VerseActionsNotes extends StatefulWidget {
@@ -86,8 +87,7 @@ class _VerseActionsNotesState extends State<VerseActionsNotes> {
           child: Container(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
             decoration: BoxDecoration(
-              color: CupertinoColors.secondarySystemGroupedBackground
-                  .resolveFrom(context),
+              color: context.appThemeColors.surface,
               borderRadius: BorderRadius.circular(20),
               boxShadow: [
                 BoxShadow(
@@ -99,7 +99,7 @@ class _VerseActionsNotesState extends State<VerseActionsNotes> {
             child: Text(
               message,
               style: TextStyle(
-                color: CupertinoColors.label.resolveFrom(context),
+                color: context.appThemeColors.textPrimary,
                 fontSize: 14,
                 decoration: TextDecoration.none,
               ),
@@ -115,7 +115,7 @@ class _VerseActionsNotesState extends State<VerseActionsNotes> {
   @override
   Widget build(BuildContext context) {
     final primary = CupertinoTheme.of(context).primaryColor;
-    final label = CupertinoColors.label.resolveFrom(context);
+    final label = context.appThemeColors.textPrimary;
     return Wrap(
       spacing: 4,
       children: [

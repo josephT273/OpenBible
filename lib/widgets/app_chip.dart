@@ -1,4 +1,5 @@
 import 'package:flutter/cupertino.dart';
+import 'package:openbible/theme/app_theme.dart';
 import 'package:openbible/theme/tokens.dart';
 
 class AppChip extends StatelessWidget {
@@ -22,9 +23,8 @@ class AppChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final primary = CupertinoTheme.of(context).primaryColor;
-    final labelColor = CupertinoColors.label.resolveFrom(context);
-    final fillColor = CupertinoColors.tertiarySystemGroupedBackground
-        .resolveFrom(context);
+    final labelColor = context.appThemeColors.textPrimary;
+    final fillColor = context.appThemeColors.cardBackground;
 
     return GestureDetector(
       onTap: onTap,
@@ -40,7 +40,7 @@ class AppChip extends StatelessWidget {
           border: isSelected
               ? null
               : Border.all(
-                  color: CupertinoColors.separator.withValues(alpha: 0.3)),
+                  color: context.appThemeColors.divider.withValues(alpha: 0.3)),
         ),
         child: Text(
           label,

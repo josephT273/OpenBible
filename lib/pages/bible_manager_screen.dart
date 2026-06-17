@@ -6,6 +6,7 @@ import 'package:http/http.dart' as http;
 import 'package:flutter_html/flutter_html.dart';
 import 'package:provider/provider.dart';
 import 'package:openbible/providers/bible_provider.dart';
+import 'package:openbible/theme/app_theme.dart';
 
 export 'package:openbible/utils/bible_models.dart';
 
@@ -101,8 +102,7 @@ class _BibleManagerScreenState extends State<BibleManagerScreen> {
           child: Container(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
             decoration: BoxDecoration(
-              color: CupertinoColors.secondarySystemGroupedBackground
-                  .resolveFrom(context),
+              color: context.appThemeColors.surface,
               borderRadius: BorderRadius.circular(20),
               boxShadow: [
                 BoxShadow(
@@ -116,7 +116,7 @@ class _BibleManagerScreenState extends State<BibleManagerScreen> {
               style: TextStyle(
                 color: isError
                     ? CupertinoColors.destructiveRed
-                    : CupertinoColors.label.resolveFrom(context),
+                    : context.appThemeColors.textPrimary,
                 fontSize: 14,
                 decoration: TextDecoration.none,
               ),
@@ -282,8 +282,8 @@ class _BibleManagerScreenState extends State<BibleManagerScreen> {
 
   void _showBibleDetails(BibleManifestItem bible) {
     final surface = CupertinoTheme.of(context).scaffoldBackgroundColor;
-    final label = CupertinoColors.label.resolveFrom(context);
-    final secondaryLabel = CupertinoColors.secondaryLabel.resolveFrom(context);
+    final label = context.appThemeColors.textPrimary;
+    final secondaryLabel = context.appThemeColors.textSecondary;
 
     showCupertinoModalPopup(
       context: context,
@@ -394,10 +394,9 @@ class _BibleManagerScreenState extends State<BibleManagerScreen> {
   @override
   Widget build(BuildContext context) {
     final primary = CupertinoTheme.of(context).primaryColor;
-    final label = CupertinoColors.label.resolveFrom(context);
-    final secondaryLabel = CupertinoColors.secondaryLabel.resolveFrom(context);
-    final fillColor = CupertinoColors.secondarySystemGroupedBackground
-        .resolveFrom(context);
+    final label = context.appThemeColors.textPrimary;
+    final secondaryLabel = context.appThemeColors.textSecondary;
+    final fillColor = context.appThemeColors.surface;
 
     return CupertinoPageScaffold(
       navigationBar: CupertinoNavigationBar(
@@ -460,10 +459,10 @@ class _BibleManagerScreenState extends State<BibleManagerScreen> {
                               horizontal: 16,
                               vertical: 12,
                             ),
-                            decoration: const BoxDecoration(
+                            decoration: BoxDecoration(
                               border: Border(
                                 bottom: BorderSide(
-                                  color: CupertinoColors.separator,
+                                  color: context.appThemeColors.divider,
                                   width: 0.5,
                                 ),
                               ),

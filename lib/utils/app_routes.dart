@@ -10,10 +10,11 @@ import 'package:openbible/pages/note_edit_screen.dart';
 import 'package:openbible/pages/reading_plan_dashboard.dart';
 import 'package:openbible/pages/reading_plan_detail_screen.dart';
 import 'package:openbible/pages/reading_plan_setup_screen.dart';
+import 'package:openbible/pages/share_image_screen.dart';
 import 'package:openbible/pages/splash_screen.dart';
+import 'package:openbible/pages/theme_gallery_screen.dart';
 import 'package:openbible/pages/split_screen.dart';
 import 'package:openbible/pages/verse_comparison_screen.dart';
-import 'package:openbible/pages/share_image_screen.dart';
 import 'package:openbible/widgets/daily_verse_widget.dart';
 
 class AppRoutes {
@@ -24,6 +25,7 @@ class AppRoutes {
   static const String books = '/books';
   static const String manager = '/manager';
   static const String split = '/split';
+  static const String setting = "/settings";
 
   static const String readingPlans = '/reading-plans';
   static const String readingPlanNew = '/reading-plans/new';
@@ -35,6 +37,7 @@ class AppRoutes {
   static const String feedback = '/feedback';
   static const String shareImage = '/share-image';
   static const String dailyVerse = '/daily-verse';
+  static const String themeGallery = '/theme-gallery';
 
   static Route<dynamic> onGenerateRoute(RouteSettings settings) {
     switch (settings.name) {
@@ -43,9 +46,7 @@ class AppRoutes {
       case home:
         return CupertinoPageRoute(builder: (_) => const HomePage());
       case books:
-        return CupertinoPageRoute(
-          builder: (_) => const ChooseBookScreen(),
-        );
+        return CupertinoPageRoute(builder: (_) => const ChooseBookScreen());
       case manager:
         return CupertinoPageRoute(builder: (_) => const BibleManagerScreen());
       case split:
@@ -57,9 +58,7 @@ class AppRoutes {
           ),
         );
       case readingPlans:
-        return CupertinoPageRoute(
-          builder: (_) => const ReadingPlanDashboard(),
-        );
+        return CupertinoPageRoute(builder: (_) => const ReadingPlanDashboard());
       case readingPlanNew:
         final args = settings.arguments as Map<String, dynamic>?;
         final planJson = args?['plan'] as Map<String, dynamic>?;
@@ -79,9 +78,8 @@ class AppRoutes {
           );
         }
         return CupertinoPageRoute(
-          builder: (_) => ReadingPlanDetailScreen(
-            plan: ReadingPlan.fromJson(planJson),
-          ),
+          builder: (_) =>
+              ReadingPlanDetailScreen(plan: ReadingPlan.fromJson(planJson)),
         );
       case bookmarks:
         return CupertinoPageRoute(builder: (_) => const BookmarksScreen());
@@ -121,6 +119,10 @@ class AppRoutes {
           builder: (_) => DailyVerseDetailPage(
             verse: args?['verse'] as Map<String, dynamic>,
           ),
+        );
+      case themeGallery:
+        return CupertinoPageRoute(
+          builder: (_) => const ThemeGalleryScreen(),
         );
       default:
         return CupertinoPageRoute(builder: (_) => const HomePage());

@@ -6,12 +6,13 @@ import 'package:openbible/database/note_database.dart';
 import 'package:openbible/models/notes.dart';
 import 'package:openbible/models/update_info.dart';
 import 'package:openbible/providers/app_streak_provider.dart';
+import 'package:openbible/home_page.dart';
 import 'package:openbible/utils/app_routes.dart';
-import 'package:openbible/theme/open_bible_theme.dart';
 import 'package:openbible/utils/installer.dart';
 import 'package:openbible/utils/update_service.dart';
 import 'package:openbible/widgets/daily_verse_widget.dart';
 import 'package:openbible/widgets/reading_plan_progress_widget.dart';
+import 'package:openbible/theme/app_theme.dart';
 import 'package:provider/provider.dart';
 
 final GlobalKey<NavigatorState> navigatorKey = GlobalKey<NavigatorState>();
@@ -149,7 +150,7 @@ Future<void> _downloadAndInstall(UpdateInfo info) async {
                       if (value < 1.0)
                         Flexible(
                           flex: (100 - (value * 100).round()).clamp(0, 100),
-                          child: Container(color: CupertinoColors.systemGrey5),
+                          child: Container(color: context.appThemeColors.navBarInactive.withValues(alpha: 0.3)),
                         ),
                     ],
                   ),
@@ -310,12 +311,10 @@ class _HomeScreenState extends State<HomeScreen> {
     final theme = CupertinoTheme.of(context);
     final primary = theme.primaryColor;
     // secondarySystemGroupedBackground = card surface inside grouped bg
-    final cardColor = CupertinoColors.secondarySystemGroupedBackground
-        .resolveFrom(context);
-    final fillColor = CupertinoColors.tertiarySystemGroupedBackground
-        .resolveFrom(context);
-    final labelColor = CupertinoColors.label.resolveFrom(context);
-    final secondaryLabel = CupertinoColors.secondaryLabel.resolveFrom(context);
+    final cardColor = context.appThemeColors.surface;
+    final fillColor = context.appThemeColors.cardBackground;
+    final labelColor = context.appThemeColors.textPrimary;
+    final secondaryLabel = context.appThemeColors.textSecondary;
 
     return Container(
       margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
@@ -477,15 +476,11 @@ class _HomeScreenState extends State<HomeScreen> {
   Widget build(BuildContext context) {
     final theme = CupertinoTheme.of(context);
     final primary = theme.primaryColor;
-    final themeProvider = Provider.of<ThemeProvider>(context);
-    final isDark = themeProvider.isDarkMode;
     final screenWidth = MediaQuery.of(context).size.width;
     final isWideContent = screenWidth > 800;
 
     return CupertinoPageScaffold(
-      backgroundColor: CupertinoColors.systemGroupedBackground.resolveFrom(
-        context,
-      ),
+      backgroundColor: context.appThemeColors.background,
       navigationBar: CupertinoNavigationBar(
         leading: Row(
           mainAxisSize: MainAxisSize.min,
@@ -536,9 +531,9 @@ class _HomeScreenState extends State<HomeScreen> {
               )
             : const Text("Welcome"),
         trailing: GestureDetector(
-          onTap: () => themeProvider.toggleTheme(!isDark),
+          onTap: () => HomePageState.of(context)?.goToTab(4),
           child: Icon(
-            isDark ? CupertinoIcons.moon_fill : CupertinoIcons.sun_max_fill,
+            CupertinoIcons.paintbrush_fill,
             color: primary,
             size: 22,
           ),

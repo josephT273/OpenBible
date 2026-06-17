@@ -6,7 +6,7 @@ import 'package:openbible/pages/notes_screen.dart';
 import 'package:openbible/pages/search_screen.dart';
 import 'package:openbible/pages/settings_screen.dart';
 import 'package:openbible/providers/bible_provider.dart';
-import 'package:openbible/theme/open_bible_theme.dart';
+import 'package:openbible/theme/app_theme.dart';
 import 'package:openbible/theme/tokens.dart';
 import 'package:openbible/widgets/floating_tab_bar.dart';
 import 'package:provider/provider.dart';
@@ -59,11 +59,11 @@ class HomePageState extends State<HomePage> {
 
   @override
   Widget build(BuildContext context) {
-    Provider.of<ThemeProvider>(context);
+    Provider.of<AppThemeProvider>(context);
 
     final primary = CupertinoTheme.of(context).primaryColor;
     final surface = CupertinoTheme.of(context).scaffoldBackgroundColor;
-    final secondaryLabel = CupertinoColors.secondaryLabel.resolveFrom(context);
+    final secondaryLabel = context.appThemeColors.textSecondary;
     final isWide = MediaQuery.of(context).size.width >= 600;
 
     if (isWide) {
@@ -92,20 +92,23 @@ class HomePageState extends State<HomePage> {
                           vertical: AppSpacing.sm,
                         ),
                         decoration: BoxDecoration(
-                          color: CupertinoColors.tertiarySystemGroupedBackground
-                              .resolveFrom(context),
+                          color: context.appThemeColors.cardBackground,
                           borderRadius: AppRadius.smBr,
                         ),
                         child: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            Icon(CupertinoIcons.book, size: AppIconSize.small + 4, color: primary),
+                            Icon(
+                              CupertinoIcons.book,
+                              size: AppIconSize.small + 4,
+                              color: primary,
+                            ),
                             const SizedBox(width: AppSpacing.sm),
                             Text(
                               provider.currentVersion?.id ?? 'Version',
                               style: TextStyle(
                                 fontWeight: AppFontWeight.bold,
-                                color: CupertinoColors.label.resolveFrom(context),
+                                color: context.appThemeColors.textPrimary,
                                 decoration: TextDecoration.none,
                                 fontSize: AppFontSize.caption + 2,
                               ),
@@ -136,7 +139,13 @@ class HomePageState extends State<HomePage> {
                     ),
                     const SizedBox(height: AppSpacing.sm),
                     ...List.generate(5, (i) {
-                      final labels = ['Home', 'Bible', 'Search', 'Notes', 'Settings'];
+                      final labels = [
+                        'Home',
+                        'Bible',
+                        'Search',
+                        'Notes',
+                        'Settings',
+                      ];
                       final icons = [
                         CupertinoIcons.house_fill,
                         CupertinoIcons.book_fill,
@@ -191,7 +200,7 @@ class HomePageState extends State<HomePage> {
                 ),
               ),
             ),
-            Container(width: 0.5, color: CupertinoColors.separator),
+            Container(width: 0.5, color: context.appThemeColors.divider),
             Expanded(child: _buildPage()),
           ],
         ),
@@ -213,7 +222,10 @@ class HomePageState extends State<HomePage> {
                 FloatingTabItem(icon: CupertinoIcons.house_fill, label: 'Home'),
                 FloatingTabItem(icon: CupertinoIcons.book_fill, label: 'Bible'),
                 FloatingTabItem(icon: CupertinoIcons.search, label: 'Search'),
-                FloatingTabItem(icon: CupertinoIcons.doc_text_fill, label: 'Notes'),
+                FloatingTabItem(
+                  icon: CupertinoIcons.doc_text_fill,
+                  label: 'Notes',
+                ),
                 FloatingTabItem(
                   icon: CupertinoIcons.settings,
                   label: 'Settings',
