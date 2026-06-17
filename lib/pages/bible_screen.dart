@@ -2,8 +2,6 @@ import 'package:flutter/cupertino.dart';
 import 'package:flutter/rendering.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 import 'package:openbible/database/app_database.dart';
-import 'package:openbible/database/note_database.dart';
-import 'package:openbible/models/notes.dart';
 import 'package:openbible/models/verse_bookmark.dart';
 import 'package:openbible/providers/bible_provider.dart';
 import 'package:openbible/models/reading_plan.dart';
@@ -167,83 +165,6 @@ class _BibleScreenState extends State<BibleScreen> with WidgetsBindingObserver {
     if (mounted) setState(() {});
   }
 
-  Future<void> _toggleBookmark(
-    String verseText,
-    String verseReference,
-    String book,
-    int chapter,
-    String verse, {
-    int? selectedColor,
-  }) async {
-    final existingIndex = _bookmarks.indexWhere(
-      (b) => b.verseReference == verseReference,
-    );
-    if (existingIndex >= 0) {
-      final existing = _bookmarks[existingIndex];
-      if (selectedColor != null && existing.color != selectedColor) {
-        final updated = existing.copyWith(color: selectedColor);
-        await _db.updateBookmark(updated);
-        await _loadBookmarks();
-        if (mounted) _showToast('Bookmark color updated');
-      } else {
-        await _db.deleteBookmark(existing);
-        await _loadBookmarks();
-        if (mounted) _showToast('Bookmark removed');
-      }
-    } else {
-      await _db.addBookmark(
-        VerseBookmark(
-          verseText: verseText,
-          verseReference: verseReference,
-          book: book,
-          chapter: chapter,
-          verse: _parseVerseNumber(verse),
-          dateAdded: DateTime.now(),
-          color: selectedColor,
-        ),
-      );
-      await _loadBookmarks();
-      if (mounted) _showToast('Verse bookmarked');
-    }
-  }
-
-  void _showToast(String message) {
-    final overlay = Overlay.of(context);
-    final entry = OverlayEntry(
-      builder: (_) => Positioned(
-        bottom: 80,
-        left: 0,
-        right: 0,
-        child: Center(
-          child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-            decoration: BoxDecoration(
-              color: CupertinoColors.secondarySystemGroupedBackground
-                  .resolveFrom(context),
-              borderRadius: BorderRadius.circular(20),
-              boxShadow: [
-                BoxShadow(
-                  color: CupertinoColors.black.withValues(alpha: 0.15),
-                  blurRadius: 8,
-                ),
-              ],
-            ),
-            child: Text(
-              message,
-              style: TextStyle(
-                color: CupertinoColors.label.resolveFrom(context),
-                fontSize: 14,
-                decoration: TextDecoration.none,
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-    overlay.insert(entry);
-    Future.delayed(const Duration(seconds: 2), entry.remove);
-  }
-
   void loadBibleState() async {
     if (_initialized) return;
     final bookBox = await Hive.openBox("settings");
@@ -327,9 +248,6 @@ class _BibleScreenState extends State<BibleScreen> with WidgetsBindingObserver {
       await Future.delayed(const Duration(milliseconds: 200));
     }
   }
-
-  int _parseVerseNumber(String verse) =>
-      int.tryParse(verse.contains('-') ? verse.split('-')[0] : verse) ?? 1;
 
   String _cleanVerseText(String text) =>
       text.replaceAll(RegExp(r'\{[HG]\d+\}'), '');
@@ -424,6 +342,7 @@ class _BibleScreenState extends State<BibleScreen> with WidgetsBindingObserver {
     final label = CupertinoColors.label.resolveFrom(context);
     final secondaryLabel = CupertinoColors.secondaryLabel.resolveFrom(context);
     final isReadingMode = readingMode.isReadingMode;
+    final sortedIndices = _selectedIndices.toList()..sort();
 
     return FutureBuilder<BibleBook>(
       future: bibleFuture,
@@ -718,14 +637,10 @@ class _BibleScreenState extends State<BibleScreen> with WidgetsBindingObserver {
               ),
               if (_multiSelectMode)
                 VerseActionPanel(
-                  verseTexts: _selectedIndices
-                      .toList()
-                      ..sort()
+                  verseTexts: sortedIndices
                       .map((i) => _cleanVerseText(chapter.verses[i].text))
                       .toList(),
-                  verseNumbers: _selectedIndices
-                      .toList()
-                      ..sort()
+                  verseNumbers: sortedIndices
                       .map((i) => chapter.verses[i].verse)
                       .toList(),
                   book: book.title,
@@ -849,128 +764,6 @@ class _BibleScreenState extends State<BibleScreen> with WidgetsBindingObserver {
                       ),
                     );
                   },
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
-  void _addToNote(
-    String verseText,
-    String verseReference,
-    String book,
-    int chapter,
-    String verse,
-  ) {
-    final titleController = TextEditingController(text: verseReference);
-    final contentController = TextEditingController(text: verseText);
-    final label = CupertinoColors.label.resolveFrom(context);
-    final secondaryLabel = CupertinoColors.secondaryLabel.resolveFrom(context);
-
-    showCupertinoModalPopup(
-      context: context,
-      builder: (ctx) => Container(
-        color: CupertinoTheme.of(context).scaffoldBackgroundColor,
-        padding: EdgeInsets.only(bottom: MediaQuery.of(ctx).viewInsets.bottom),
-        child: SafeArea(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 16,
-                  vertical: 12,
-                ),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        'Add to Note',
-                        style: TextStyle(
-                          fontSize: 17,
-                          fontWeight: FontWeight.w600,
-                          color: label,
-                          decoration: TextDecoration.none,
-                        ),
-                      ),
-                    ),
-                    CupertinoButton(
-                      padding: EdgeInsets.zero,
-                      onPressed: () async {
-                        final title = titleController.text;
-                        final content = contentController.text;
-                        if (title.isNotEmpty) {
-                          await NoteDatabase().addNote(
-                            Note(
-                              title: title,
-                              content: content,
-                              verse: verseText,
-                              verseReference: verseReference,
-                              book: book,
-                              chapter: chapter,
-                              verseNumber: verse,
-                              date: DateTime.now(),
-                              isBookmark: false,
-                              isLocalOnly: true,
-                            ),
-                          );
-                          Navigator.pop(ctx);
-                          _showToast('Added to notes');
-                        }
-                      },
-                      child: Text(
-                        'Save',
-                        style: TextStyle(
-                          color: CupertinoTheme.of(context).primaryColor,
-                          decoration: TextDecoration.none,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              Container(height: 0.5, color: CupertinoColors.separator),
-              Padding(
-                padding: const EdgeInsets.all(12),
-                child: Column(
-                  children: [
-                    CupertinoTextField(
-                      controller: titleController,
-                      placeholder: 'Title',
-                      decoration: null,
-                      style: TextStyle(
-                        color: label,
-                        fontSize: 16,
-                        fontWeight: FontWeight.w600,
-                        decoration: TextDecoration.none,
-                      ),
-                      placeholderStyle: TextStyle(
-                        color: secondaryLabel,
-                        fontSize: 16,
-                        decoration: TextDecoration.none,
-                      ),
-                    ),
-                    Container(height: 0.5, color: CupertinoColors.separator),
-                    CupertinoTextField(
-                      controller: contentController,
-                      placeholder: 'Note',
-                      decoration: null,
-                      maxLines: 4,
-                      style: TextStyle(
-                        color: label,
-                        fontSize: 15,
-                        decoration: TextDecoration.none,
-                      ),
-                      placeholderStyle: TextStyle(
-                        color: secondaryLabel,
-                        fontSize: 15,
-                        decoration: TextDecoration.none,
-                      ),
-                    ),
-                  ],
                 ),
               ),
             ],

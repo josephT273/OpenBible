@@ -61,11 +61,7 @@ class _VerseActionPanelState extends State<VerseActionPanel>
       end: Offset.zero,
     ).animate(CurvedAnimation(
       parent: _animController,
-      curve: Curves.spring(
-        mass: 0.6,
-        stiffness: 300,
-        damping: 25,
-      ),
+      curve: Curves.easeOutCubic,
     ));
     _fadeAnimation = Tween<double>(begin: 0, end: 1).animate(
       CurvedAnimation(parent: _animController, curve: Curves.easeOut),
@@ -131,9 +127,7 @@ class _VerseActionPanelState extends State<VerseActionPanel>
         child: Container(
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(28),
-            color: (isDark
-                    ? CupertinoColors.systemGray6
-                    : CupertinoColors.systemBackground)
+            color: CupertinoColors.systemBackground
                 .resolveFrom(context)
                 .withValues(alpha: 0.82),
             border: Border.all(
