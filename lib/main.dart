@@ -4,6 +4,7 @@ import 'package:openbible/database/note_database.dart';
 import 'package:openbible/pages/home_screen.dart';
 import 'package:openbible/providers/app_streak_provider.dart';
 import 'package:openbible/providers/bible_provider.dart';
+import 'package:openbible/providers/reading_mode_provider.dart';
 import 'package:openbible/providers/reading_plan_provider.dart';
 import 'package:openbible/providers/verse_bookmark_provider.dart';
 import 'package:openbible/services/notification_service.dart';
@@ -51,6 +52,7 @@ void main() async {
       providers: [
         ChangeNotifierProvider(create: (_) => ThemeProvider()),
         ChangeNotifierProvider(create: (_) => FontSettingsProvider()),
+        ChangeNotifierProvider(create: (_) => ReadingModeProvider()),
         ChangeNotifierProvider(
           create: (_) => VerseBookmarkProvider()..initialize(),
         ),
