@@ -1,6 +1,7 @@
+import 'dart:io';
 import 'dart:math';
 import 'dart:ui' as ui;
-import 'dart:io';
+
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/rendering.dart';
 import 'package:fluttertoast/fluttertoast.dart';
@@ -46,7 +47,7 @@ class _ShareImageScreenState extends State<ShareImageScreen>
   ImageTheme _selectedTheme = ImageTheme.oceanBlue;
   ImageFormat _selectedFormat = ImageFormat.square;
   String _selectedFont = 'Batangas';
-  double _selectedFontSize = 20; // ignore: prefer_final_fields
+  double _selectedFontSize = 20;
   TextAlign _textAlign = TextAlign.center;
   bool _showWatermark = true;
 
@@ -54,8 +55,6 @@ class _ShareImageScreenState extends State<ShareImageScreen>
   late AnimationController _particleAnimController;
   final List<_Particle> _particles = [];
   final Random _random = Random();
-
-  bool _isCapturing = false;
 
   static const List<String> _fonts = [
     'Batangas',
@@ -113,13 +112,15 @@ class _ShareImageScreenState extends State<ShareImageScreen>
   void _initParticles() {
     _particles.clear();
     for (int i = 0; i < 12; i++) {
-      _particles.add(_Particle(
-        x: _random.nextDouble(),
-        y: _random.nextDouble(),
-        size: _random.nextDouble() * 4 + 2,
-        speed: _random.nextDouble() * 0.3 + 0.1,
-        opacity: _random.nextDouble() * 0.4 + 0.1,
-      ));
+      _particles.add(
+        _Particle(
+          x: _random.nextDouble(),
+          y: _random.nextDouble(),
+          size: _random.nextDouble() * 4 + 2,
+          speed: _random.nextDouble() * 0.3 + 0.1,
+          opacity: _random.nextDouble() * 0.4 + 0.1,
+        ),
+      );
     }
   }
 
@@ -228,34 +229,7 @@ class _ShareImageScreenState extends State<ShareImageScreen>
   @override
   Widget build(BuildContext context) {
     return CupertinoPageScaffold(
-      navigationBar: CupertinoNavigationBar(
-        leading: CupertinoButton(
-          padding: EdgeInsets.zero,
-          onPressed: () => Navigator.pop(context),
-          child: const Icon(CupertinoIcons.xmark, size: 22),
-        ),
-        middle: const Text('Share as Image'),
-        trailing: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            CupertinoButton(
-              padding: EdgeInsets.zero,
-              onPressed: _saveToDevice,
-              child: _isCapturing
-                  ? const CupertinoActivityIndicator()
-                  : const Icon(CupertinoIcons.tray_arrow_down, size: 22),
-            ),
-            const SizedBox(width: 4),
-            CupertinoButton(
-              padding: EdgeInsets.zero,
-              onPressed: _captureAndShare,
-              child: _isCapturing
-                  ? const CupertinoActivityIndicator()
-                  : const Icon(CupertinoIcons.share, size: 22),
-            ),
-          ],
-        ),
-      ),
+      navigationBar: CupertinoNavigationBar(middle: Text("Share")),
       child: Column(
         children: [
           Expanded(
@@ -290,29 +264,32 @@ class _ShareImageScreenState extends State<ShareImageScreen>
     final cardWidth = min(size.width - 32, 400.0);
     final minHeight = cardWidth / _aspectRatio;
 
-    return Container(
-      width: cardWidth,
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(16),
-        boxShadow: [
-          BoxShadow(
-            color: CupertinoColors.black.withValues(alpha: 0.2),
-            blurRadius: 20,
-            offset: const Offset(0, 8),
-          ),
-        ],
-      ),
-      clipBehavior: Clip.antiAlias,
-      child: Stack(
-        children: [
-          Positioned.fill(child: _buildGradientBackground()),
-          Positioned.fill(child: _buildParticles()),
-          ConstrainedBox(
-            constraints: BoxConstraints(minHeight: minHeight),
-            child: _buildVerseContent(),
-          ),
-          if (_showWatermark) _buildWatermark(),
-        ],
+    return Padding(
+      padding: const EdgeInsets.only(top: 80),
+      child: Container(
+        width: cardWidth,
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(16),
+          boxShadow: [
+            BoxShadow(
+              color: CupertinoColors.black.withValues(alpha: 0.2),
+              blurRadius: 20,
+              offset: const Offset(0, 8),
+            ),
+          ],
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: Stack(
+          children: [
+            Positioned.fill(child: _buildGradientBackground()),
+            Positioned.fill(child: _buildParticles()),
+            ConstrainedBox(
+              constraints: BoxConstraints(minHeight: minHeight),
+              child: _buildVerseContent(),
+            ),
+            if (_showWatermark) _buildWatermark(),
+          ],
+        ),
       ),
     );
   }
@@ -325,10 +302,7 @@ class _ShareImageScreenState extends State<ShareImageScreen>
       duration: const Duration(milliseconds: 600),
       child: CustomPaint(
         size: Size.infinite,
-        painter: _GradientPainter(
-          colors: colors,
-          animationValue: t,
-        ),
+        painter: _GradientPainter(colors: colors, animationValue: t),
       ),
     );
   }
@@ -362,7 +336,9 @@ class _ShareImageScreenState extends State<ShareImageScreen>
             style: TextStyle(
               fontSize: _selectedFontSize,
               color: _textColor,
-              fontFamily: _selectedFont == 'System Default' ? null : _selectedFont,
+              fontFamily: _selectedFont == 'System Default'
+                  ? null
+                  : _selectedFont,
               fontWeight: FontWeight.w600,
               height: 1.6,
               decoration: TextDecoration.none,
@@ -397,13 +373,13 @@ class _ShareImageScreenState extends State<ShareImageScreen>
   Widget _buildWatermark() {
     return Positioned(
       bottom: 12,
-      right: 16,
+      left: 16,
       child: Text(
         'OpenBible',
         style: TextStyle(
-          fontSize: 10,
+          fontSize: 14,
           color: _textColor.withValues(alpha: 0.3),
-          fontWeight: FontWeight.w400,
+          fontWeight: FontWeight.w700,
           letterSpacing: 1.5,
           decoration: TextDecoration.none,
         ),
@@ -434,6 +410,43 @@ class _ShareImageScreenState extends State<ShareImageScreen>
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  GestureDetector(
+                    onTap: _saveToDevice,
+                    child: Row(
+                      children: [
+                        Icon(CupertinoIcons.floppy_disk),
+                        SizedBox(width: 10),
+                        Text(
+                          "Save",
+                          textAlign: TextAlign.center,
+                          style: TextStyle(fontSize: 18),
+                        ),
+                      ],
+                    ),
+                  ),
+                  GestureDetector(
+                    onTap: _captureAndShare,
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      crossAxisAlignment: CrossAxisAlignment.center,
+                      children: [
+                        Icon(CupertinoIcons.share),
+                        SizedBox(width: 10),
+                        Text(
+                          "Share",
+                          textAlign: TextAlign.center,
+                          style: TextStyle(fontSize: 18),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 13),
+
               _buildSectionLabel('Theme', secondaryLabel),
               const SizedBox(height: 8),
               _buildThemeRow(),
@@ -456,12 +469,14 @@ class _ShareImageScreenState extends State<ShareImageScreen>
   }
 
   Widget _buildSectionLabel(String text, Color secondaryLabel) {
-    return Text(text,
-        style: TextStyle(
-          fontSize: 13,
-          color: secondaryLabel,
-          decoration: TextDecoration.none,
-        ));
+    return Text(
+      text,
+      style: TextStyle(
+        fontSize: 13,
+        color: secondaryLabel,
+        decoration: TextDecoration.none,
+      ),
+    );
   }
 
   Widget _buildThemeRow() {
@@ -493,7 +508,10 @@ class _ShareImageScreenState extends State<ShareImageScreen>
                         width: 2.5,
                       )
                     : Border.all(
-                        color: context.appThemeColors.divider.withValues(alpha: 0.3)),
+                        color: context.appThemeColors.divider.withValues(
+                          alpha: 0.3,
+                        ),
+                      ),
               ),
             ),
           );
@@ -560,7 +578,10 @@ class _ShareImageScreenState extends State<ShareImageScreen>
                 border: isSelected
                     ? null
                     : Border.all(
-                        color: context.appThemeColors.divider.withValues(alpha: 0.3)),
+                        color: context.appThemeColors.divider.withValues(
+                          alpha: 0.3,
+                        ),
+                      ),
               ),
               child: Text(
                 font,
@@ -690,20 +711,20 @@ class _ShareImageScreenState extends State<ShareImageScreen>
     }
   }
 
-
-
   Future<void> _saveToDevice() async {
-    setState(() => _isCapturing = true);
     try {
       final boundary =
-          _repaintKey.currentContext?.findRenderObject() as RenderRepaintBoundary?;
+          _repaintKey.currentContext?.findRenderObject()
+              as RenderRepaintBoundary?;
       if (boundary == null) return;
       final image = await boundary.toImage(pixelRatio: 3.0);
       final byteData = await image.toByteData(format: ui.ImageByteFormat.png);
       if (byteData == null) return;
 
       final dir = await getTemporaryDirectory();
-      final file = File('${dir.path}/bible_verse_${DateTime.now().millisecondsSinceEpoch}.png');
+      final file = File(
+        '${dir.path}/bible_verse_${DateTime.now().millisecondsSinceEpoch}.png',
+      );
       await file.writeAsBytes(byteData.buffer.asUint8List());
 
       await Gal.putImage(file.path);
@@ -726,16 +747,14 @@ class _ShareImageScreenState extends State<ShareImageScreen>
           ),
         );
       }
-    } finally {
-      if (mounted) setState(() => _isCapturing = false);
-    }
+    } finally {}
   }
 
   Future<void> _captureAndShare() async {
-    setState(() => _isCapturing = true);
     try {
       final boundary =
-          _repaintKey.currentContext?.findRenderObject() as RenderRepaintBoundary?;
+          _repaintKey.currentContext?.findRenderObject()
+              as RenderRepaintBoundary?;
       if (boundary == null) return;
       await boundary.toImage(pixelRatio: 3.0);
       final image = await boundary.toImage(pixelRatio: 3.0);
@@ -743,7 +762,9 @@ class _ShareImageScreenState extends State<ShareImageScreen>
       if (byteData == null) return;
 
       final dir = await getTemporaryDirectory();
-      final file = File('${dir.path}/bible_verse_${DateTime.now().millisecondsSinceEpoch}.png');
+      final file = File(
+        '${dir.path}/bible_verse_${DateTime.now().millisecondsSinceEpoch}.png',
+      );
       await file.writeAsBytes(byteData.buffer.asUint8List());
 
       await SharePlus.instance.share(
@@ -769,9 +790,7 @@ class _ShareImageScreenState extends State<ShareImageScreen>
           ),
         );
       }
-    } finally {
-      if (mounted) setState(() => _isCapturing = false);
-    }
+    } finally {}
   }
 }
 
@@ -815,10 +834,7 @@ class _GradientPainter extends CustomPainter {
           colors.last.withValues(alpha: 0.15),
           colors.last.withValues(alpha: 0),
         ],
-        center: Alignment(
-          animationValue * 0.5,
-          0.5 + animationValue * 0.3,
-        ),
+        center: Alignment(animationValue * 0.5, 0.5 + animationValue * 0.3),
         radius: 0.8,
       ).createShader(rect);
     canvas.drawRect(rect, overlayPaint);
@@ -857,6 +873,5 @@ class _ParticlePainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_ParticlePainter oldDelegate) =>
-      oldDelegate.time != time;
+  bool shouldRepaint(_ParticlePainter oldDelegate) => oldDelegate.time != time;
 }

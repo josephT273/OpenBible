@@ -1,11 +1,11 @@
 import 'package:flutter/cupertino.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 import 'package:openbible/models/update_info.dart';
-import 'package:openbible/services/notification_service.dart';
-import 'package:openbible/utils/app_routes.dart';
-import 'package:openbible/theme/font_settings_provider.dart';
-import 'package:openbible/theme/app_theme.dart';
 import 'package:openbible/providers/reading_mode_provider.dart';
+import 'package:openbible/services/notification_service.dart';
+import 'package:openbible/theme/app_theme.dart';
+import 'package:openbible/theme/font_settings_provider.dart';
+import 'package:openbible/utils/app_routes.dart';
 import 'package:openbible/utils/installer.dart';
 import 'package:openbible/utils/update_service.dart';
 import 'package:package_info_plus/package_info_plus.dart';
@@ -99,10 +99,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
               alignment: Alignment.centerRight,
               child: CupertinoButton(
                 padding: const EdgeInsets.symmetric(horizontal: 16),
-                onPressed: () => Navigator.pop(
-                  context,
-                  (hour: _notificationHour, minute: _notificationMinute),
-                ),
+                onPressed: () => Navigator.pop(context, (
+                  hour: _notificationHour,
+                  minute: _notificationMinute,
+                )),
                 child: Text('Done', style: TextStyle(color: primary)),
               ),
             ),
@@ -110,7 +110,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
               child: CupertinoDatePicker(
                 mode: CupertinoDatePickerMode.time,
                 initialDateTime: DateTime(
-                  2026, 1, 1, _notificationHour, _notificationMinute,
+                  2026,
+                  1,
+                  1,
+                  _notificationHour,
+                  _notificationMinute,
                 ),
                 onDateTimeChanged: (dt) {
                   _notificationHour = dt.hour;
@@ -418,8 +422,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
       ),
     );
   }
-
-
 
   Widget _buildSectionCard({required List<Widget> children}) {
     final surface = CupertinoTheme.of(context).scaffoldBackgroundColor;
@@ -800,38 +802,31 @@ class _SettingsScreenState extends State<SettingsScreen> {
     );
   }
 
-  Widget _buildThemeGalleryRow() {
-    final appThemeProvider = context.read<AppThemeProvider>();
-    final primary = CupertinoTheme.of(context).primaryColor;
-
-    return _buildSectionCard(
-      children: [
-        _buildRow(
-          icon: CupertinoIcons.paintbrush_fill,
-          title: 'Theme',
-          subtitle: '${appThemeProvider.type.displayName} — Tap to browse',
-          onTap: () => Navigator.pushNamed(context, AppRoutes.themeGallery),
-          trailing: Icon(
-            CupertinoIcons.chevron_forward,
-            color: primary,
-            size: 18,
-          ),
-        ),
-      ],
-    );
-  }
-
   List<Widget> _buildContent(BuildContext context) {
     final fontSettings = Provider.of<FontSettingsProvider>(context);
     final primary = CupertinoTheme.of(context).primaryColor;
+    final appThemeProvider = context.appThemeProvider;
     return [
       _buildFontPreview(fontSettings),
       _buildFontFamilySelector(fontSettings),
       _buildFontSizeSlider(fontSettings),
       _buildFontWeightSelector(fontSettings),
-      _buildThemeGalleryRow(),
+
       _buildSectionCard(
         children: [
+          _buildRow(
+            icon: CupertinoIcons.paintbrush_fill,
+            title: 'Theme',
+            subtitle: '${appThemeProvider.type.displayName} — Tap to browse',
+            onTap: () => Navigator.pushNamed(context, AppRoutes.themeGallery),
+            trailing: Icon(
+              CupertinoIcons.chevron_forward,
+              color: primary,
+              size: 18,
+            ),
+          ),
+          Container(height: 0.5, color: context.appThemeColors.divider),
+
           _buildRow(
             icon: CupertinoIcons.eye_fill,
             title: 'Reading Mode',
@@ -844,10 +839,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
               ),
             ),
           ),
-        ],
-      ),
-      _buildSectionCard(
-        children: [
+          Container(height: 0.5, color: context.appThemeColors.divider),
+
           _buildRow(
             icon: CupertinoIcons.book_fill,
             title: 'Bible Manager',
@@ -856,6 +849,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
           ),
 
           if (testerModeEnabled) ...[
+            Container(height: 0.5, color: context.appThemeColors.divider),
+
             _buildRow(
               icon: CupertinoIcons.bell_fill,
               title: 'Enable Notifications',
@@ -938,6 +933,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     final label = context.appThemeColors.textPrimary;
 
     return CupertinoPageScaffold(
+      backgroundColor: context.appThemeColors.surface,
       navigationBar: CupertinoNavigationBar(
         middle: GestureDetector(
           child: testerModeEnabled

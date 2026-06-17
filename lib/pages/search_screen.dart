@@ -2,13 +2,14 @@ import 'package:flutter/cupertino.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 import 'package:openbible/home_page.dart';
 import 'package:openbible/providers/bible_provider.dart';
+import 'package:openbible/theme/app_theme.dart';
 import 'package:openbible/theme/tokens.dart';
 import 'package:openbible/utils/bible_helper.dart';
 import 'package:openbible/utils/services.dart';
-import 'package:openbible/widgets/app_card.dart';
-import 'package:openbible/widgets/app_chip.dart';
 import 'package:openbible/widgets/app_empty_state.dart';
-import 'package:openbible/theme/app_theme.dart';
+import 'package:openbible/widgets/glass_card.dart';
+import 'package:openbible/widgets/glass_chip.dart';
+import 'package:openbible/widgets/glass_search_bar.dart';
 import 'package:provider/provider.dart';
 
 enum _Filter { book, ot, nt, all }
@@ -28,7 +29,8 @@ class _SearchScreenState extends State<SearchScreen> {
   String? _currentBook;
   Map<String, Map<String, dynamic>> _booksData = {};
 
-  String get _effectiveBook => _currentBook ?? _booksData.keys.firstOrNull ?? "Book";
+  String get _effectiveBook =>
+      _currentBook ?? _booksData.keys.firstOrNull ?? "Book";
 
   @override
   void initState() {
@@ -79,7 +81,11 @@ class _SearchScreenState extends State<SearchScreen> {
 
   Widget _highlightText(String text, String query, BuildContext context) {
     final label = context.appThemeColors.textPrimary;
-    final words = query.trim().split(RegExp(r'\s+')).where((w) => w.isNotEmpty).toList();
+    final words = query
+        .trim()
+        .split(RegExp(r'\s+'))
+        .where((w) => w.isNotEmpty)
+        .toList();
     if (words.isEmpty) {
       return Text(
         text,
@@ -111,26 +117,32 @@ class _SearchScreenState extends State<SearchScreen> {
     int lastEnd = 0;
     for (final match in matches) {
       if (match.start > lastEnd) {
-        spans.add(TextSpan(
-          text: text.substring(lastEnd, match.start),
-          style: TextStyle(color: label, decoration: TextDecoration.none),
-        ));
+        spans.add(
+          TextSpan(
+            text: text.substring(lastEnd, match.start),
+            style: TextStyle(color: label, decoration: TextDecoration.none),
+          ),
+        );
       }
-      spans.add(TextSpan(
-        text: text.substring(match.start, match.end),
-        style: const TextStyle(
-          backgroundColor: CupertinoColors.systemYellow,
-          fontWeight: FontWeight.bold,
-          decoration: TextDecoration.none,
+      spans.add(
+        TextSpan(
+          text: text.substring(match.start, match.end),
+          style: const TextStyle(
+            backgroundColor: CupertinoColors.systemYellow,
+            fontWeight: FontWeight.bold,
+            decoration: TextDecoration.none,
+          ),
         ),
-      ));
+      );
       lastEnd = match.end;
     }
     if (lastEnd < text.length) {
-      spans.add(TextSpan(
-        text: text.substring(lastEnd),
-        style: TextStyle(color: label, decoration: TextDecoration.none),
-      ));
+      spans.add(
+        TextSpan(
+          text: text.substring(lastEnd),
+          style: TextStyle(color: label, decoration: TextDecoration.none),
+        ),
+      );
     }
     return RichText(
       text: TextSpan(
@@ -229,39 +241,18 @@ class _SearchScreenState extends State<SearchScreen> {
   @override
   Widget build(BuildContext context) {
     final primary = CupertinoTheme.of(context).primaryColor;
-    final label = context.appThemeColors.textPrimary;
     final secondaryLabel = context.appThemeColors.textSecondary;
 
     return CupertinoPageScaffold(
-      backgroundColor: context.appThemeColors.background,
+      backgroundColor: context.appThemeColors.surface,
       resizeToAvoidBottomInset: false,
       navigationBar: CupertinoNavigationBar(
-        leading: const Icon(CupertinoIcons.search),
-        middle: Container(
-          height: 36,
-          decoration: BoxDecoration(
-            color: context.appThemeColors.cardBackground,
-            borderRadius: BorderRadius.circular(10),
-            border: Border.all(
-              color: context.appThemeColors.divider.withValues(alpha: 0.3),
-            ),
-          ),
-          child: CupertinoTextField(
+        middle: SizedBox(
+          height: 50,
+          child: GlassSearchBar(
             controller: _controller,
             placeholder: "Search...",
-            placeholderStyle: TextStyle(
-              fontSize: AppFontSize.bodyLarge,
-              color: context.appThemeColors.textSecondary.withValues(alpha: 0.7),
-              decoration: TextDecoration.none,
-            ),
-            decoration: null,
-            padding: const EdgeInsets.symmetric(horizontal: 10),
             onChanged: _search,
-            style: TextStyle(
-              fontSize: AppFontSize.bodyLarge,
-              color: label,
-              decoration: TextDecoration.none,
-            ),
           ),
         ),
       ),
@@ -278,28 +269,28 @@ class _SearchScreenState extends State<SearchScreen> {
                 scrollDirection: Axis.horizontal,
                 child: Row(
                   children: [
-                    AppChip(
+                    GlassChip(
                       label: _effectiveBook,
                       isSelected: _filter == _Filter.book,
                       onTap: () => _setFilter(_Filter.book),
                       selectedColor: primary,
                     ),
                     const SizedBox(width: AppSpacing.sm),
-                    AppChip(
+                    GlassChip(
                       label: "Old",
                       isSelected: _filter == _Filter.ot,
                       onTap: () => _setFilter(_Filter.ot),
                       selectedColor: primary,
                     ),
                     const SizedBox(width: AppSpacing.sm),
-                    AppChip(
+                    GlassChip(
                       label: "New",
                       isSelected: _filter == _Filter.nt,
                       onTap: () => _setFilter(_Filter.nt),
                       selectedColor: primary,
                     ),
                     const SizedBox(width: AppSpacing.sm),
-                    AppChip(
+                    GlassChip(
                       label: "All",
                       isSelected: _filter == _Filter.all,
                       onTap: () => _setFilter(_Filter.all),
@@ -313,61 +304,64 @@ class _SearchScreenState extends State<SearchScreen> {
               child: _loading
                   ? const Center(child: CupertinoActivityIndicator())
                   : _filtered.isEmpty
-                      ? (_controller.text.isEmpty
-                          ? AppEmptyState(
-                              icon: CupertinoIcons.search,
-                              title: 'Type to search verses...',
-                            )
-                          : AppEmptyState(
-                              icon: CupertinoIcons.search,
-                              title: 'No verses found',
-                              subtitle: _filterLabel(),
-                            ))
-                      : ListView.builder(
-                          padding: const EdgeInsets.fromLTRB(
-                            AppSpacing.md, AppSpacing.sm, AppSpacing.md, 160,
-                          ),
-                          itemCount: _filtered.length,
-                          itemBuilder: (context, index) {
-                            final verse = _filtered[index];
-                            return AppCard(
-                              margin: const EdgeInsets.only(bottom: AppSpacing.sm),
-                              onTap: () => _navigateToVerse(verse),
-                              child: Row(
-                                children: [
-                                  Expanded(
-                                    child: Column(
-                                      crossAxisAlignment: CrossAxisAlignment.start,
-                                      children: [
-                                        _highlightText(
-                                          verse["text"]?.toString() ?? "",
-                                          _controller.text,
-                                          context,
-                                        ),
-                                        const SizedBox(height: AppSpacing.xs + 2),
-                                        Text(
-                                          verse["reference"]?.toString() ?? "",
-                                          style: TextStyle(
-                                            fontSize: AppFontSize.caption + 1,
-                                            fontWeight: AppFontWeight.semibold,
-                                            color: primary,
-                                            decoration: TextDecoration.none,
-                                          ),
-                                        ),
-                                      ],
+                  ? (_controller.text.isEmpty
+                        ? AppEmptyState(
+                            icon: CupertinoIcons.search,
+                            title: 'Type to search verses...',
+                          )
+                        : AppEmptyState(
+                            icon: CupertinoIcons.search,
+                            title: 'No verses found',
+                            subtitle: _filterLabel(),
+                          ))
+                  : ListView.builder(
+                      padding: const EdgeInsets.fromLTRB(
+                        AppSpacing.md,
+                        AppSpacing.sm,
+                        AppSpacing.md,
+                        160,
+                      ),
+                      itemCount: _filtered.length,
+                      itemBuilder: (context, index) {
+                        final verse = _filtered[index];
+                        return GlassCard(
+                          margin: const EdgeInsets.only(bottom: AppSpacing.sm),
+                          onTap: () => _navigateToVerse(verse),
+                          child: Row(
+                            children: [
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    _highlightText(
+                                      verse["text"]?.toString() ?? "",
+                                      _controller.text,
+                                      context,
                                     ),
-                                  ),
-                                  const SizedBox(width: AppSpacing.sm),
-                                  Icon(
-                                    CupertinoIcons.chevron_right,
-                                    size: AppIconSize.small + 2,
-                                    color: secondaryLabel,
-                                  ),
-                                ],
+                                    const SizedBox(height: AppSpacing.xs + 2),
+                                    Text(
+                                      verse["reference"]?.toString() ?? "",
+                                      style: TextStyle(
+                                        fontSize: AppFontSize.caption + 1,
+                                        fontWeight: AppFontWeight.semibold,
+                                        color: primary,
+                                        decoration: TextDecoration.none,
+                                      ),
+                                    ),
+                                  ],
+                                ),
                               ),
-                            );
-                          },
-                        ),
+                              const SizedBox(width: AppSpacing.sm),
+                              Icon(
+                                CupertinoIcons.chevron_right,
+                                size: AppIconSize.small + 2,
+                                color: secondaryLabel,
+                              ),
+                            ],
+                          ),
+                        );
+                      },
+                    ),
             ),
           ],
         ),

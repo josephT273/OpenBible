@@ -1,10 +1,11 @@
 import 'dart:io';
 import 'dart:ui' as ui;
+
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/services.dart';
 import 'package:fluttertoast/fluttertoast.dart';
-import 'package:openbible/theme/colors.dart';
 import 'package:openbible/theme/app_theme.dart';
+import 'package:openbible/theme/colors.dart';
 import 'package:openbible/theme/tokens.dart';
 import 'package:openbible/utils/app_routes.dart';
 import 'package:share_plus/share_plus.dart';
@@ -52,10 +53,11 @@ class VerseSelectionBar extends StatelessWidget {
           filter: ui.ImageFilter.blur(sigmaX: 12, sigmaY: 12),
           child: Container(
             decoration: BoxDecoration(
-              color: (isDark
-                      ? context.appThemeColors.navBarInactive
-                      : context.appThemeColors.cardBackground)
-                  .withValues(alpha: 0.55),
+              color:
+                  (isDark
+                          ? context.appThemeColors.navBarInactive
+                          : context.appThemeColors.cardBackground)
+                      .withValues(alpha: 0.30),
               borderRadius: AppRadius.xlBr,
               border: Border.all(
                 color: context.appThemeColors.divider.withValues(alpha: 0.15),
@@ -91,12 +93,17 @@ class VerseSelectionBar extends StatelessWidget {
     final secondaryLabel = context.appThemeColors.textSecondary;
 
     return Padding(
-      padding: const EdgeInsets.fromLTRB(AppSpacing.lg, AppSpacing.sm, AppSpacing.sm, AppSpacing.sm),
+      padding: const EdgeInsets.fromLTRB(
+        AppSpacing.lg,
+        AppSpacing.sm,
+        AppSpacing.sm,
+        AppSpacing.sm,
+      ),
       child: Row(
         children: [
           Container(
-            width: 28,
-            height: 28,
+            width: 40,
+            height: 40,
             decoration: BoxDecoration(
               color: primary.withValues(alpha: 0.1),
               borderRadius: AppRadius.smBr,
@@ -148,101 +155,139 @@ class VerseSelectionBar extends StatelessWidget {
     final secondaryLabel = context.appThemeColors.textSecondary;
 
     return Padding(
-      padding: const EdgeInsets.fromLTRB(AppSpacing.sm, AppSpacing.sm + 2, AppSpacing.sm, AppSpacing.sm + 2),
+      padding: const EdgeInsets.fromLTRB(
+        AppSpacing.sm,
+        AppSpacing.sm + 2,
+        AppSpacing.sm,
+        AppSpacing.sm + 2,
+      ),
       child: Column(
         children: [
           Row(
             children: [
               const SizedBox(width: AppSpacing.sm),
-              ...kAvailableBookmarkColors.map((c) => GestureDetector(
-                    onTap: () {
-                      _haptic();
-                      onBookmarkWithColor(c.toARGB32());
-                    },
-                    child: Container(
-                      width: 26,
-                      height: 26,
-                      margin: const EdgeInsets.only(right: AppSpacing.sm),
-                      decoration: BoxDecoration(
-                        color: c,
-                        shape: BoxShape.circle,
-                        border: Border.all(
-                          color: context.appThemeColors.divider
-                              .withValues(alpha: 0.2),
-                          width: 1.5,
+              ...kAvailableBookmarkColors.map(
+                (c) => GestureDetector(
+                  onTap: () {
+                    _haptic();
+                    onBookmarkWithColor(c.toARGB32());
+                  },
+                  child: Container(
+                    width: 35,
+                    height: 35,
+                    margin: const EdgeInsets.only(right: AppSpacing.sm),
+                    decoration: BoxDecoration(
+                      color: c,
+                      shape: BoxShape.circle,
+                      border: Border.all(
+                        color: context.appThemeColors.divider.withValues(
+                          alpha: 0.2,
                         ),
-                        boxShadow: [
-                          BoxShadow(
-                            color: c.withValues(alpha: 0.3),
-                            blurRadius: 4,
-                            offset: const Offset(0, 1),
-                          ),
-                        ],
+                        width: 1.5,
                       ),
+                      boxShadow: [
+                        BoxShadow(
+                          color: c.withValues(alpha: GlassTokens.opacity),
+                          blurRadius: 4,
+                          offset: const Offset(0, 1),
+                        ),
+                      ],
                     ),
-                  )),
-              const Spacer(),
-              Text(
-                'Mark',
-                style: TextStyle(
-                  fontSize: AppFontSize.caption - 1,
-                  color: secondaryLabel,
-                  fontWeight: AppFontWeight.medium,
-                  decoration: TextDecoration.none,
+                  ),
                 ),
               ),
-              const SizedBox(width: 4),
+              const Spacer(),
             ],
           ),
           const SizedBox(height: AppSpacing.md),
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceEvenly,
             children: [
-              _pillBtn(context, CupertinoIcons.doc_on_doc, 'Copy', primary, () {
-                _haptic();
-                Clipboard.setData(
-                    ClipboardData(text: '$combinedText\n\n$reference'));
-                _showToast('Copied');
-                onExit();
-              }, labelColor: secondaryLabel),
-              _pillBtn(context, CupertinoIcons.share, 'Share', primary, () {
-                _haptic();
-                SharePlus.instance.share(ShareParams(
-                  text: '$combinedText\n\n$reference',
-                  title: 'Bible: $reference',
-                ));
-                onExit();
-              }, labelColor: secondaryLabel),
-              _pillBtn(context, CupertinoIcons.photo, 'Image', primary, () {
-                _haptic();
-                Navigator.pushNamed(context, AppRoutes.shareImage,
+              _pillBtn(
+                context,
+                CupertinoIcons.doc_on_doc,
+                'Copy',
+                primary,
+                () {
+                  _haptic();
+                  Clipboard.setData(
+                    ClipboardData(text: '$combinedText\n\n$reference'),
+                  );
+                  _showToast('Copied');
+                  onExit();
+                },
+                labelColor: secondaryLabel,
+              ),
+              _pillBtn(
+                context,
+                CupertinoIcons.share,
+                'Share',
+                primary,
+                () {
+                  _haptic();
+                  SharePlus.instance.share(
+                    ShareParams(
+                      text: '$combinedText\n\n$reference',
+                      title: 'Bible: $reference',
+                    ),
+                  );
+                  onExit();
+                },
+                labelColor: secondaryLabel,
+              ),
+              _pillBtn(
+                context,
+                CupertinoIcons.photo,
+                'Image',
+                primary,
+                () {
+                  _haptic();
+                  Navigator.pushNamed(
+                    context,
+                    AppRoutes.shareImage,
                     arguments: {
                       'text': combinedText,
                       'reference': reference,
                       'book': book,
                       'chapter': chapter,
-                    });
-                onExit();
-              }, labelColor: secondaryLabel),
-              _pillBtn(context, CupertinoIcons.doc_text, 'Note', primary, () {
-                _haptic();
-                _showNoteDialog(context);
-              }, labelColor: secondaryLabel),
-              _pillBtn(context, CupertinoIcons.arrow_right_arrow_left, 'Compare',
-                  primary, () {
-                _haptic();
-                Navigator.pushNamed(
-                  context,
-                  AppRoutes.verseComparison,
-                  arguments: {
-                    'bookName': book,
-                    'bookId': bookKey,
-                    'chapter': chapter,
-                    'verseNumber': verseNumbers.join(','),
-                  },
-                );
-                onExit();
-              }, labelColor: secondaryLabel),
+                    },
+                  );
+                  onExit();
+                },
+                labelColor: secondaryLabel,
+              ),
+              _pillBtn(
+                context,
+                CupertinoIcons.doc_text,
+                'Note',
+                primary,
+                () {
+                  _haptic();
+                  _showNoteDialog(context);
+                },
+                labelColor: secondaryLabel,
+              ),
+              _pillBtn(
+                context,
+                CupertinoIcons.arrow_right_arrow_left,
+                'Compare',
+                primary,
+                () {
+                  _haptic();
+                  Navigator.pushNamed(
+                    context,
+                    AppRoutes.verseComparison,
+                    arguments: {
+                      'bookName': book,
+                      'bookId': bookKey,
+                      'chapter': chapter,
+                      'verseNumber': verseNumbers.join(','),
+                    },
+                  );
+                  onExit();
+                },
+                labelColor: secondaryLabel,
+              ),
             ],
           ),
         ],

@@ -78,7 +78,9 @@ class _SplashScreenState extends State<SplashScreen>
     if (!mounted) return;
 
     if (hasBibles) {
-      Navigator.of(context).pushNamedAndRemoveUntil(AppRoutes.home, (route) => false);
+      Navigator.of(
+        context,
+      ).pushNamedAndRemoveUntil(AppRoutes.home, (route) => false);
     } else {
       Navigator.of(
         context,
@@ -149,7 +151,7 @@ class _SplashScreenState extends State<SplashScreen>
                   const SizedBox(height: 40),
                   GlassCard(
                     padding: const EdgeInsets.all(AppSpacing.xl),
-                    borderRadius: GlassRadius.large,
+                    borderRadius: GlassRadius.small,
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
@@ -190,7 +192,10 @@ class _SplashScreenState extends State<SplashScreen>
                           opacity: _fadeAnimation,
                           child: Column(
                             children: [
-                              CupertinoActivityIndicator(color: primary, radius: 12),
+                              CupertinoActivityIndicator(
+                                color: primary,
+                                radius: 12,
+                              ),
                               const SizedBox(height: 12),
                               Text(
                                 'Loading...',
