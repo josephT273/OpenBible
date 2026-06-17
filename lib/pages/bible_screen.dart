@@ -505,7 +505,7 @@ class _BibleScreenState extends State<BibleScreen> with WidgetsBindingObserver {
                             'chapter': selectedChapter + 1,
                           },
                         ),
-                        child: Icon(CupertinoIcons.doc_on_doc, size: AppIconSize.medium, color: primary),
+                        child: Icon(CupertinoIcons.arrow_right_arrow_left, size: AppIconSize.medium, color: primary),
                       ),
                       CupertinoButton(
                         padding: EdgeInsets.zero,
