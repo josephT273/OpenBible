@@ -4,7 +4,7 @@ import 'package:openbible/models/update_info.dart';
 import 'package:openbible/services/notification_service.dart';
 import 'package:openbible/utils/app_routes.dart';
 import 'package:openbible/theme/font_settings_provider.dart';
-import 'package:openbible/theme/open_bible_theme.dart';
+import 'package:openbible/theme/app_theme.dart';
 import 'package:openbible/providers/reading_mode_provider.dart';
 import 'package:openbible/utils/installer.dart';
 import 'package:openbible/utils/update_service.dart';
@@ -429,7 +429,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
         color: surface,
         borderRadius: BorderRadius.circular(12),
         border: Border.all(
-          color: CupertinoColors.separator.withValues(alpha: 0.5),
+          color: context.appThemeColors.divider.withValues(alpha: 0.5),
         ),
       ),
       child: Column(children: children),
@@ -445,8 +445,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
     bool isDestructive = false,
   }) {
     final primary = CupertinoTheme.of(context).primaryColor;
-    final label = CupertinoColors.label.resolveFrom(context);
-    final secondaryLabel = CupertinoColors.secondaryLabel.resolveFrom(context);
+    final label = context.appThemeColors.textPrimary;
+    final secondaryLabel = context.appThemeColors.textSecondary;
     final iconColor = isDestructive ? CupertinoColors.destructiveRed : primary;
 
     return GestureDetector(
@@ -499,10 +499,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
   Widget _buildFontPreview(FontSettingsProvider fontSettings) {
     final surface = CupertinoTheme.of(context).scaffoldBackgroundColor;
-    final fillColor = CupertinoColors.secondarySystemGroupedBackground
-        .resolveFrom(context);
-    final label = CupertinoColors.label.resolveFrom(context);
-    final secondaryLabel = CupertinoColors.secondaryLabel.resolveFrom(context);
+    final fillColor = context.appThemeColors.surface;
+    final label = context.appThemeColors.textPrimary;
+    final secondaryLabel = context.appThemeColors.textSecondary;
     final primary = CupertinoTheme.of(context).primaryColor;
 
     return Container(
@@ -512,7 +511,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
         color: surface,
         borderRadius: BorderRadius.circular(12),
         border: Border.all(
-          color: CupertinoColors.separator.withValues(alpha: 0.5),
+          color: context.appThemeColors.divider.withValues(alpha: 0.5),
         ),
       ),
       child: Column(
@@ -541,7 +540,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
               color: fillColor,
               borderRadius: BorderRadius.circular(8),
               border: Border.all(
-                color: CupertinoColors.separator.withValues(alpha: 0.3),
+                color: context.appThemeColors.divider.withValues(alpha: 0.3),
               ),
             ),
             child: Column(
@@ -576,8 +575,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
   Widget _buildFontSizeSlider(FontSettingsProvider fontSettings) {
     final surface = CupertinoTheme.of(context).scaffoldBackgroundColor;
-    final label = CupertinoColors.label.resolveFrom(context);
-    final secondaryLabel = CupertinoColors.secondaryLabel.resolveFrom(context);
+    final label = context.appThemeColors.textPrimary;
+    final secondaryLabel = context.appThemeColors.textSecondary;
     final primary = CupertinoTheme.of(context).primaryColor;
 
     return Container(
@@ -587,7 +586,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
         color: surface,
         borderRadius: BorderRadius.circular(12),
         border: Border.all(
-          color: CupertinoColors.separator.withValues(alpha: 0.5),
+          color: context.appThemeColors.divider.withValues(alpha: 0.5),
         ),
       ),
       child: Column(
@@ -659,7 +658,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
   Widget _buildFontWeightSelector(FontSettingsProvider fontSettings) {
     final surface = CupertinoTheme.of(context).scaffoldBackgroundColor;
-    final label = CupertinoColors.label.resolveFrom(context);
+    final label = context.appThemeColors.textPrimary;
     final primary = CupertinoTheme.of(context).primaryColor;
     final onPrimary = CupertinoTheme.of(context).primaryContrastingColor;
 
@@ -670,7 +669,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
         color: surface,
         borderRadius: BorderRadius.circular(12),
         border: Border.all(
-          color: CupertinoColors.separator.withValues(alpha: 0.5),
+          color: context.appThemeColors.divider.withValues(alpha: 0.5),
         ),
       ),
       child: Column(
@@ -709,7 +708,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   decoration: BoxDecoration(
                     color: isSelected
                         ? primary
-                        : CupertinoColors.separator.withValues(alpha: 0.3),
+                        : context.appThemeColors.divider.withValues(alpha: 0.3),
                     borderRadius: BorderRadius.circular(16),
                   ),
                   child: Text(
@@ -732,7 +731,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
   Widget _buildFontFamilySelector(FontSettingsProvider fontSettings) {
     final surface = CupertinoTheme.of(context).scaffoldBackgroundColor;
-    final label = CupertinoColors.label.resolveFrom(context);
+    final label = context.appThemeColors.textPrimary;
     final primary = CupertinoTheme.of(context).primaryColor;
     final onPrimary = CupertinoTheme.of(context).primaryContrastingColor;
 
@@ -743,7 +742,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
         color: surface,
         borderRadius: BorderRadius.circular(12),
         border: Border.all(
-          color: CupertinoColors.separator.withValues(alpha: 0.5),
+          color: context.appThemeColors.divider.withValues(alpha: 0.5),
         ),
       ),
       child: Column(
@@ -781,7 +780,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   decoration: BoxDecoration(
                     color: isSelected
                         ? primary
-                        : CupertinoColors.separator.withValues(alpha: 0.3),
+                        : context.appThemeColors.divider.withValues(alpha: 0.3),
                     borderRadius: BorderRadius.circular(16),
                   ),
                   child: Text(
@@ -801,6 +800,27 @@ class _SettingsScreenState extends State<SettingsScreen> {
     );
   }
 
+  Widget _buildThemeGalleryRow() {
+    final appThemeProvider = context.read<AppThemeProvider>();
+    final primary = CupertinoTheme.of(context).primaryColor;
+
+    return _buildSectionCard(
+      children: [
+        _buildRow(
+          icon: CupertinoIcons.paintbrush_fill,
+          title: 'Theme',
+          subtitle: '${appThemeProvider.type.displayName} — Tap to browse',
+          onTap: () => Navigator.pushNamed(context, AppRoutes.themeGallery),
+          trailing: Icon(
+            CupertinoIcons.chevron_forward,
+            color: primary,
+            size: 18,
+          ),
+        ),
+      ],
+    );
+  }
+
   List<Widget> _buildContent(BuildContext context) {
     final fontSettings = Provider.of<FontSettingsProvider>(context);
     final primary = CupertinoTheme.of(context).primaryColor;
@@ -809,22 +829,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       _buildFontFamilySelector(fontSettings),
       _buildFontSizeSlider(fontSettings),
       _buildFontWeightSelector(fontSettings),
-      _buildSectionCard(
-        children: [
-          _buildRow(
-            icon: CupertinoIcons.moon_fill,
-            title: 'Dark Mode',
-            subtitle: 'Toggle between light and dark theme',
-            trailing: Consumer<ThemeProvider>(
-              builder: (_, tp, _) => CupertinoSwitch(
-                value: tp.isDarkMode,
-                onChanged: tp.toggleTheme,
-                activeTrackColor: primary,
-              ),
-            ),
-          ),
-        ],
-      ),
+      _buildThemeGalleryRow(),
       _buildSectionCard(
         children: [
           _buildRow(
@@ -861,7 +866,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 activeTrackColor: primary,
               ),
             ),
-            Container(height: 0.5, color: CupertinoColors.separator),
+            Container(height: 0.5, color: context.appThemeColors.divider),
             _buildRow(
               icon: CupertinoIcons.clock,
               title: 'Notification Time',
@@ -869,7 +874,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   '${_notificationHour.toString().padLeft(2, '0')}:${_notificationMinute.toString().padLeft(2, '0')}',
               onTap: _notificationEnabled ? _showNotificationTimePicker : null,
             ),
-            Container(height: 0.5, color: CupertinoColors.separator),
+            Container(height: 0.5, color: context.appThemeColors.divider),
             _buildRow(
               icon: CupertinoIcons.bell,
               title: 'Test Notification',
@@ -887,21 +892,21 @@ class _SettingsScreenState extends State<SettingsScreen> {
             subtitle: 'App version and information',
             onTap: () => _showAboutDialog(context),
           ),
-          Container(height: 0.5, color: CupertinoColors.separator),
+          Container(height: 0.5, color: context.appThemeColors.divider),
           _buildRow(
             icon: CupertinoIcons.cloud_download,
             title: 'Check for Update',
             subtitle: 'Check if a new version is available',
             onTap: _checkForUpdate,
           ),
-          Container(height: 0.5, color: CupertinoColors.separator),
+          Container(height: 0.5, color: context.appThemeColors.divider),
           _buildRow(
             icon: CupertinoIcons.question_circle,
             title: 'Feedback',
             subtitle: 'Send feedback for developer',
             onTap: () => Navigator.pushNamed(context, AppRoutes.feedback),
           ),
-          Container(height: 0.5, color: CupertinoColors.separator),
+          Container(height: 0.5, color: context.appThemeColors.divider),
           _buildRow(
             icon: CupertinoIcons.heart_fill,
             title: 'Support the Developer',
@@ -930,7 +935,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final label = CupertinoColors.label.resolveFrom(context);
+    final label = context.appThemeColors.textPrimary;
 
     return CupertinoPageScaffold(
       navigationBar: CupertinoNavigationBar(

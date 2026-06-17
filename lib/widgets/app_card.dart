@@ -1,4 +1,5 @@
 import 'package:flutter/cupertino.dart';
+import 'package:openbible/theme/app_theme.dart';
 import 'package:openbible/theme/tokens.dart';
 
 class AppCard extends StatelessWidget {
@@ -26,7 +27,7 @@ class AppCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final surface = CupertinoTheme.of(context).scaffoldBackgroundColor;
-    final separator = CupertinoColors.separator.withValues(alpha: 0.3);
+    final separator = context.appThemeColors.divider.withValues(alpha: 0.3);
 
     final card = Container(
       margin: margin ?? const EdgeInsets.only(bottom: AppSpacing.md),

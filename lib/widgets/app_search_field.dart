@@ -1,4 +1,5 @@
 import 'package:flutter/cupertino.dart';
+import 'package:openbible/theme/app_theme.dart';
 import 'package:openbible/theme/tokens.dart';
 
 class AppSearchField extends StatelessWidget {
@@ -17,7 +18,6 @@ class AppSearchField extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final label = CupertinoColors.label.resolveFrom(context);
     return CupertinoTextField(
       controller: controller,
       placeholder: placeholder,
@@ -26,7 +26,7 @@ class AppSearchField extends StatelessWidget {
       onChanged: onChanged,
       style: TextStyle(
         fontSize: AppFontSize.bodyLarge,
-        color: label,
+        color: context.appThemeColors.textPrimary,
         decoration: TextDecoration.none,
       ),
     );

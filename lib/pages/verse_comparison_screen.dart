@@ -1,5 +1,6 @@
 import 'package:flutter/cupertino.dart';
 import 'package:openbible/providers/bible_provider.dart';
+import 'package:openbible/theme/app_theme.dart';
 import 'package:openbible/theme/tokens.dart';
 import 'package:openbible/utils/services.dart';
 import 'package:provider/provider.dart';
@@ -67,10 +68,10 @@ class _VerseComparisonScreenState extends State<VerseComparisonScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final label = CupertinoColors.label.resolveFrom(context);
-    final secondaryLabel = CupertinoColors.secondaryLabel.resolveFrom(context);
+    final label = context.appThemeColors.textPrimary;
+    final secondaryLabel = context.appThemeColors.textSecondary;
     final primary = CupertinoTheme.of(context).primaryColor;
-    final fillColor = CupertinoColors.secondarySystemGroupedBackground.resolveFrom(context);
+    final fillColor = context.appThemeColors.surface;
 
     return CupertinoPageScaffold(
       navigationBar: CupertinoNavigationBar(

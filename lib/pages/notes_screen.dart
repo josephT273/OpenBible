@@ -3,6 +3,7 @@ import 'package:openbible/database/app_database.dart';
 import 'package:openbible/database/note_database.dart';
 import 'package:openbible/models/notes.dart';
 import 'package:openbible/models/verse_bookmark.dart';
+import 'package:openbible/theme/app_theme.dart';
 import 'package:openbible/theme/tokens.dart';
 import 'package:openbible/utils/app_routes.dart';
 
@@ -113,10 +114,9 @@ class _NotesScreenState extends State<NotesScreen> {
   Widget build(BuildContext context) {
     final primary = CupertinoTheme.of(context).primaryColor;
     final surface = CupertinoTheme.of(context).scaffoldBackgroundColor;
-    final label = CupertinoColors.label.resolveFrom(context);
-    final secondaryLabel = CupertinoColors.secondaryLabel.resolveFrom(context);
-    final fillColor = CupertinoColors.secondarySystemGroupedBackground
-        .resolveFrom(context);
+    final label = context.appThemeColors.textPrimary;
+    final secondaryLabel = context.appThemeColors.textSecondary;
+    final fillColor = context.appThemeColors.surface;
 
     return CupertinoPageScaffold(
       navigationBar: const CupertinoNavigationBar(middle: Text('Notes')),
@@ -286,7 +286,7 @@ class _NotesScreenState extends State<NotesScreen> {
           color: surface,
           borderRadius: AppRadius.mdBr,
           border: Border.all(
-            color: CupertinoColors.separator.withValues(alpha: 0.5),
+            color: context.appThemeColors.divider.withValues(alpha: 0.5),
           ),
         ),
         child: Column(
@@ -371,7 +371,7 @@ class _NotesScreenState extends State<NotesScreen> {
         color: surface,
         borderRadius: AppRadius.mdBr,
         border: Border.all(
-          color: CupertinoColors.separator.withValues(alpha: 0.5),
+          color: context.appThemeColors.divider.withValues(alpha: 0.5),
         ),
       ),
       child: Column(

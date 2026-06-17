@@ -1,4 +1,5 @@
 import 'package:flutter/cupertino.dart';
+import 'package:openbible/theme/app_theme.dart';
 import 'package:openbible/theme/tokens.dart';
 import 'package:openbible/widgets/app_bottom_sheet.dart';
 import 'package:openbible/widgets/app_card.dart';
@@ -112,7 +113,7 @@ class _ChooseBookScreenState extends State<ChooseBookScreen> {
                   decoration: BoxDecoration(
                     border: Border(
                       bottom: BorderSide(
-                        color: CupertinoColors.separator.withValues(alpha: 0.3),
+                        color: context.appThemeColors.divider.withValues(alpha: 0.3),
                       ),
                     ),
                   ),
@@ -124,7 +125,7 @@ class _ChooseBookScreenState extends State<ChooseBookScreen> {
                             : CupertinoIcons.circle,
                         color: isSelected
                             ? CupertinoTheme.of(context).primaryColor
-                            : CupertinoColors.secondaryLabel.resolveFrom(context),
+                            : context.appThemeColors.textSecondary,
                         size: AppIconSize.medium,
                       ),
                       const SizedBox(width: AppSpacing.sm + 4),
@@ -139,7 +140,7 @@ class _ChooseBookScreenState extends State<ChooseBookScreen> {
                                 fontWeight: isSelected
                                     ? AppFontWeight.semibold
                                     : AppFontWeight.regular,
-                                color: CupertinoColors.label.resolveFrom(context),
+                                color: context.appThemeColors.textPrimary,
                                 decoration: TextDecoration.none,
                               ),
                             ),
@@ -152,8 +153,7 @@ class _ChooseBookScreenState extends State<ChooseBookScreen> {
                               overflow: TextOverflow.ellipsis,
                               style: TextStyle(
                                 fontSize: AppFontSize.caption + 1,
-                                color: CupertinoColors.secondaryLabel
-                                    .resolveFrom(context),
+                                color: context.appThemeColors.textSecondary,
                                 decoration: TextDecoration.none,
                               ),
                             ),
@@ -167,7 +167,7 @@ class _ChooseBookScreenState extends State<ChooseBookScreen> {
             }),
             Container(
               height: 0.5,
-              color: CupertinoColors.separator,
+              color: context.appThemeColors.divider,
             ),
             GestureDetector(
               onTap: () {
@@ -209,8 +209,8 @@ class _ChooseBookScreenState extends State<ChooseBookScreen> {
   @override
   Widget build(BuildContext context) {
     final primary = CupertinoTheme.of(context).primaryColor;
-    final label = CupertinoColors.label.resolveFrom(context);
-    final secondaryLabel = CupertinoColors.secondaryLabel.resolveFrom(context);
+    final label = context.appThemeColors.textPrimary;
+    final secondaryLabel = context.appThemeColors.textSecondary;
     final surface = CupertinoTheme.of(context).scaffoldBackgroundColor;
 
     if (_isLoading) {
@@ -434,7 +434,7 @@ class _ChooseBookScreenState extends State<ChooseBookScreen> {
             decoration: BoxDecoration(
               border: Border(
                 bottom: BorderSide(
-                  color: CupertinoColors.separator.withValues(alpha: 0.3),
+                  color: context.appThemeColors.divider.withValues(alpha: 0.3),
                   width: 0.5,
                 ),
               ),
@@ -518,7 +518,7 @@ class _ChooseBookScreenState extends State<ChooseBookScreen> {
                         color: surface,
                         borderRadius: AppRadius.mdBr,
                         border: Border.all(
-                          color: CupertinoColors.separator.withValues(alpha: 0.25),
+                          color: context.appThemeColors.divider.withValues(alpha: 0.25),
                           width: 0.5,
                         ),
                         boxShadow: [

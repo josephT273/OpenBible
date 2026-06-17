@@ -1,5 +1,6 @@
 import 'package:flutter/cupertino.dart';
 import 'package:openbible/models/reading_plan.dart';
+import 'package:openbible/theme/app_theme.dart';
 
 class ReadingHeatmapWidget extends StatelessWidget {
   final List<ReadingRecord> records;
@@ -17,10 +18,10 @@ class ReadingHeatmapWidget extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final primary = CupertinoTheme.of(context).primaryColor;
-    final cardColor = CupertinoColors.secondarySystemGroupedBackground.resolveFrom(context);
-    final label = CupertinoColors.label.resolveFrom(context);
-    final secondaryLabel = CupertinoColors.secondaryLabel.resolveFrom(context);
-    final fillColor = CupertinoColors.tertiarySystemGroupedBackground.resolveFrom(context);
+    final cardColor = context.appThemeColors.surface;
+    final label = context.appThemeColors.textPrimary;
+    final secondaryLabel = context.appThemeColors.textSecondary;
+    final fillColor = context.appThemeColors.cardBackground;
 
     final now = DateTime.now();
     final startOfYear = DateTime(now.year, 1, 1);

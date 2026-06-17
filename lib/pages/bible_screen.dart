@@ -10,6 +10,7 @@ import 'package:openbible/providers/bible_provider.dart';
 import 'package:openbible/providers/reading_mode_provider.dart';
 import 'package:openbible/providers/reading_plan_provider.dart';
 import 'package:openbible/theme/font_settings_provider.dart';
+import 'package:openbible/theme/app_theme.dart';
 import 'package:openbible/theme/tokens.dart';
 import 'package:openbible/utils/app_routes.dart';
 import 'package:openbible/utils/bible_class.dart';
@@ -341,9 +342,8 @@ class _BibleScreenState extends State<BibleScreen> with WidgetsBindingObserver {
     final fontSettings = Provider.of<FontSettingsProvider>(context);
     final readingMode = Provider.of<ReadingModeProvider>(context);
     final primary = CupertinoTheme.of(context).primaryColor;
-    final surface = CupertinoTheme.of(context).scaffoldBackgroundColor;
-    final label = CupertinoColors.label.resolveFrom(context);
-    final secondaryLabel = CupertinoColors.secondaryLabel.resolveFrom(context);
+    final label = context.appThemeColors.textPrimary;
+    final secondaryLabel = context.appThemeColors.textSecondary;
     final isReadingMode = readingMode.isReadingMode;
 
     return FutureBuilder<BibleBook>(
@@ -399,17 +399,13 @@ class _BibleScreenState extends State<BibleScreen> with WidgetsBindingObserver {
             : fontSettings.fontSize;
 
         return CupertinoPageScaffold(
-          backgroundColor: CupertinoColors.systemGroupedBackground.resolveFrom(
-            context,
-          ),
+          backgroundColor: context.appThemeColors.background,
           navigationBar: isReadingMode
               ? CupertinoNavigationBar(
-                  backgroundColor: CupertinoColors.systemGroupedBackground
-                      .resolveFrom(context)
-                      .withValues(alpha: 0.3),
+                  backgroundColor: context.appThemeColors.background.withValues(alpha: 0.3),
                   border: Border(
                     bottom: BorderSide(
-                      color: CupertinoColors.separator.withValues(alpha: 0.15),
+                      color: context.appThemeColors.divider.withValues(alpha: 0.15),
                     ),
                   ),
                   middle: GestureDetector(
@@ -446,12 +442,10 @@ class _BibleScreenState extends State<BibleScreen> with WidgetsBindingObserver {
                   ),
                 )
               : CupertinoNavigationBar(
-                  backgroundColor: CupertinoColors.systemGroupedBackground
-                      .resolveFrom(context)
-                      .withValues(alpha: 0.3),
+                  backgroundColor: context.appThemeColors.background.withValues(alpha: 0.3),
                   border: Border(
                     bottom: BorderSide(
-                      color: CupertinoColors.separator.withValues(alpha: 0.15),
+                      color: context.appThemeColors.divider.withValues(alpha: 0.15),
                     ),
                   ),
                   leading: CupertinoButton(
@@ -782,13 +776,7 @@ class _BibleScreenState extends State<BibleScreen> with WidgetsBindingObserver {
                 Align(
                   alignment: Alignment.bottomCenter,
                   child: !isReadingMode || _multiSelectMode
-                      ? _buildBottomBar(
-                          primary,
-                          secondaryLabel,
-                          surface,
-                          book,
-                          chapter,
-                        )
+                      ? _buildBottomBar(book, chapter)
                       : const SizedBox.shrink(),
                 ),
               ],
@@ -802,8 +790,8 @@ class _BibleScreenState extends State<BibleScreen> with WidgetsBindingObserver {
   void _showRecentModal() {
     final primary = CupertinoTheme.of(context).primaryColor;
     final surface = CupertinoTheme.of(context).scaffoldBackgroundColor;
-    final label = CupertinoColors.label.resolveFrom(context);
-    final secondaryLabel = CupertinoColors.secondaryLabel.resolveFrom(context);
+    final label = context.appThemeColors.textPrimary;
+    final secondaryLabel = context.appThemeColors.textSecondary;
 
     showCupertinoModalPopup(
       context: context,
@@ -839,7 +827,7 @@ class _BibleScreenState extends State<BibleScreen> with WidgetsBindingObserver {
                   ],
                 ),
               ),
-              Container(height: 0.5, color: CupertinoColors.separator),
+              Container(height: 0.5, color: context.appThemeColors.divider),
               ConstrainedBox(
                 constraints: const BoxConstraints(maxHeight: 320),
                 child: ListView.builder(
@@ -865,10 +853,10 @@ class _BibleScreenState extends State<BibleScreen> with WidgetsBindingObserver {
                           horizontal: AppSpacing.lg,
                           vertical: AppSpacing.md + 2,
                         ),
-                        decoration: const BoxDecoration(
+                        decoration: BoxDecoration(
                           border: Border(
                             bottom: BorderSide(
-                              color: CupertinoColors.separator,
+                              color: context.appThemeColors.divider,
                               width: 0.5,
                             ),
                           ),
@@ -920,22 +908,19 @@ class _BibleScreenState extends State<BibleScreen> with WidgetsBindingObserver {
   }
 
   Widget _navBtn(IconData icon, Color color, VoidCallback? onTap) {
-    final disabled = color == CupertinoColors.inactiveGray;
+    final disabled = color == context.appThemeColors.navBarInactive;
     return CupertinoButton(
       padding: const EdgeInsets.all(AppSpacing.sm + 2),
       onPressed: onTap,
       child: Icon(
         icon,
         size: AppIconSize.medium,
-        color: disabled ? CupertinoColors.inactiveGray : color,
+        color: disabled ? context.appThemeColors.navBarInactive : color,
       ),
     );
   }
 
   Widget _buildBottomBar(
-    Color primary,
-    Color secondaryLabel,
-    Color surface,
     BibleBook book,
     BibleChapter chapter,
   ) {
@@ -949,19 +934,17 @@ class _BibleScreenState extends State<BibleScreen> with WidgetsBindingObserver {
       child: AnimatedOpacity(
         opacity: _isVisible ? 1.0 : 0.0,
         duration: const Duration(milliseconds: 200),
-        child: _buildNavBar(primary, secondaryLabel, surface, book, chapter),
+        child: _buildNavBar(book, chapter),
       ),
     );
   }
 
   Widget _buildNavBar(
-    Color primary,
-    Color secondaryLabel,
-    Color surface,
     BibleBook book,
     BibleChapter chapter,
   ) {
-    final isDark = CupertinoTheme.of(context).brightness == Brightness.dark;
+    final themeColors = context.appThemeColors;
+    final isDark = themeColors.brightness == Brightness.dark;
     final isWide = MediaQuery.of(context).size.width >= 600;
     return Padding(
       padding: EdgeInsets.only(
@@ -978,15 +961,10 @@ class _BibleScreenState extends State<BibleScreen> with WidgetsBindingObserver {
           child: Container(
             height: 56,
             decoration: BoxDecoration(
-              color:
-                  (isDark
-                          ? CupertinoColors.systemGrey6
-                          : CupertinoColors.tertiarySystemBackground)
-                      .resolveFrom(context)
-                      .withValues(alpha: 0.55),
+              color: themeColors.navBarBackground.withValues(alpha: 0.55),
               borderRadius: AppRadius.xlBr,
               border: Border.all(
-                color: CupertinoColors.separator.withValues(alpha: 0.15),
+                color: themeColors.divider.withValues(alpha: 0.15),
               ),
               boxShadow: [
                 BoxShadow(
@@ -1006,8 +984,8 @@ class _BibleScreenState extends State<BibleScreen> with WidgetsBindingObserver {
                     _navBtn(
                       CupertinoIcons.clock,
                       _recentVerses.isNotEmpty
-                          ? primary
-                          : CupertinoColors.inactiveGray,
+                          ? themeColors.navBarActive
+                          : themeColors.navBarInactive,
                       _recentVerses.isNotEmpty
                           ? () => _showRecentModal()
                           : null,
@@ -1015,8 +993,8 @@ class _BibleScreenState extends State<BibleScreen> with WidgetsBindingObserver {
                     _navBtn(
                       CupertinoIcons.chevron_left,
                       selectedChapter > 0
-                          ? primary
-                          : CupertinoColors.inactiveGray,
+                          ? themeColors.navBarActive
+                          : themeColors.navBarInactive,
                       selectedChapter > 0
                           ? () => _setBibleState(
                               bookKey: currentBookKey,
@@ -1053,17 +1031,11 @@ class _BibleScreenState extends State<BibleScreen> with WidgetsBindingObserver {
                           ),
                           decoration: BoxDecoration(
                             color: isDark
-                                ? CupertinoColors.systemGrey5
-                                      .resolveFrom(context)
-                                      .withValues(alpha: 0.5)
-                                : CupertinoColors.systemBackground
-                                      .resolveFrom(context)
-                                      .withValues(alpha: 0.6),
+                                ? themeColors.navBarInactive.withValues(alpha: 0.4)
+                                : themeColors.background.withValues(alpha: 0.6),
                             borderRadius: BorderRadius.circular(17),
                             border: Border.all(
-                              color: CupertinoColors.separator.withValues(
-                                alpha: 0.12,
-                              ),
+                              color: themeColors.divider.withValues(alpha: 0.12),
                             ),
                           ),
                           alignment: Alignment.center,
@@ -1072,7 +1044,7 @@ class _BibleScreenState extends State<BibleScreen> with WidgetsBindingObserver {
                             style: TextStyle(
                               fontSize: AppFontSize.caption + 1,
                               fontWeight: AppFontWeight.semibold,
-                              color: primary,
+                              color: themeColors.navBarActive,
                               decoration: TextDecoration.none,
                             ),
                           ),
@@ -1082,8 +1054,8 @@ class _BibleScreenState extends State<BibleScreen> with WidgetsBindingObserver {
                     _navBtn(
                       CupertinoIcons.chevron_right,
                       selectedChapter < book.chapters.length - 1
-                          ? primary
-                          : CupertinoColors.inactiveGray,
+                          ? themeColors.navBarActive
+                          : themeColors.navBarInactive,
                       selectedChapter < book.chapters.length - 1
                           ? () => _setBibleState(
                               bookKey: currentBookKey,

@@ -2,6 +2,7 @@ import 'dart:io' show Platform;
 import 'package:flutter/cupertino.dart';
 import 'package:http/http.dart' as http;
 import 'dart:convert';
+import 'package:openbible/theme/app_theme.dart';
 
 class FeedbackScreen extends StatefulWidget {
   const FeedbackScreen({super.key});
@@ -69,7 +70,7 @@ class _FeedbackScreenState extends State<FeedbackScreen> {
   @override
   Widget build(BuildContext context) {
     final primary = CupertinoTheme.of(context).primaryColor;
-    final bg = CupertinoColors.tertiarySystemGroupedBackground.resolveFrom(context);
+    final bg = context.appThemeColors.cardBackground;
 
     return CupertinoPageScaffold(
       navigationBar: const CupertinoNavigationBar(

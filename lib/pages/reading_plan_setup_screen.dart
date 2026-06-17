@@ -2,6 +2,7 @@ import 'package:flutter/cupertino.dart';
 import 'package:openbible/models/reading_plan.dart';
 import 'package:openbible/providers/bible_provider.dart';
 import 'package:openbible/providers/reading_plan_provider.dart';
+import 'package:openbible/theme/app_theme.dart';
 import 'package:openbible/utils/services.dart';
 import 'package:provider/provider.dart';
 
@@ -172,8 +173,8 @@ class _ReadingPlanSetupScreenState extends State<ReadingPlanSetupScreen> {
   }
 
   Widget _summaryRow(String label, String value) {
-    final secondaryLabel = CupertinoColors.secondaryLabel.resolveFrom(context);
-    final labelColor = CupertinoColors.label.resolveFrom(context);
+    final secondaryLabel = context.appThemeColors.textSecondary;
+    final labelColor = context.appThemeColors.textPrimary;
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 2),
       child: Row(
@@ -239,12 +240,12 @@ class _ReadingPlanSetupScreenState extends State<ReadingPlanSetupScreen> {
   @override
   Widget build(BuildContext context) {
     final primary = CupertinoTheme.of(context).primaryColor;
-    final label = CupertinoColors.label.resolveFrom(context);
-    final secondaryLabel = CupertinoColors.secondaryLabel.resolveFrom(context);
-    final cardColor = CupertinoColors.secondarySystemGroupedBackground.resolveFrom(context);
+    final label = context.appThemeColors.textPrimary;
+    final secondaryLabel = context.appThemeColors.textSecondary;
+    final cardColor = context.appThemeColors.surface;
 
     return CupertinoPageScaffold(
-      backgroundColor: CupertinoColors.systemGroupedBackground.resolveFrom(context),
+      backgroundColor: context.appThemeColors.background,
       navigationBar: CupertinoNavigationBar(
         middle: Text(widget.existingPlan != null ? 'Edit Reading Plan' : 'Create Reading Plan'),
         trailing: CupertinoButton(
@@ -295,7 +296,7 @@ class _ReadingPlanSetupScreenState extends State<ReadingPlanSetupScreen> {
                                 border: Border.all(
                                   color: isSelected
                                       ? primary
-                                      : CupertinoColors.separator,
+                                      : context.appThemeColors.divider,
                                 ),
                               ),
                               child: Row(
@@ -497,7 +498,7 @@ class _ReadingPlanSetupScreenState extends State<ReadingPlanSetupScreen> {
                                 const SizedBox(height: 12),
                                 Container(
                                   height: 0.5,
-                                  color: CupertinoColors.separator,
+                                  color: context.appThemeColors.divider,
                                 ),
                                 const SizedBox(height: 12),
                                 GestureDetector(
@@ -600,7 +601,7 @@ class _ReadingPlanSetupScreenState extends State<ReadingPlanSetupScreen> {
   }
 
   Widget _section(String title) {
-    final label = CupertinoColors.label.resolveFrom(context);
+    final label = context.appThemeColors.textPrimary;
     return Text(
       title,
       style: TextStyle(
@@ -636,7 +637,7 @@ class _DatePickerSheetState extends State<_DatePickerSheet> {
     return Container(
       height: 300 + bottomInset,
       decoration: BoxDecoration(
-        color: CupertinoColors.secondarySystemGroupedBackground.resolveFrom(context),
+        color: context.appThemeColors.surface,
         borderRadius: const BorderRadius.vertical(top: Radius.circular(16)),
       ),
       child: Column(

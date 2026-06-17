@@ -1,5 +1,6 @@
 import 'package:flutter/cupertino.dart';
 import 'package:openbible/providers/bible_provider.dart';
+import 'package:openbible/theme/app_theme.dart';
 import 'package:openbible/theme/tokens.dart';
 import 'package:openbible/utils/app_routes.dart';
 import 'package:openbible/utils/bible_class.dart';
@@ -56,8 +57,8 @@ class _SplitScreenReaderState extends State<SplitScreenReader> {
     final provider = context.read<BibleProvider>();
     final primary = CupertinoTheme.of(context).primaryColor;
     final surface = CupertinoTheme.of(context).scaffoldBackgroundColor;
-    final label = CupertinoColors.label.resolveFrom(context);
-    final secondaryLabel = CupertinoColors.secondaryLabel.resolveFrom(context);
+    final label = context.appThemeColors.textPrimary;
+    final secondaryLabel = context.appThemeColors.textSecondary;
 
     showCupertinoModalPopup(
       context: context,
@@ -79,7 +80,7 @@ class _SplitScreenReaderState extends State<SplitScreenReader> {
                   ),
                 ),
               ),
-              Container(height: 0.5, color: CupertinoColors.separator),
+              Container(height: 0.5, color: context.appThemeColors.divider),
               ConstrainedBox(
                 constraints: const BoxConstraints(maxHeight: 300),
                 child: ListView(
@@ -198,7 +199,7 @@ class _SplitScreenReaderState extends State<SplitScreenReader> {
                         Expanded(child: paneA),
                         Container(
                           height: 0.5,
-                          color: CupertinoColors.separator,
+                          color: context.appThemeColors.divider,
                         ),
                         Expanded(child: paneB),
                       ],
@@ -220,14 +221,14 @@ class _SplitScreenReaderState extends State<SplitScreenReader> {
                           },
                           child: Container(
                             width: 10,
-                            color: CupertinoColors.separator.withValues(
+                            color: context.appThemeColors.divider.withValues(
                               alpha: 0.25,
                             ),
                             child: Center(
                               child: Container(
                                 width: 3,
                                 height: 40,
-                                color: CupertinoColors.systemGrey3,
+                                color: context.appThemeColors.navBarInactive,
                               ),
                             ),
                           ),
@@ -240,9 +241,9 @@ class _SplitScreenReaderState extends State<SplitScreenReader> {
 
             Container(
               height: 50,
-              decoration: const BoxDecoration(
+              decoration: BoxDecoration(
                 border: Border(
-                  top: BorderSide(color: CupertinoColors.separator, width: 0.5),
+                  top: BorderSide(color: context.appThemeColors.divider, width: 0.5),
                 ),
               ),
               child: Row(
@@ -278,9 +279,8 @@ class _SplitScreenReaderState extends State<SplitScreenReader> {
     final chapter = _chapter;
     final version = isA ? _versionA : _versionB;
     final primary = CupertinoTheme.of(context).primaryColor;
-    final label = CupertinoColors.label.resolveFrom(context);
-    final fillColor = CupertinoColors.secondarySystemGroupedBackground
-        .resolveFrom(context);
+    final label = context.appThemeColors.textPrimary;
+    final fillColor = context.appThemeColors.surface;
 
     // Version label
     final versionLabel = version.replaceAll('.sqlite', '').toUpperCase();
@@ -332,7 +332,7 @@ class _SplitScreenReaderState extends State<SplitScreenReader> {
             ],
           ),
         ),
-        Container(height: 0.5, color: CupertinoColors.separator),
+        Container(height: 0.5, color: context.appThemeColors.divider),
         Expanded(
           child: FutureBuilder<BibleBook>(
             future: future,

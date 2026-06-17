@@ -1,5 +1,5 @@
 import 'package:flutter/cupertino.dart';
-import 'package:openbible/theme/open_bible_theme.dart';
+import 'package:openbible/theme/app_theme.dart';
 import 'package:openbible/utils/app_routes.dart';
 import 'package:openbible/utils/bible_loader.dart';
 import 'package:package_info_plus/package_info_plus.dart';
@@ -101,10 +101,10 @@ class _SplashScreenState extends State<SplashScreen>
 
   @override
   Widget build(BuildContext context) {
-    Provider.of<ThemeProvider>(context); // rebuild on theme change
+    Provider.of<AppThemeProvider>(context); // rebuild on theme change
     final primary = CupertinoTheme.of(context).primaryColor;
-    final label = CupertinoColors.label.resolveFrom(context);
-    final secondaryLabel = CupertinoColors.secondaryLabel.resolveFrom(context);
+    final label = context.appThemeColors.textPrimary;
+    final secondaryLabel = context.appThemeColors.textSecondary;
 
     return CupertinoPageScaffold(
       child: SafeArea(

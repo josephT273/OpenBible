@@ -5,6 +5,7 @@ import 'package:openbible/models/reading_plan.dart';
 import 'package:openbible/providers/app_streak_provider.dart';
 import 'package:openbible/providers/reading_plan_provider.dart';
 import 'package:openbible/utils/app_routes.dart';
+import 'package:openbible/theme/app_theme.dart';
 import 'package:provider/provider.dart';
 
 class ReadingPlanProgressWidget extends StatelessWidget {
@@ -13,10 +14,10 @@ class ReadingPlanProgressWidget extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final primary = CupertinoTheme.of(context).primaryColor;
-    final cardColor = CupertinoColors.secondarySystemGroupedBackground.resolveFrom(context);
-    final fillColor = CupertinoColors.tertiarySystemGroupedBackground.resolveFrom(context);
-    final label = CupertinoColors.label.resolveFrom(context);
-    final secondaryLabel = CupertinoColors.secondaryLabel.resolveFrom(context);
+    final cardColor = context.appThemeColors.surface;
+    final fillColor = context.appThemeColors.cardBackground;
+    final label = context.appThemeColors.textPrimary;
+    final secondaryLabel = context.appThemeColors.textSecondary;
 
     return Consumer<ReadingPlanProvider>(
       builder: (context, provider, _) {

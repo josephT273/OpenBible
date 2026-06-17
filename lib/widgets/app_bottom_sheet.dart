@@ -1,4 +1,5 @@
 import 'package:flutter/cupertino.dart';
+import 'package:openbible/theme/app_theme.dart';
 import 'package:openbible/theme/tokens.dart';
 
 class AppBottomSheet extends StatelessWidget {
@@ -16,7 +17,7 @@ class AppBottomSheet extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final surface = CupertinoTheme.of(context).scaffoldBackgroundColor;
-    final label = CupertinoColors.label.resolveFrom(context);
+    final label = context.appThemeColors.textPrimary;
 
     return Container(
       color: surface,
@@ -49,7 +50,7 @@ class AppBottomSheet extends StatelessWidget {
             ),
             Container(
               height: 0.5,
-              color: CupertinoColors.separator,
+              color: context.appThemeColors.divider,
             ),
             if (maxHeight != null)
               ConstrainedBox(

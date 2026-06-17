@@ -1,6 +1,7 @@
 import 'package:flutter/cupertino.dart';
 import 'package:openbible/providers/bible_provider.dart';
 import 'package:openbible/providers/reading_plan_provider.dart';
+import 'package:openbible/theme/app_theme.dart';
 import 'package:openbible/utils/bible_class.dart';
 import 'package:openbible/utils/services.dart';
 import 'package:provider/provider.dart';
@@ -61,8 +62,8 @@ class _ReadingPlanReaderScreenState extends State<ReadingPlanReaderScreen> {
   @override
   Widget build(BuildContext context) {
     final primary = CupertinoTheme.of(context).primaryColor;
-    final label = CupertinoColors.label.resolveFrom(context);
-    final secondaryLabel = CupertinoColors.secondaryLabel.resolveFrom(context);
+    final label = context.appThemeColors.textPrimary;
+    final secondaryLabel = context.appThemeColors.textSecondary;
 
     return CupertinoPageScaffold(
       navigationBar: CupertinoNavigationBar(
@@ -155,7 +156,7 @@ class _ReadingPlanReaderScreenState extends State<ReadingPlanReaderScreen> {
                   decoration: BoxDecoration(
                     border: Border(
                       top: BorderSide(
-                        color: CupertinoColors.separator,
+                        color: context.appThemeColors.divider,
                       ),
                     ),
                   ),
