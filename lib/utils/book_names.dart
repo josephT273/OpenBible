@@ -69,6 +69,34 @@ const _bookNames = <int, String>{
 
 String getBookName(int bookId) => _bookNames[bookId] ?? 'Book $bookId';
 
+String _eotcCategoryName(String category) {
+  switch (category) {
+    case 'gospel':
+      return 'Gospel';
+    case 'misbak':
+      return 'Epistle';
+    case 'reading1':
+      return 'First Reading';
+    case 'reading2':
+      return 'Second Reading';
+    case 'reading3':
+      return 'Third Reading';
+    default:
+      return 'Reading';
+  }
+}
+
+const _eotcBookNames = <int, String>{
+  57: 'Pauline Epistles',
+};
+
+String getEotcBookName(int bookId, {String category = ''}) {
+  final named = _eotcBookNames[bookId];
+  if (named != null) return named;
+  if (category.isNotEmpty) return _eotcCategoryName(category);
+  return 'Book $bookId';
+}
+
 String formatBookChapterVerse(int bookId, int chapter, int verse) {
   final name = getBookName(bookId);
   return '$name $chapter:$verse';

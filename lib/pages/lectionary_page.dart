@@ -188,7 +188,7 @@ class _LectionaryPageState extends State<LectionaryPage> {
                     ),
                     const SizedBox(height: AppSpacing.sm),
                     Text(
-                      '${getBookName(r.bookId)} · Chapter ${r.chapter} · Verse ${r.verseStart}${r.verseEnd != null ? '-${r.verseEnd}' : ''}',
+                      '${getEotcBookName(r.bookId, category: r.category ?? '')} · Chapter ${r.chapter} · Verse ${r.verseStart}${r.verseEnd != null ? '-${r.verseEnd}' : ''}',
                       style: TextStyle(
                         fontSize: AppFontSize.body,
                         color: label,
