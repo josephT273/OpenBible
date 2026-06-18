@@ -4,6 +4,8 @@ import 'dart:ui' as ui;
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/services.dart';
 import 'package:fluttertoast/fluttertoast.dart';
+import 'package:openbible/database/note_database.dart';
+import 'package:openbible/models/notes.dart';
 import 'package:openbible/theme/app_theme.dart';
 import 'package:openbible/theme/colors.dart';
 import 'package:openbible/theme/tokens.dart';
@@ -364,6 +366,26 @@ class VerseSelectionBar extends StatelessWidget {
         GlassDialogAction(
           isDefaultAction: true,
           onPressed: () async {
+            final noteText = controller.text.trim();
+            if (noteText.isEmpty) {
+              if (context.mounted) Navigator.pop(context);
+              return;
+            }
+            final now = DateTime.now();
+            await NoteDatabase().addNote(
+              Note(
+                title: reference,
+                content: noteText,
+                verse: combinedText,
+                verseReference: reference,
+                book: book,
+                chapter: chapter,
+                verseNumber: verseNumbers.join(', '),
+                date: now,
+                isBookmark: false,
+                isLocalOnly: true,
+              ),
+            );
             if (context.mounted) Navigator.pop(context);
             _showToast('Note saved');
           },
