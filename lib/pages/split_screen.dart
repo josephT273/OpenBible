@@ -58,8 +58,9 @@ class _SplitScreenReaderState extends State<SplitScreenReader> {
   void _pickVersion(bool isA) {
     final provider = context.read<BibleProvider>();
     final primary = CupertinoTheme.of(context).primaryColor;
-    final label = context.appThemeColors.textPrimary;
-    final secondaryLabel = context.appThemeColors.textSecondary;
+    final colors = Provider.of<AppThemeProvider>(context, listen: false).colors;
+    final label = colors.textPrimary;
+    final secondaryLabel = colors.textSecondary;
 
     GlassBottomSheet.show(
       context,

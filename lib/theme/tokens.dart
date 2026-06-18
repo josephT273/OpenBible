@@ -57,7 +57,7 @@ class GlassTokens {
   // Glass Surface Specifications
   static const double blurSigma = 25.0; // range 20-40
   static const double opacity = 0.70; // range 0.65-0.85
-  static const double borderOpacity = 0.15;
+  static const double borderOpacity = 0.3;
   static const double shadowOpacity = 0.12;
 
   // Glass shadows

@@ -10,6 +10,7 @@ import 'package:openbible/theme/tokens.dart';
 import 'package:openbible/utils/app_routes.dart';
 import 'package:openbible/utils/installer.dart';
 import 'package:openbible/utils/update_service.dart';
+import 'package:openbible/widgets/glass_card.dart';
 import 'package:openbible/widgets/glass_dialog.dart';
 import 'package:openbible/widgets/glass_navigation_bar.dart';
 import 'package:package_info_plus/package_info_plus.dart';
@@ -402,16 +403,21 @@ class _SettingsScreenState extends State<SettingsScreen> {
   }
 
   Widget _buildSectionCard({required List<Widget> children}) {
-    final surface = CupertinoTheme.of(context).scaffoldBackgroundColor;
-    return Container(
+    return GlassCard(
       margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-      decoration: BoxDecoration(
-        color: surface,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(
-          color: context.appThemeColors.divider.withValues(alpha: 0.5),
+      padding: EdgeInsets.zero,
+      shadows: [
+        BoxShadow(
+          color: CupertinoColors.black.withValues(alpha: 0.06),
+          blurRadius: 4,
+          offset: const Offset(0, 2),
         ),
-      ),
+        BoxShadow(
+          color: CupertinoColors.black.withValues(alpha: 0.08),
+          blurRadius: 12,
+          offset: const Offset(0, 4),
+        ),
+      ],
       child: Column(children: children),
     );
   }
@@ -478,22 +484,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
   }
 
   Widget _buildFontPreview(FontSettingsProvider fontSettings) {
-    final surface = CupertinoTheme.of(context).scaffoldBackgroundColor;
     final fillColor = context.appThemeColors.surface;
     final label = context.appThemeColors.textPrimary;
     final secondaryLabel = context.appThemeColors.textSecondary;
     final primary = CupertinoTheme.of(context).primaryColor;
 
-    return Container(
+    return GlassCard(
       margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
       padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: surface,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(
-          color: context.appThemeColors.divider.withValues(alpha: 0.5),
-        ),
-      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -554,21 +552,25 @@ class _SettingsScreenState extends State<SettingsScreen> {
   }
 
   Widget _buildFontSizeSlider(FontSettingsProvider fontSettings) {
-    final surface = CupertinoTheme.of(context).scaffoldBackgroundColor;
     final label = context.appThemeColors.textPrimary;
     final secondaryLabel = context.appThemeColors.textSecondary;
     final primary = CupertinoTheme.of(context).primaryColor;
 
-    return Container(
+    return GlassCard(
       margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
       padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: surface,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(
-          color: context.appThemeColors.divider.withValues(alpha: 0.5),
+      shadows: [
+        BoxShadow(
+          color: CupertinoColors.black.withValues(alpha: 0.08),
+          blurRadius: 4,
+          offset: const Offset(0, 2),
         ),
-      ),
+        BoxShadow(
+          color: CupertinoColors.black.withValues(alpha: 0.1),
+          blurRadius: 12,
+          offset: const Offset(0, 4),
+        ),
+      ],
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -637,21 +639,25 @@ class _SettingsScreenState extends State<SettingsScreen> {
   }
 
   Widget _buildFontWeightSelector(FontSettingsProvider fontSettings) {
-    final surface = CupertinoTheme.of(context).scaffoldBackgroundColor;
     final label = context.appThemeColors.textPrimary;
     final primary = CupertinoTheme.of(context).primaryColor;
     final onPrimary = CupertinoTheme.of(context).primaryContrastingColor;
 
-    return Container(
+    return GlassCard(
       margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
       padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: surface,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(
-          color: context.appThemeColors.divider.withValues(alpha: 0.5),
+      shadows: [
+        BoxShadow(
+          color: CupertinoColors.black.withValues(alpha: 0.08),
+          blurRadius: 4,
+          offset: const Offset(0, 2),
         ),
-      ),
+        BoxShadow(
+          color: CupertinoColors.black.withValues(alpha: 0.1),
+          blurRadius: 12,
+          offset: const Offset(0, 4),
+        ),
+      ],
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -710,21 +716,25 @@ class _SettingsScreenState extends State<SettingsScreen> {
   }
 
   Widget _buildFontFamilySelector(FontSettingsProvider fontSettings) {
-    final surface = CupertinoTheme.of(context).scaffoldBackgroundColor;
     final label = context.appThemeColors.textPrimary;
     final primary = CupertinoTheme.of(context).primaryColor;
     final onPrimary = CupertinoTheme.of(context).primaryContrastingColor;
 
-    return Container(
+    return GlassCard(
       margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
       padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: surface,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(
-          color: context.appThemeColors.divider.withValues(alpha: 0.5),
+      shadows: [
+        BoxShadow(
+          color: CupertinoColors.black.withValues(alpha: 0.08),
+          blurRadius: 4,
+          offset: const Offset(0, 2),
         ),
-      ),
+        BoxShadow(
+          color: CupertinoColors.black.withValues(alpha: 0.1),
+          blurRadius: 12,
+          offset: const Offset(0, 4),
+        ),
+      ],
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [

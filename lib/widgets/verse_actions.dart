@@ -198,8 +198,9 @@ class VerseActions extends StatelessWidget {
     VerseBookmark bookmark,
   ) {
     final controller = TextEditingController(text: bookmark.note ?? '');
-    final label = context.appThemeColors.textPrimary;
-    final secondaryLabel = context.appThemeColors.textSecondary;
+    final colors = Provider.of<AppThemeProvider>(context, listen: false).colors;
+    final label = colors.textPrimary;
+    final secondaryLabel = colors.textSecondary;
     GlassDialog.show(
       context,
       title: Text('Note for ${bookmark.verseReference}'),

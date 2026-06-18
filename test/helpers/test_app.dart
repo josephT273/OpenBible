@@ -1,8 +1,5 @@
 import 'package:flutter/cupertino.dart';
 import 'package:openbible/theme/app_theme.dart';
-import 'package:openbible/theme/app_theme_provider.dart';
-import 'package:openbible/theme/app_theme_type.dart';
-import 'package:openbible/theme/theme_presets.dart';
 import 'package:provider/provider.dart';
 
 class MockAppThemeProvider extends ChangeNotifier implements AppThemeProvider {

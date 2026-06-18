@@ -10,6 +10,7 @@ import 'package:openbible/theme/app_theme.dart';
 import 'package:openbible/theme/colors.dart';
 import 'package:openbible/theme/tokens.dart';
 import 'package:openbible/utils/app_routes.dart';
+import 'package:provider/provider.dart';
 import 'package:share_plus/share_plus.dart';
 
 class VerseSelectionBar extends StatelessWidget {
@@ -338,12 +339,13 @@ class VerseSelectionBar extends StatelessWidget {
 
   void _showNoteDialog(BuildContext context) {
     final controller = TextEditingController();
-    final label = context.appThemeColors.textPrimary;
-    final secondaryLabel = context.appThemeColors.textSecondary;
+    final colors = Provider.of<AppThemeProvider>(context, listen: false).colors;
+    final label = colors.textPrimary;
+    final secondaryLabel = colors.textSecondary;
     final primary = CupertinoTheme.of(context).primaryColor;
     final isDark = CupertinoTheme.of(context).brightness == Brightness.dark;
     final surface = CupertinoTheme.of(context).scaffoldBackgroundColor;
-    final divider = context.appThemeColors.divider;
+    final divider = colors.divider;
 
     showCupertinoModalPopup(
       context: context,

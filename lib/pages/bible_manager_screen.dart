@@ -283,7 +283,7 @@ class _BibleManagerScreenState extends State<BibleManagerScreen> {
   }
 
   void _showBibleDetails(BibleManifestItem bible) {
-    final secondaryLabel = context.appThemeColors.textSecondary;
+    final secondaryLabel = Provider.of<AppThemeProvider>(context, listen: false).colors.textSecondary;
 
     GlassBottomSheet.show(
       context,

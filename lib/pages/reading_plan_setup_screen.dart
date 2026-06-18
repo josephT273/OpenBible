@@ -175,8 +175,9 @@ class _ReadingPlanSetupScreenState extends State<ReadingPlanSetupScreen> {
   }
 
   Widget _summaryRow(String label, String value) {
-    final secondaryLabel = context.appThemeColors.textSecondary;
-    final labelColor = context.appThemeColors.textPrimary;
+    final colors = Provider.of<AppThemeProvider>(context, listen: false).colors;
+    final secondaryLabel = colors.textSecondary;
+    final labelColor = colors.textPrimary;
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 2),
       child: Row(
