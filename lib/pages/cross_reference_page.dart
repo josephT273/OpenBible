@@ -5,6 +5,7 @@ import 'package:openbible/providers/bible_provider.dart';
 import 'package:openbible/providers/cross_reference_provider.dart';
 import 'package:openbible/theme/app_theme.dart';
 import 'package:openbible/theme/tokens.dart';
+import 'package:openbible/utils/app_routes.dart';
 import 'package:openbible/widgets/app_empty_state.dart';
 import 'package:openbible/widgets/glass_card.dart';
 import 'package:openbible/widgets/glass_navigation_bar.dart';
@@ -76,10 +77,38 @@ class _CrossReferencePageState extends State<CrossReferencePage> {
             }
 
             if (provider.error != null) {
-              return AppEmptyState(
-                icon: CupertinoIcons.exclamationmark_triangle,
-                title: 'Error',
-                subtitle: provider.error,
+              return Center(
+                child: Padding(
+                  padding: const EdgeInsets.all(AppSpacing.xl),
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Icon(
+                        CupertinoIcons.exclamationmark_triangle,
+                        size: AppIconSize.hero,
+                        color: secondaryLabel,
+                      ),
+                      const SizedBox(height: AppSpacing.lg),
+                      Text(
+                        provider.error!,
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          fontSize: AppFontSize.body,
+                          color: secondaryLabel,
+                          decoration: TextDecoration.none,
+                        ),
+                      ),
+                      const SizedBox(height: AppSpacing.lg),
+                      CupertinoButton.filled(
+                        child: const Text('Open Study Resources'),
+                        onPressed: () => Navigator.pushNamed(
+                          context,
+                          AppRoutes.studyResources,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
               );
             }
 

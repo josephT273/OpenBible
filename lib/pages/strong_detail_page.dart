@@ -5,6 +5,7 @@ import 'package:openbible/providers/bible_provider.dart';
 import 'package:openbible/providers/strong_provider.dart';
 import 'package:openbible/theme/app_theme.dart';
 import 'package:openbible/theme/tokens.dart';
+import 'package:openbible/utils/app_routes.dart';
 import 'package:openbible/utils/book_names.dart';
 import 'package:openbible/widgets/glass_card.dart';
 import 'package:openbible/widgets/glass_navigation_bar.dart';
@@ -56,12 +57,28 @@ class _StrongDetailPageState extends State<StrongDetailPage> {
             final entry = provider.selectedEntry;
             if (entry == null) {
               return Center(
-                child: Text(
-                  provider.error ?? 'Entry not found',
-                  style: TextStyle(
-                    color: secondaryLabel,
-                    decoration: TextDecoration.none,
-                  ),
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Text(
+                      provider.error ?? 'Entry not found',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        color: secondaryLabel,
+                        decoration: TextDecoration.none,
+                      ),
+                    ),
+                    if (provider.error != null) ...[
+                      const SizedBox(height: AppSpacing.lg),
+                      CupertinoButton.filled(
+                        child: const Text('Open Study Resources'),
+                        onPressed: () => Navigator.pushNamed(
+                          context,
+                          AppRoutes.studyResources,
+                        ),
+                      ),
+                    ],
+                  ],
                 ),
               );
             }

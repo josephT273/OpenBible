@@ -4,6 +4,7 @@ import 'package:openbible/providers/bible_provider.dart';
 import 'package:openbible/providers/lectionary_provider.dart';
 import 'package:openbible/theme/app_theme.dart';
 import 'package:openbible/theme/tokens.dart';
+import 'package:openbible/utils/app_routes.dart';
 import 'package:openbible/utils/book_names.dart';
 import 'package:openbible/widgets/app_empty_state.dart';
 import 'package:openbible/widgets/glass_card.dart';
@@ -45,6 +46,7 @@ class _LectionaryPageState extends State<LectionaryPage> {
   Widget build(BuildContext context) {
     final primary = CupertinoTheme.of(context).primaryColor;
     final label = context.appThemeColors.textPrimary;
+    final secondaryLabel = context.appThemeColors.textSecondary;
 
     return CupertinoPageScaffold(
       backgroundColor: context.appThemeColors.surface,
@@ -64,6 +66,42 @@ class _LectionaryPageState extends State<LectionaryPage> {
           builder: (context, provider, _) {
             if (provider.isLoading) {
               return const Center(child: CupertinoActivityIndicator());
+            }
+
+            if (provider.error != null) {
+              return Center(
+                child: Padding(
+                  padding: const EdgeInsets.all(AppSpacing.xl),
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Icon(
+                        CupertinoIcons.exclamationmark_triangle,
+                        size: AppIconSize.hero,
+                        color: secondaryLabel,
+                      ),
+                      const SizedBox(height: AppSpacing.lg),
+                      Text(
+                        provider.error!,
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          fontSize: AppFontSize.body,
+                          color: secondaryLabel,
+                          decoration: TextDecoration.none,
+                        ),
+                      ),
+                      const SizedBox(height: AppSpacing.lg),
+                      CupertinoButton.filled(
+                        child: const Text('Open Study Resources'),
+                        onPressed: () => Navigator.pushNamed(
+                          context,
+                          AppRoutes.studyResources,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              );
             }
 
             return Column(
