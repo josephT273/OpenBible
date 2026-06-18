@@ -1,6 +1,5 @@
 import 'package:flutter/cupertino.dart';
 import 'package:openbible/providers/bible_provider.dart';
-import 'package:openbible/providers/reading_plan_provider.dart';
 import 'package:openbible/theme/app_theme.dart';
 import 'package:openbible/utils/bible_class.dart';
 import 'package:openbible/utils/services.dart';
@@ -28,7 +27,6 @@ class ReadingPlanReaderScreen extends StatefulWidget {
 
 class _ReadingPlanReaderScreenState extends State<ReadingPlanReaderScreen> {
   Future<BibleBook>? _future;
-  bool _completed = false;
 
   @override
   void initState() {
@@ -44,20 +42,6 @@ class _ReadingPlanReaderScreenState extends State<ReadingPlanReaderScreen> {
       return BibleBook(title: '', abbv: '', chapters: []);
     }
     return loadBibleBook(bookId, versionId);
-  }
-
-  void _markCompletedAndGoBack() {
-    if (_completed) {
-      Navigator.pop(context);
-      return;
-    }
-    context.read<ReadingPlanProvider>().markEntryCompleted(
-      widget.planId,
-      widget.book,
-      widget.chapter,
-    );
-    setState(() => _completed = true);
-    Navigator.pop(context);
   }
 
   @override
@@ -76,16 +60,6 @@ class _ReadingPlanReaderScreenState extends State<ReadingPlanReaderScreen> {
         middle: Text(
           '${widget.book} ${widget.chapter}',
           overflow: TextOverflow.ellipsis,
-        ),
-        trailing: CupertinoButton(
-          padding: EdgeInsets.zero,
-          onPressed: _markCompletedAndGoBack,
-          child: Icon(
-            _completed
-                ? CupertinoIcons.check_mark_circled_solid
-                : CupertinoIcons.check_mark_circled,
-            color: _completed ? CupertinoColors.systemGreen : primary,
-          ),
         ),
       ),
       child: SafeArea(
@@ -111,71 +85,43 @@ class _ReadingPlanReaderScreenState extends State<ReadingPlanReaderScreen> {
                 .clamp(0, book.chapters.length - 1);
             final chapter = book.chapters[idx];
 
-            return Column(
-              children: [
-                Expanded(
-                  child: ListView.builder(
-                    padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
-                    itemCount: chapter.verses.length,
-                    itemBuilder: (_, i) {
-                      final v = chapter.verses[i];
-                      return Padding(
-                        padding: const EdgeInsets.symmetric(vertical: 3),
-                        child: Row(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              '${v.verse} ',
-                              style: TextStyle(
-                                fontSize: 13,
-                                fontWeight: FontWeight.bold,
-                                color: primary,
-                                decoration: TextDecoration.none,
-                              ),
-                            ),
-                            Expanded(
-                              child: Text(
-                                v.text.replaceAll(
-                                  RegExp(r'\{[HG]\d+\}'),
-                                  '',
-                                ),
-                                style: TextStyle(
-                                  fontSize: 16,
-                                  color: label,
-                                  height: 1.7,
-                                  decoration: TextDecoration.none,
-                                ),
-                              ),
-                            ),
-                          ],
+            return ListView.builder(
+              padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
+              itemCount: chapter.verses.length,
+              itemBuilder: (_, i) {
+                final v = chapter.verses[i];
+                return Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 3),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        '${v.verse} ',
+                        style: TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.bold,
+                          color: primary,
+                          decoration: TextDecoration.none,
                         ),
-                      );
-                    },
-                  ),
-                ),
-                Container(
-                  decoration: BoxDecoration(
-                    border: Border(
-                      top: BorderSide(
-                        color: context.appThemeColors.divider,
                       ),
-                    ),
-                  ),
-                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
-                  child: SafeArea(
-                    top: false,
-                    child: CupertinoButton.filled(
-                      borderRadius: BorderRadius.circular(12),
-                      onPressed: _markCompletedAndGoBack,
-                      child: Text(
-                        _completed
-                            ? 'Go Back to Plan'
-                            : 'Mark as Read & Go Back',
+                      Expanded(
+                        child: Text(
+                          v.text.replaceAll(
+                            RegExp(r'\{[HG]\d+\}'),
+                            '',
+                          ),
+                          style: TextStyle(
+                            fontSize: 16,
+                            color: label,
+                            height: 1.7,
+                            decoration: TextDecoration.none,
+                          ),
+                        ),
                       ),
-                    ),
+                    ],
                   ),
-                ),
-              ],
+                );
+              },
             );
           },
         ),

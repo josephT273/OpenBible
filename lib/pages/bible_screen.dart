@@ -258,6 +258,14 @@ class _BibleScreenState extends State<BibleScreen> with WidgetsBindingObserver {
   String _cleanVerseText(String text) =>
       text.replaceAll(RegExp(r'\{[HG]\d+\}'), '');
 
+  void _openStrongDetail(String strongsId) {
+    Navigator.pushNamed(
+      context,
+      AppRoutes.strongDetail,
+      arguments: {'strongsId': strongsId},
+    );
+  }
+
   TextSpan _buildVerseSpan(
     String text,
     Color baseColor,
@@ -283,18 +291,33 @@ class _BibleScreenState extends State<BibleScreen> with WidgetsBindingObserver {
           ),
         );
       }
+      final strongsId = match.group(1)!;
       spans.add(
         WidgetSpan(
           alignment: PlaceholderAlignment.top,
-          child: Transform.translate(
-            offset: const Offset(1, -3),
-            child: Text(
-              match.group(1)!,
-              style: TextStyle(
-                color: strongColor,
-                fontSize: fontSize * 0.6,
-                fontWeight: FontWeight.w600,
-                decoration: TextDecoration.none,
+          child: GestureDetector(
+            onTap: () => _openStrongDetail(strongsId),
+            child: Transform.translate(
+              offset: const Offset(1, -3),
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 1),
+                decoration: BoxDecoration(
+                  border: Border(
+                    bottom: BorderSide(
+                      color: strongColor.withValues(alpha: 0.4),
+                      width: 0.5,
+                    ),
+                  ),
+                ),
+                child: Text(
+                  strongsId,
+                  style: TextStyle(
+                    color: strongColor,
+                    fontSize: fontSize * 0.6,
+                    fontWeight: FontWeight.w600,
+                    decoration: TextDecoration.none,
+                  ),
+                ),
               ),
             ),
           ),

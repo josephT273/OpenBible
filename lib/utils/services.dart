@@ -45,7 +45,7 @@ Future<BibleBook> loadBibleBook(int bookId, String versionId) async {
     List<Verse> verses = dbVerses.map((v) {
       // Map bible_models.dart Verse to bible_class.dart Verse
       return Verse(
-        text: v.text.replaceAll(RegExp(r'\{[HG]\d+\}'), ''),
+        text: v.text,
         verse: v.verse.toString(),
         title: v.title,
       );
