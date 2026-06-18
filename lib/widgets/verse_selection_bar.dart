@@ -9,7 +9,6 @@ import 'package:openbible/models/notes.dart';
 import 'package:openbible/theme/app_theme.dart';
 import 'package:openbible/theme/colors.dart';
 import 'package:openbible/theme/tokens.dart';
-import 'package:openbible/widgets/glass_bottom_sheet.dart';
 import 'package:openbible/utils/app_routes.dart';
 import 'package:share_plus/share_plus.dart';
 
@@ -342,68 +341,120 @@ class VerseSelectionBar extends StatelessWidget {
     final label = context.appThemeColors.textPrimary;
     final secondaryLabel = context.appThemeColors.textSecondary;
     final primary = CupertinoTheme.of(context).primaryColor;
-
+    final isDark = CupertinoTheme.of(context).brightness == Brightness.dark;
     final surface = CupertinoTheme.of(context).scaffoldBackgroundColor;
+    final divider = context.appThemeColors.divider;
 
-    GlassBottomSheet.show(
-      context,
-      title: 'Note for $reference',
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(AppSpacing.lg, 0, AppSpacing.lg, AppSpacing.lg),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.end,
-          children: [
-            CupertinoTextField(
-              controller: controller,
-              maxLines: 4,
-              placeholder: 'Add a personal note...',
-              padding: const EdgeInsets.all(AppSpacing.md),
-              decoration: BoxDecoration(
-                color: surface.withValues(alpha: 0.3),
-                borderRadius: AppRadius.mdBr,
-                border: Border.all(
-                  color: context.appThemeColors.divider.withValues(alpha: 0.15),
+    showCupertinoModalPopup(
+      context: context,
+      barrierColor: CupertinoColors.black.withValues(alpha: 0.3),
+      builder: (_) => ClipRRect(
+        child: BackdropFilter(
+          filter: ui.ImageFilter.blur(sigmaX: 30, sigmaY: 30),
+          child: Container(
+            width: double.infinity,
+            height: double.infinity,
+            color: surface.withValues(alpha: 0.75),
+            child: SafeArea(
+              child: Padding(
+                padding: const EdgeInsets.all(AppSpacing.lg),
+                child: Column(
+                  children: [
+                    Row(
+                      children: [
+                        CupertinoButton(
+                          padding: EdgeInsets.zero,
+                          onPressed: () => Navigator.pop(context),
+                          child: Icon(
+                            CupertinoIcons.xmark_circle_fill,
+                            color: context.appThemeColors.navBarInactive,
+                            size: 28,
+                          ),
+                        ),
+                        const Spacer(),
+                        Text(
+                          reference,
+                          style: TextStyle(
+                            fontSize: AppFontSize.body,
+                            fontWeight: AppFontWeight.semibold,
+                            color: label,
+                            decoration: TextDecoration.none,
+                          ),
+                        ),
+                        const Spacer(),
+                        CupertinoButton(
+                          padding: EdgeInsets.zero,
+                          onPressed: () async {
+                            final noteText = controller.text.trim();
+                            if (noteText.isEmpty) return;
+                            final now = DateTime.now();
+                            await NoteDatabase().addNote(
+                              Note(
+                                title: reference,
+                                content: noteText,
+                                verse: combinedText,
+                                verseReference: reference,
+                                book: book,
+                                chapter: chapter,
+                                verseNumber: verseNumbers.join(', '),
+                                date: now,
+                                isBookmark: false,
+                                isLocalOnly: true,
+                              ),
+                            );
+                            if (context.mounted) Navigator.pop(context);
+                            _showToast('Note saved');
+                          },
+                          child: Text(
+                            'Save',
+                            style: TextStyle(
+                              fontSize: AppFontSize.body,
+                              fontWeight: AppFontWeight.semibold,
+                              color: primary,
+                              decoration: TextDecoration.none,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: AppSpacing.sm),
+                    Container(
+                      height: 0.5,
+                      color: divider.withValues(alpha: 0.3),
+                    ),
+                    const SizedBox(height: AppSpacing.md),
+                    Expanded(
+                      child: CupertinoTextField(
+                        controller: controller,
+                        maxLines: null,
+                        expands: true,
+                        textAlignVertical: TextAlignVertical.top,
+                        placeholder: 'Add a personal note...',
+                        padding: const EdgeInsets.all(AppSpacing.md),
+                        decoration: BoxDecoration(
+                          color: (isDark
+                              ? context.appThemeColors.navBarInactive
+                              : surface).withValues(alpha: 0.3),
+                          borderRadius: AppRadius.mdBr,
+                          border: Border.all(
+                            color: divider.withValues(alpha: 0.15),
+                          ),
+                        ),
+                        style: TextStyle(
+                          color: label,
+                          decoration: TextDecoration.none,
+                        ),
+                        placeholderStyle: TextStyle(
+                          color: secondaryLabel,
+                          decoration: TextDecoration.none,
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               ),
-              style: TextStyle(color: label, decoration: TextDecoration.none),
-              placeholderStyle: TextStyle(
-                color: secondaryLabel,
-                decoration: TextDecoration.none,
-              ),
             ),
-            const SizedBox(height: AppSpacing.md),
-            CupertinoButton(
-              color: primary,
-              borderRadius: BorderRadius.circular(GlassRadius.medium),
-              padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 10),
-              onPressed: () async {
-                final noteText = controller.text.trim();
-                if (noteText.isEmpty) return;
-                final now = DateTime.now();
-                await NoteDatabase().addNote(
-                  Note(
-                    title: reference,
-                    content: noteText,
-                    verse: combinedText,
-                    verseReference: reference,
-                    book: book,
-                    chapter: chapter,
-                    verseNumber: verseNumbers.join(', '),
-                    date: now,
-                    isBookmark: false,
-                    isLocalOnly: true,
-                  ),
-                );
-                if (context.mounted) Navigator.pop(context);
-                _showToast('Note saved');
-              },
-              child: const Text(
-                'Save Note',
-                style: TextStyle(color: CupertinoColors.white),
-              ),
-            ),
-          ],
+          ),
         ),
       ),
     );
