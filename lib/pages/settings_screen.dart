@@ -17,6 +17,8 @@ import 'package:package_info_plus/package_info_plus.dart';
 import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+
+
 class SettingsScreen extends StatefulWidget {
   const SettingsScreen({super.key});
 
@@ -795,6 +797,23 @@ class _SettingsScreenState extends State<SettingsScreen> {
     final primary = CupertinoTheme.of(context).primaryColor;
     final appThemeProvider = context.appThemeProvider;
     return [
+      _buildSectionCard(
+        children: [
+          _buildRow(
+            icon: CupertinoIcons.doc_text_search,
+            title: "Strong's Concordance",
+            subtitle: 'Search Hebrew & Greek word definitions',
+            onTap: () => Navigator.pushNamed(context, AppRoutes.strong),
+          ),
+          Container(height: 0.5, color: context.appThemeColors.divider),
+          _buildRow(
+            icon: CupertinoIcons.calendar_today,
+            title: 'Daily Readings',
+            subtitle: 'EOTC & EECMY lectionary',
+            onTap: () => Navigator.pushNamed(context, AppRoutes.lectionary),
+          ),
+        ],
+      ),
       _buildFontPreview(fontSettings),
       _buildFontFamilySelector(fontSettings),
       _buildFontSizeSlider(fontSettings),

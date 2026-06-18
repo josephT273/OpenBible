@@ -293,6 +293,54 @@ class VerseSelectionBar extends StatelessWidget {
               ),
             ],
           ),
+          const SizedBox(height: AppSpacing.sm),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+            children: [
+              _pillBtn(
+                context,
+                CupertinoIcons.link,
+                'References',
+                primary,
+                () {
+                  _haptic();
+                  Navigator.pushNamed(
+                    context,
+                    AppRoutes.crossReference,
+                    arguments: {
+                      'bookId': bookKey,
+                      'chapter': chapter,
+                      'verse': int.tryParse(verseNumbers.first) ?? 1,
+                      'verseReference': reference,
+                    },
+                  );
+                  onExit();
+                },
+                labelColor: secondaryLabel,
+              ),
+              _pillBtn(
+                context,
+                CupertinoIcons.doc_text_fill,
+                'Commentary',
+                primary,
+                () {
+                  _haptic();
+                  Navigator.pushNamed(
+                    context,
+                    AppRoutes.commentary,
+                    arguments: {
+                      'bookId': bookKey,
+                      'chapter': chapter,
+                      'verse': int.tryParse(verseNumbers.first) ?? 1,
+                      'verseReference': reference,
+                    },
+                  );
+                  onExit();
+                },
+                labelColor: secondaryLabel,
+              ),
+            ],
+          ),
         ],
       ),
     );

@@ -5,6 +5,7 @@ import 'package:fluttertoast/fluttertoast.dart';
 import 'package:openbible/models/verse_bookmark.dart';
 import 'package:openbible/providers/verse_bookmark_provider.dart';
 import 'package:openbible/theme/app_theme.dart';
+import 'package:openbible/utils/app_routes.dart';
 import 'package:provider/provider.dart';
 import 'package:openbible/widgets/glass_dialog.dart';
 import 'package:share_plus/share_plus.dart';
@@ -13,6 +14,7 @@ class VerseActions extends StatelessWidget {
   final String verseText;
   final String verseReference;
   final String book;
+  final int bookId;
   final int chapter;
   final int verse;
   final VoidCallback? onBookmarkChanged;
@@ -22,6 +24,7 @@ class VerseActions extends StatelessWidget {
     required this.verseText,
     required this.verseReference,
     required this.book,
+    required this.bookId,
     required this.chapter,
     required this.verse,
     this.onBookmarkChanged,
@@ -147,6 +150,38 @@ class VerseActions extends StatelessWidget {
                   }
                 : () => Navigator.pop(ctx),
             child: Text(bookmark?.note != null ? 'Edit Note' : 'Add Note'),
+          ),
+          CupertinoActionSheetAction(
+            onPressed: () {
+              Navigator.pop(ctx);
+              Navigator.pushNamed(
+                context,
+                AppRoutes.crossReference,
+                arguments: {
+                  'bookId': bookId,
+                  'chapter': chapter,
+                  'verse': verse,
+                  'verseReference': verseReference,
+                },
+              );
+            },
+            child: const Text('Cross References'),
+          ),
+          CupertinoActionSheetAction(
+            onPressed: () {
+              Navigator.pop(ctx);
+              Navigator.pushNamed(
+                context,
+                AppRoutes.commentary,
+                arguments: {
+                  'bookId': bookId,
+                  'chapter': chapter,
+                  'verse': verse,
+                  'verseReference': verseReference,
+                },
+              );
+            },
+            child: const Text('Commentary'),
           ),
           CupertinoActionSheetAction(
             onPressed: isBookmarked && bookmark != null
