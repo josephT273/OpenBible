@@ -40,7 +40,10 @@ class BibleLoader {
     final dir = await _getBibleDir();
     final file = File(p.join(dir.path, dbName));
     if (!await file.exists()) {
-      throw Exception('Bible $dbName is not downloaded.');
+      throw Exception(
+        'Bible $dbName is not downloaded. '
+        'Download it from the Bible Manager.',
+      );
     }
     _db = sqlite3.sqlite3.open(file.path);
   }

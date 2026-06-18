@@ -64,10 +64,38 @@ class _StrongPageState extends State<StrongPage> {
             }
 
             if (provider.error != null) {
-              return AppEmptyState(
-                icon: CupertinoIcons.exclamationmark_triangle,
-                title: 'Error',
-                subtitle: provider.error,
+              return Center(
+                child: Padding(
+                  padding: const EdgeInsets.all(AppSpacing.xl),
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Icon(
+                        CupertinoIcons.exclamationmark_triangle,
+                        size: AppIconSize.hero,
+                        color: secondaryLabel,
+                      ),
+                      const SizedBox(height: AppSpacing.lg),
+                      Text(
+                        provider.error!,
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          fontSize: AppFontSize.body,
+                          color: secondaryLabel,
+                          decoration: TextDecoration.none,
+                        ),
+                      ),
+                      const SizedBox(height: AppSpacing.lg),
+                      CupertinoButton.filled(
+                        child: const Text('Open Study Resources'),
+                        onPressed: () => Navigator.pushNamed(
+                          context,
+                          AppRoutes.studyResources,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
               );
             }
 

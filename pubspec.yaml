@@ -31,6 +31,7 @@ dependencies:
   sqlite3_flutter_libs: ^0.6.0+eol
   url_launcher: ^6.3.0
   wakelock_plus: ^1.2.10
+  flutter_svg: ^2.3.0
 
 dev_dependencies:
   build_runner: ^2.4.11
@@ -53,6 +54,7 @@ flutter:
         - asset: assets/fonts/Benaiah.ttf
   assets:
     - assets/images/app-icon-transparent.png
+    - assets/images/app-icon-1024.svg
     - assets/verse/amharic_daily_verse.json
     - assets/verse/daily_verses.sqlite
     - assets/bible/amharic_daily.sqlite

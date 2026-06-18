@@ -3,6 +3,15 @@ import 'package:openbible/utils/sqlite_wrapper.dart' as sqlite3;
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 
+const _friendlyNames = {
+  'strongs.sqlite': 'Strong\'s Concordance',
+  'cross_references.sqlite': 'Cross References',
+  'catena_commentaries.sqlite': 'Catena Commentaries',
+  'ethiopian_orthodox_lectionary.sqlite': 'Ethiopian Orthodox Lectionary',
+  'mekane_eyesus_lectionary.sqlite': 'Mekane Yesus Lectionary',
+  'amh_references.sqlite': 'Amharic References',
+};
+
 class ResourceService {
   static final ResourceService _instance = ResourceService._();
   factory ResourceService() => _instance;
@@ -45,9 +54,10 @@ class ResourceService {
     final dir = await _getResourceDir();
     final file = File(p.join(dir.path, dbName));
     if (!await file.exists()) {
+      final friendly = _friendlyNames[dbName] ?? dbName;
       throw Exception(
-        'Resource $dbName not found. '
-        'Please download study resources from the download screen.',
+        '$friendly database is not downloaded.\n'
+        'Go to Settings \u2192 Study Resources to download it.',
       );
     }
     final db = sqlite3.sqlite3.open(file.path);
