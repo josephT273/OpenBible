@@ -1,6 +1,7 @@
 import 'package:flutter/cupertino.dart';
 import 'package:openbible/models/reading_plan.dart';
 import 'package:openbible/theme/app_theme.dart';
+import 'package:openbible/widgets/glass_card.dart';
 
 class ReadingHeatmapWidget extends StatelessWidget {
   final List<ReadingRecord> records;
@@ -79,12 +80,10 @@ class ReadingHeatmapWidget extends StatelessWidget {
       monthCols.putIfAbsent(col, () => _monthNames[m]);
     }
 
-    return Container(
+    return GlassCard(
       padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: cardColor,
-        borderRadius: BorderRadius.circular(16),
-      ),
+      color: cardColor,
+      borderRadius: 16,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [

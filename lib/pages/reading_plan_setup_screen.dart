@@ -1,9 +1,13 @@
+import 'dart:ui' as ui;
 import 'package:flutter/cupertino.dart';
 import 'package:openbible/models/reading_plan.dart';
 import 'package:openbible/providers/bible_provider.dart';
 import 'package:openbible/providers/reading_plan_provider.dart';
 import 'package:openbible/theme/app_theme.dart';
+import 'package:openbible/theme/tokens.dart';
 import 'package:openbible/utils/services.dart';
+import 'package:openbible/widgets/glass_dialog.dart';
+import 'package:openbible/widgets/glass_navigation_bar.dart';
 import 'package:provider/provider.dart';
 
 class ReadingPlanSetupScreen extends StatefulWidget {
@@ -122,53 +126,51 @@ class _ReadingPlanSetupScreenState extends State<ReadingPlanSetupScreen> {
   void _showSummaryDialog(PlanValidation validation) {
     final primary = CupertinoTheme.of(context).primaryColor;
 
-    showCupertinoDialog(
-      context: context,
-      builder: (ctx) => CupertinoAlertDialog(
-        title: const Text('Plan Summary'),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            _summaryRow('Books', '${_selectedBooks.length}'),
-            _summaryRow('Total Chapters', '${validation.totalChapters}'),
-            _summaryRow('Total Days', '${validation.totalDays}'),
-            _summaryRow('Chapters/Day', validation.chaptersPerDay.toStringAsFixed(1)),
-            _summaryRow('Workload', validation.workloadLabel),
-            const SizedBox(height: 8),
-            Container(
-              padding: const EdgeInsets.all(8),
-              decoration: BoxDecoration(
-                color: primary.withValues(alpha: 0.1),
-                borderRadius: BorderRadius.circular(8),
-              ),
-              child: Text(
-                validation.chaptersPerDay <= 3
-                    ? 'This plan looks manageable!'
-                    : validation.chaptersPerDay <= 5
-                        ? 'This plan requires consistent daily reading.'
-                        : 'This is an intense plan. Stay committed!',
-                style: TextStyle(fontSize: 12, color: primary, decoration: TextDecoration.none),
-                textAlign: TextAlign.center,
-              ),
+    GlassDialog.show(
+      context,
+      title: const Text('Plan Summary'),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          _summaryRow('Books', '${_selectedBooks.length}'),
+          _summaryRow('Total Chapters', '${validation.totalChapters}'),
+          _summaryRow('Total Days', '${validation.totalDays}'),
+          _summaryRow('Chapters/Day', validation.chaptersPerDay.toStringAsFixed(1)),
+          _summaryRow('Workload', validation.workloadLabel),
+          const SizedBox(height: 8),
+          Container(
+            padding: const EdgeInsets.all(8),
+            decoration: BoxDecoration(
+              color: primary.withValues(alpha: 0.1),
+              borderRadius: BorderRadius.circular(8),
             ),
-          ],
-        ),
-        actions: [
-          CupertinoDialogAction(
-            child: const Text('Cancel'),
-            onPressed: () => Navigator.pop(ctx),
-          ),
-          CupertinoDialogAction(
-            isDefaultAction: true,
-            child: const Text('Create Plan'),
-            onPressed: () {
-              Navigator.pop(ctx);
-              _create(validation);
-            },
+            child: Text(
+              validation.chaptersPerDay <= 3
+                  ? 'This plan looks manageable!'
+                  : validation.chaptersPerDay <= 5
+                      ? 'This plan requires consistent daily reading.'
+                      : 'This is an intense plan. Stay committed!',
+              style: TextStyle(fontSize: 12, color: primary, decoration: TextDecoration.none),
+              textAlign: TextAlign.center,
+            ),
           ),
         ],
       ),
+      actions: [
+        GlassDialogAction(
+          child: const Text('Cancel'),
+          onPressed: () => Navigator.pop(context),
+        ),
+        GlassDialogAction(
+          isDefaultAction: true,
+          child: const Text('Create Plan'),
+          onPressed: () {
+            Navigator.pop(context);
+            _create(validation);
+          },
+        ),
+      ],
     );
   }
 
@@ -216,17 +218,15 @@ class _ReadingPlanSetupScreenState extends State<ReadingPlanSetupScreen> {
   }
 
   void _showAlert(String msg) {
-    showCupertinoDialog(
-      context: context,
-      builder: (ctx) => CupertinoAlertDialog(
-        content: Text(msg),
-        actions: [
-          CupertinoDialogAction(
-            child: const Text('OK'),
-            onPressed: () => Navigator.pop(ctx),
-          ),
-        ],
-      ),
+    GlassDialog.show(
+      context,
+      content: Text(msg),
+      actions: [
+        GlassDialogAction(
+          child: const Text('OK'),
+          onPressed: () => Navigator.pop(context),
+        ),
+      ],
     );
   }
 
@@ -246,7 +246,7 @@ class _ReadingPlanSetupScreenState extends State<ReadingPlanSetupScreen> {
 
     return CupertinoPageScaffold(
       backgroundColor: context.appThemeColors.background,
-      navigationBar: CupertinoNavigationBar(
+      navigationBar: GlassNavigationBar(
         middle: Text(widget.existingPlan != null ? 'Edit Reading Plan' : 'Create Reading Plan'),
         trailing: CupertinoButton(
           padding: EdgeInsets.zero,
@@ -558,36 +558,51 @@ class _ReadingPlanSetupScreenState extends State<ReadingPlanSetupScreen> {
 
     final picked = await showCupertinoModalPopup<({int hour, int minute})>(
       context: context,
-      builder: (_) => Container(
-        height: 280,
-        color: surface,
-        child: Column(
-          children: [
-            Container(
-              height: 44,
-              alignment: Alignment.centerRight,
-              child: CupertinoButton(
-                padding: const EdgeInsets.symmetric(horizontal: 16),
-                onPressed: () => Navigator.pop(
-                  context,
-                  (hour: _reminderHour, minute: _reminderMinute),
-                ),
-                child: Text('Done', style: TextStyle(color: primary)),
+      builder: (ctx) => ClipRRect(
+        borderRadius: const BorderRadius.only(
+          topLeft: Radius.circular(GlassRadius.xl),
+          topRight: Radius.circular(GlassRadius.xl),
+        ),
+        child: BackdropFilter(
+          filter: ui.ImageFilter.blur(sigmaX: GlassTokens.blurSigma, sigmaY: GlassTokens.blurSigma),
+          child: Container(
+            height: 280,
+            decoration: BoxDecoration(
+              color: surface.withValues(alpha: GlassTokens.opacity),
+              borderRadius: const BorderRadius.only(
+                topLeft: Radius.circular(GlassRadius.xl),
+                topRight: Radius.circular(GlassRadius.xl),
               ),
             ),
-            Expanded(
-              child: CupertinoDatePicker(
-                mode: CupertinoDatePickerMode.time,
-                initialDateTime: DateTime(
-                  2026, 1, 1, _reminderHour, _reminderMinute,
+            child: Column(
+              children: [
+                Container(
+                  height: 44,
+                  alignment: Alignment.centerRight,
+                  child: CupertinoButton(
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    onPressed: () => Navigator.pop(
+                      ctx,
+                      (hour: _reminderHour, minute: _reminderMinute),
+                    ),
+                    child: Text('Done', style: TextStyle(color: primary)),
+                  ),
                 ),
-                onDateTimeChanged: (dt) {
-                  _reminderHour = dt.hour;
-                  _reminderMinute = dt.minute;
-                },
-              ),
+                Expanded(
+                  child: CupertinoDatePicker(
+                    mode: CupertinoDatePickerMode.time,
+                    initialDateTime: DateTime(
+                      2026, 1, 1, _reminderHour, _reminderMinute,
+                    ),
+                    onDateTimeChanged: (dt) {
+                      _reminderHour = dt.hour;
+                      _reminderMinute = dt.minute;
+                    },
+                  ),
+                ),
+              ],
             ),
-          ],
+          ),
         ),
       ),
     );
@@ -634,39 +649,52 @@ class _DatePickerSheetState extends State<_DatePickerSheet> {
   @override
   Widget build(BuildContext context) {
     final bottomInset = MediaQuery.of(context).viewInsets.bottom;
-    return Container(
-      height: 300 + bottomInset,
-      decoration: BoxDecoration(
-        color: context.appThemeColors.surface,
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(16)),
+    final surface = CupertinoTheme.of(context).scaffoldBackgroundColor;
+    return ClipRRect(
+      borderRadius: const BorderRadius.only(
+        topLeft: Radius.circular(GlassRadius.xl),
+        topRight: Radius.circular(GlassRadius.xl),
       ),
-      child: Column(
-        children: [
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                CupertinoButton(
-                  child: const Text('Cancel'),
-                  onPressed: () => Navigator.pop(context),
-                ),
-                CupertinoButton(
-                  child: const Text('Done'),
-                  onPressed: () => Navigator.pop(context, _selected),
-                ),
-              ],
+      child: BackdropFilter(
+        filter: ui.ImageFilter.blur(sigmaX: GlassTokens.blurSigma, sigmaY: GlassTokens.blurSigma),
+        child: Container(
+          height: 300 + bottomInset,
+          decoration: BoxDecoration(
+            color: surface.withValues(alpha: GlassTokens.opacity),
+            borderRadius: const BorderRadius.only(
+              topLeft: Radius.circular(GlassRadius.xl),
+              topRight: Radius.circular(GlassRadius.xl),
             ),
           ),
-          Expanded(
-            child: CupertinoDatePicker(
-              initialDateTime: widget.initialDate,
-              mode: CupertinoDatePickerMode.date,
-              minimumDate: DateTime(2020),
-              onDateTimeChanged: (dt) => _selected = dt,
-            ),
+          child: Column(
+            children: [
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    CupertinoButton(
+                      child: const Text('Cancel'),
+                      onPressed: () => Navigator.pop(context),
+                    ),
+                    CupertinoButton(
+                      child: const Text('Done'),
+                      onPressed: () => Navigator.pop(context, _selected),
+                    ),
+                  ],
+                ),
+              ),
+              Expanded(
+                child: CupertinoDatePicker(
+                  initialDateTime: widget.initialDate,
+                  mode: CupertinoDatePickerMode.date,
+                  minimumDate: DateTime(2020),
+                  onDateTimeChanged: (dt) => _selected = dt,
+                ),
+              ),
+            ],
           ),
-        ],
+        ),
       ),
     );
   }

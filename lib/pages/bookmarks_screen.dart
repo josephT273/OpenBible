@@ -4,7 +4,8 @@ import 'package:openbible/database/app_database.dart';
 import 'package:openbible/models/verse_bookmark.dart';
 import 'package:openbible/theme/app_theme.dart';
 import 'package:openbible/theme/tokens.dart';
-import 'package:openbible/widgets/app_card.dart';
+import 'package:openbible/widgets/glass_card.dart';
+import 'package:openbible/widgets/glass_navigation_bar.dart';
 import 'package:openbible/widgets/app_empty_state.dart';
 
 class BookmarksScreen extends StatefulWidget {
@@ -103,7 +104,7 @@ class _BookmarksScreenState extends State<BookmarksScreen> {
 
     return CupertinoPageScaffold(
       backgroundColor: surface,
-      navigationBar: CupertinoNavigationBar(
+      navigationBar: GlassNavigationBar(
         middle: _isSearching
             ? CupertinoTextField(
                 controller: _searchController,
@@ -157,7 +158,7 @@ class _BookmarksScreenState extends State<BookmarksScreen> {
                       final accentColor = bookmark.color != null
                           ? Color(bookmark.color!)
                           : primary;
-                      return AppCard(
+                      return GlassCard(
                         margin: const EdgeInsets.only(bottom: AppSpacing.md),
                         padding: EdgeInsets.zero,
                         onTap: () => _navigateToVerse(bookmark),

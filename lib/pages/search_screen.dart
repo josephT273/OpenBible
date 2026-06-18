@@ -9,6 +9,7 @@ import 'package:openbible/utils/services.dart';
 import 'package:openbible/widgets/app_empty_state.dart';
 import 'package:openbible/widgets/glass_card.dart';
 import 'package:openbible/widgets/glass_chip.dart';
+import 'package:openbible/widgets/glass_navigation_bar.dart';
 import 'package:openbible/widgets/glass_search_bar.dart';
 import 'package:provider/provider.dart';
 
@@ -246,7 +247,7 @@ class _SearchScreenState extends State<SearchScreen> {
     return CupertinoPageScaffold(
       backgroundColor: context.appThemeColors.surface,
       resizeToAvoidBottomInset: false,
-      navigationBar: CupertinoNavigationBar(
+      navigationBar: GlassNavigationBar(
         middle: SizedBox(
           height: 50,
           child: GlassSearchBar(

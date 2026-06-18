@@ -4,6 +4,7 @@ import 'package:openbible/providers/app_streak_provider.dart';
 import 'package:openbible/theme/app_theme.dart';
 import 'package:openbible/utils/app_routes.dart';
 import 'package:openbible/providers/reading_plan_provider.dart';
+import 'package:openbible/widgets/glass_navigation_bar.dart';
 import 'package:openbible/widgets/reading_heatmap_widget.dart';
 import 'package:provider/provider.dart';
 
@@ -25,7 +26,7 @@ class ReadingPlanDashboard extends StatelessWidget {
 
         return CupertinoPageScaffold(
           backgroundColor: context.appThemeColors.background,
-          navigationBar: CupertinoNavigationBar(
+          navigationBar: GlassNavigationBar(
             leading: CupertinoButton(
               padding: EdgeInsets.zero,
               child: const Icon(CupertinoIcons.back),

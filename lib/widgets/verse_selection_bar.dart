@@ -7,6 +7,7 @@ import 'package:fluttertoast/fluttertoast.dart';
 import 'package:openbible/theme/app_theme.dart';
 import 'package:openbible/theme/colors.dart';
 import 'package:openbible/theme/tokens.dart';
+import 'package:openbible/widgets/glass_dialog.dart';
 import 'package:openbible/utils/app_routes.dart';
 import 'package:share_plus/share_plus.dart';
 
@@ -339,38 +340,36 @@ class VerseSelectionBar extends StatelessWidget {
     final label = context.appThemeColors.textPrimary;
     final secondaryLabel = context.appThemeColors.textSecondary;
 
-    showCupertinoDialog(
-      context: context,
-      builder: (ctx) => CupertinoAlertDialog(
-        title: Text('Note for $reference'),
-        content: Padding(
-          padding: const EdgeInsets.only(top: AppSpacing.sm),
-          child: CupertinoTextField(
-            controller: controller,
-            maxLines: 3,
-            placeholder: 'Add a personal note...',
-            style: TextStyle(color: label, decoration: TextDecoration.none),
-            placeholderStyle: TextStyle(
-              color: secondaryLabel,
-              decoration: TextDecoration.none,
-            ),
+    GlassDialog.show(
+      context,
+      title: Text('Note for $reference'),
+      content: Padding(
+        padding: const EdgeInsets.only(top: AppSpacing.sm),
+        child: CupertinoTextField(
+          controller: controller,
+          maxLines: 3,
+          placeholder: 'Add a personal note...',
+          style: TextStyle(color: label, decoration: TextDecoration.none),
+          placeholderStyle: TextStyle(
+            color: secondaryLabel,
+            decoration: TextDecoration.none,
           ),
         ),
-        actions: [
-          CupertinoDialogAction(
-            onPressed: () => Navigator.pop(ctx),
-            child: const Text('Cancel'),
-          ),
-          CupertinoDialogAction(
-            isDefaultAction: true,
-            onPressed: () async {
-              if (ctx.mounted) Navigator.pop(ctx);
-              _showToast('Note saved');
-            },
-            child: const Text('Save'),
-          ),
-        ],
       ),
+      actions: [
+        GlassDialogAction(
+          onPressed: () => Navigator.pop(context),
+          child: const Text('Cancel'),
+        ),
+        GlassDialogAction(
+          isDefaultAction: true,
+          onPressed: () async {
+            if (context.mounted) Navigator.pop(context);
+            _showToast('Note saved');
+          },
+          child: const Text('Save'),
+        ),
+      ],
     );
   }
 

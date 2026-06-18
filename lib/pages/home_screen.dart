@@ -13,6 +13,7 @@ import 'package:openbible/utils/installer.dart';
 import 'package:openbible/utils/update_service.dart';
 import 'package:openbible/widgets/daily_verse_widget.dart';
 import 'package:openbible/widgets/glass_card.dart';
+import 'package:openbible/widgets/glass_dialog.dart';
 import 'package:openbible/widgets/glass_navigation_bar.dart';
 import 'package:openbible/widgets/reading_plan_progress_widget.dart';
 import 'package:provider/provider.dart';
@@ -93,32 +94,29 @@ void _showUpdateDialog(UpdateInfo info) {
   final ctx = navigatorKey.currentContext;
   if (ctx == null) return;
   _isUpdateDialogShowing = true;
-  showCupertinoDialog(
-    context: ctx,
-    barrierDismissible: false,
-    builder: (context) => CupertinoAlertDialog(
-      title: Text('Update Available (v${info.version})'),
-      content: Text(info.releaseNotes),
-      actions: [
-        CupertinoDialogAction(
-          onPressed: () {
-            _isUpdateDialogShowing = false;
-            _saveSnooze(info.version);
-            Navigator.pop(context);
-          },
-          child: const Text('Later'),
-        ),
-        CupertinoDialogAction(
-          isDefaultAction: true,
-          onPressed: () async {
-            _isUpdateDialogShowing = false;
-            Navigator.pop(context);
-            await _downloadAndInstall(info);
-          },
-          child: const Text('Install Now'),
-        ),
-      ],
-    ),
+  GlassDialog.show(
+    ctx,
+    title: Text('Update Available (v${info.version})'),
+    content: Text(info.releaseNotes),
+    actions: [
+      GlassDialogAction(
+        onPressed: () {
+          _isUpdateDialogShowing = false;
+          _saveSnooze(info.version);
+          Navigator.pop(ctx);
+        },
+        child: const Text('Later'),
+      ),
+      GlassDialogAction(
+        isDefaultAction: true,
+        onPressed: () async {
+          _isUpdateDialogShowing = false;
+          Navigator.pop(ctx);
+          await _downloadAndInstall(info);
+        },
+        child: const Text('Install Now'),
+      ),
+    ],
   );
 }
 
@@ -129,51 +127,49 @@ Future<void> _downloadAndInstall(UpdateInfo info) async {
   final ctx = navigatorKey.currentContext;
   if (ctx == null) return;
 
-  showCupertinoDialog(
-    context: ctx,
-    barrierDismissible: false,
-    builder: (context) => CupertinoAlertDialog(
-      title: const Text('Downloading update...'),
-      content: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          const SizedBox(height: 8),
-          ValueListenableBuilder<double>(
-            valueListenable: progressNotifier,
-            builder: (context, value, child) {
-              return ClipRRect(
-                borderRadius: BorderRadius.circular(4),
-                child: SizedBox(
-                  height: 6,
-                  child: Row(
-                    children: [
+  GlassDialog.show(
+    ctx,
+    title: const Text('Downloading update...'),
+    content: Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        const SizedBox(height: 8),
+        ValueListenableBuilder<double>(
+          valueListenable: progressNotifier,
+          builder: (context, value, child) {
+            return ClipRRect(
+              borderRadius: BorderRadius.circular(4),
+              child: SizedBox(
+                height: 6,
+                child: Row(
+                  children: [
+                    Flexible(
+                      flex: (value * 100).round().clamp(0, 100),
+                      child: Container(color: CupertinoColors.activeBlue),
+                    ),
+                    if (value < 1.0)
                       Flexible(
-                        flex: (value * 100).round().clamp(0, 100),
-                        child: Container(color: CupertinoColors.activeBlue),
-                      ),
-                      if (value < 1.0)
-                        Flexible(
-                          flex: (100 - (value * 100).round()).clamp(0, 100),
-                          child: Container(
-                            color: context.appThemeColors.navBarInactive
-                                .withValues(alpha: 0.3),
-                          ),
+                        flex: (100 - (value * 100).round()).clamp(0, 100),
+                        child: Container(
+                          color: context.appThemeColors.navBarInactive
+                              .withValues(alpha: 0.3),
                         ),
-                    ],
-                  ),
+                      ),
+                  ],
                 ),
-              );
-            },
-          ),
-          const SizedBox(height: 8),
-          ValueListenableBuilder<double>(
-            valueListenable: progressNotifier,
-            builder: (context, value, child) =>
-                Text('${(value * 100).toStringAsFixed(0)}%'),
-          ),
-        ],
-      ),
+              ),
+            );
+          },
+        ),
+        const SizedBox(height: 8),
+        ValueListenableBuilder<double>(
+          valueListenable: progressNotifier,
+          builder: (context, value, child) =>
+              Text('${(value * 100).toStringAsFixed(0)}%'),
+        ),
+      ],
     ),
+    actions: const [],
   );
 
   final localPath = await UpdateService.downloadUpdate(
@@ -209,18 +205,16 @@ Future<void> _downloadAndInstall(UpdateInfo info) async {
 void _showErrorDialog(String message) {
   final ctx = navigatorKey.currentContext;
   if (ctx == null) return;
-  showCupertinoDialog(
-    context: ctx,
-    builder: (context) => CupertinoAlertDialog(
-      title: const Text('Update Failed'),
-      content: Text(message),
-      actions: [
-        CupertinoDialogAction(
-          onPressed: () => Navigator.pop(context),
-          child: const Text('OK'),
-        ),
-      ],
-    ),
+  GlassDialog.show(
+    ctx,
+    title: const Text('Update Failed'),
+    content: Text(message),
+    actions: [
+      GlassDialogAction(
+        onPressed: () => Navigator.pop(ctx),
+        child: const Text('OK'),
+      ),
+    ],
   );
 }
 

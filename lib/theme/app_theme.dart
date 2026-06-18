@@ -10,7 +10,7 @@ export 'theme_presets.dart';
 
 extension AppThemeContext on BuildContext {
   AppThemeColors get appThemeColors =>
-      Provider.of<AppThemeProvider>(this).colors;
+      Provider.of<AppThemeProvider>(this, listen: false).colors;
   AppThemeProvider get appThemeProvider =>
       Provider.of<AppThemeProvider>(this, listen: false);
 }

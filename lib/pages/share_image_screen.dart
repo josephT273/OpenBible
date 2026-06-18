@@ -7,6 +7,8 @@ import 'package:flutter/rendering.dart';
 import 'package:fluttertoast/fluttertoast.dart';
 import 'package:gal/gal.dart';
 import 'package:openbible/theme/app_theme.dart';
+import 'package:openbible/widgets/glass_dialog.dart';
+import 'package:openbible/widgets/glass_navigation_bar.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:provider/provider.dart';
 import 'package:share_plus/share_plus.dart';
@@ -229,7 +231,7 @@ class _ShareImageScreenState extends State<ShareImageScreen>
   @override
   Widget build(BuildContext context) {
     return CupertinoPageScaffold(
-      navigationBar: CupertinoNavigationBar(middle: Text("Share")),
+      navigationBar: GlassNavigationBar(middle: Text("Share")),
       child: Column(
         children: [
           Expanded(
@@ -733,18 +735,16 @@ class _ShareImageScreenState extends State<ShareImageScreen>
       }
     } catch (e) {
       if (mounted) {
-        showCupertinoDialog(
-          context: context,
-          builder: (ctx) => CupertinoAlertDialog(
-            title: const Text('Error'),
-            content: Text('Failed to save: $e'),
-            actions: [
-              CupertinoDialogAction(
-                onPressed: () => Navigator.pop(ctx),
-                child: const Text('OK'),
-              ),
-            ],
-          ),
+        GlassDialog.show(
+          context,
+          title: const Text('Error'),
+          content: Text('Failed to save: $e'),
+          actions: [
+            GlassDialogAction(
+              onPressed: () => Navigator.pop(context),
+              child: const Text('OK'),
+            ),
+          ],
         );
       }
     } finally {}
@@ -776,18 +776,16 @@ class _ShareImageScreenState extends State<ShareImageScreen>
       );
     } catch (e) {
       if (mounted) {
-        showCupertinoDialog(
-          context: context,
-          builder: (ctx) => CupertinoAlertDialog(
-            title: const Text('Error'),
-            content: Text('Failed to share image: $e'),
-            actions: [
-              CupertinoDialogAction(
-                onPressed: () => Navigator.pop(ctx),
-                child: const Text('OK'),
-              ),
-            ],
-          ),
+        GlassDialog.show(
+          context,
+          title: const Text('Error'),
+          content: Text('Failed to share image: $e'),
+          actions: [
+            GlassDialogAction(
+              onPressed: () => Navigator.pop(context),
+              child: const Text('OK'),
+            ),
+          ],
         );
       }
     } finally {}

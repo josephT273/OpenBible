@@ -3,6 +3,8 @@ import 'package:flutter/cupertino.dart';
 import 'package:openbible/theme/app_theme.dart';
 import 'package:openbible/utils/app_routes.dart';
 import 'package:openbible/utils/daily_verse.dart';
+import 'package:openbible/widgets/glass_card.dart';
+import 'package:openbible/widgets/glass_navigation_bar.dart';
 import 'package:openbible/widgets/verse_actions_notes.dart';
 import 'package:provider/provider.dart';
 
@@ -95,13 +97,11 @@ class _DailyVerseWidgetState extends State<DailyVerseWidget>
               },
               child: Transform.scale(
                 scale: isCompact ? 1.0 : _pulseAnimation.value,
-                child: Container(
+                child: GlassCard(
                   margin: const EdgeInsets.all(16),
                   padding: const EdgeInsets.all(20),
-                  decoration: BoxDecoration(
-                    color: cardColor,
-                    borderRadius: BorderRadius.circular(16),
-                  ),
+                  color: cardColor,
+                  borderRadius: 16,
                   child:
                       (dailyVerse.todayVerse["text"] as String? ?? "").isEmpty
                       ? const Center(child: CupertinoActivityIndicator())
@@ -304,13 +304,11 @@ class DailyVerseWidgetSettings extends StatelessWidget {
       ],
     );
 
-    return Container(
+    return GlassCard(
       margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
       padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: cardColor,
-        borderRadius: BorderRadius.circular(12),
-      ),
+      color: cardColor,
+      borderRadius: 12,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -366,7 +364,7 @@ class DailyVerseDetailPage extends StatelessWidget {
 
     return CupertinoPageScaffold(
       backgroundColor: bg,
-      navigationBar: CupertinoNavigationBar(middle: const Text('Daily Verse')),
+      navigationBar: GlassNavigationBar(middle: const Text('Daily Verse')),
       child: SafeArea(
         child: Center(
           child: SingleChildScrollView(
@@ -380,14 +378,12 @@ class DailyVerseDetailPage extends StatelessWidget {
                   child: toContext.widget,
                 );
               },
-              child: Container(
-                width: double.infinity,
+              child: ConstrainedBox(
                 constraints: const BoxConstraints(maxWidth: 700),
-                padding: const EdgeInsets.all(32),
-                decoration: BoxDecoration(
+                child: GlassCard(
+                  padding: const EdgeInsets.all(32),
                   color: cardColor,
-                  borderRadius: BorderRadius.circular(24),
-                ),
+                  borderRadius: 24,
                 child: SingleChildScrollView(
                   physics: const ClampingScrollPhysics(),
                   child: Column(
@@ -458,6 +454,7 @@ class DailyVerseDetailPage extends StatelessWidget {
                         },
                       ),
                     ],
+                  ),
                   ),
                 ),
               ),
