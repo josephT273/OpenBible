@@ -9,7 +9,7 @@ import 'package:openbible/models/notes.dart';
 import 'package:openbible/theme/app_theme.dart';
 import 'package:openbible/theme/colors.dart';
 import 'package:openbible/theme/tokens.dart';
-import 'package:openbible/widgets/glass_dialog.dart';
+import 'package:openbible/widgets/glass_bottom_sheet.dart';
 import 'package:openbible/utils/app_routes.dart';
 import 'package:share_plus/share_plus.dart';
 
@@ -341,57 +341,71 @@ class VerseSelectionBar extends StatelessWidget {
     final controller = TextEditingController();
     final label = context.appThemeColors.textPrimary;
     final secondaryLabel = context.appThemeColors.textSecondary;
+    final primary = CupertinoTheme.of(context).primaryColor;
 
-    GlassDialog.show(
+    final surface = CupertinoTheme.of(context).scaffoldBackgroundColor;
+
+    GlassBottomSheet.show(
       context,
-      title: Text('Note for $reference'),
-      content: Padding(
-        padding: const EdgeInsets.only(top: AppSpacing.sm),
-        child: CupertinoTextField(
-          controller: controller,
-          maxLines: 3,
-          placeholder: 'Add a personal note...',
-          style: TextStyle(color: label, decoration: TextDecoration.none),
-          placeholderStyle: TextStyle(
-            color: secondaryLabel,
-            decoration: TextDecoration.none,
-          ),
+      title: 'Note for $reference',
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(AppSpacing.lg, 0, AppSpacing.lg, AppSpacing.lg),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.end,
+          children: [
+            CupertinoTextField(
+              controller: controller,
+              maxLines: 4,
+              placeholder: 'Add a personal note...',
+              padding: const EdgeInsets.all(AppSpacing.md),
+              decoration: BoxDecoration(
+                color: surface.withValues(alpha: 0.3),
+                borderRadius: AppRadius.mdBr,
+                border: Border.all(
+                  color: context.appThemeColors.divider.withValues(alpha: 0.15),
+                ),
+              ),
+              style: TextStyle(color: label, decoration: TextDecoration.none),
+              placeholderStyle: TextStyle(
+                color: secondaryLabel,
+                decoration: TextDecoration.none,
+              ),
+            ),
+            const SizedBox(height: AppSpacing.md),
+            CupertinoButton(
+              color: primary,
+              borderRadius: BorderRadius.circular(GlassRadius.medium),
+              padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 10),
+              onPressed: () async {
+                final noteText = controller.text.trim();
+                if (noteText.isEmpty) return;
+                final now = DateTime.now();
+                await NoteDatabase().addNote(
+                  Note(
+                    title: reference,
+                    content: noteText,
+                    verse: combinedText,
+                    verseReference: reference,
+                    book: book,
+                    chapter: chapter,
+                    verseNumber: verseNumbers.join(', '),
+                    date: now,
+                    isBookmark: false,
+                    isLocalOnly: true,
+                  ),
+                );
+                if (context.mounted) Navigator.pop(context);
+                _showToast('Note saved');
+              },
+              child: const Text(
+                'Save Note',
+                style: TextStyle(color: CupertinoColors.white),
+              ),
+            ),
+          ],
         ),
       ),
-      actions: [
-        GlassDialogAction(
-          onPressed: () => Navigator.pop(context),
-          child: const Text('Cancel'),
-        ),
-        GlassDialogAction(
-          isDefaultAction: true,
-          onPressed: () async {
-            final noteText = controller.text.trim();
-            if (noteText.isEmpty) {
-              if (context.mounted) Navigator.pop(context);
-              return;
-            }
-            final now = DateTime.now();
-            await NoteDatabase().addNote(
-              Note(
-                title: reference,
-                content: noteText,
-                verse: combinedText,
-                verseReference: reference,
-                book: book,
-                chapter: chapter,
-                verseNumber: verseNumbers.join(', '),
-                date: now,
-                isBookmark: false,
-                isLocalOnly: true,
-              ),
-            );
-            if (context.mounted) Navigator.pop(context);
-            _showToast('Note saved');
-          },
-          child: const Text('Save'),
-        ),
-      ],
     );
   }
 
