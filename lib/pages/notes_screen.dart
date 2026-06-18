@@ -6,6 +6,7 @@ import 'package:openbible/models/verse_bookmark.dart';
 import 'package:openbible/theme/app_theme.dart';
 import 'package:openbible/theme/tokens.dart';
 import 'package:openbible/utils/app_routes.dart';
+import 'package:openbible/widgets/glass_card.dart';
 import 'package:openbible/widgets/glass_navigation_bar.dart';
 
 class NotesScreen extends StatefulWidget {
@@ -131,11 +132,19 @@ class _NotesScreenState extends State<NotesScreen> {
       child: SafeArea(
         child: Column(
           children: [
-            Padding(
+            GlassCard(
+              margin: EdgeInsets.zero,
               padding: const EdgeInsets.symmetric(
                 horizontal: AppSpacing.lg,
                 vertical: AppSpacing.sm,
               ),
+              shadows: [
+                BoxShadow(
+                  color: CupertinoColors.black.withValues(alpha: 0.06),
+                  blurRadius: 4,
+                  offset: const Offset(0, 2),
+                ),
+              ],
               child: CupertinoSlidingSegmentedControl<int>(
                 groupValue: _tabIndex,
                 onValueChanged: (v) => setState(() => _tabIndex = v ?? 0),
@@ -291,19 +300,22 @@ class _NotesScreenState extends State<NotesScreen> {
     Color label,
     Color secondaryLabel,
   ) {
-    return GestureDetector(
+    return GlassCard(
       onTap: () => _openNoteEditor(note),
-      child: Container(
-        margin: const EdgeInsets.only(bottom: AppSpacing.md),
-        padding: AppSpacing.cardPadding,
-        decoration: BoxDecoration(
-          color: surface,
-          borderRadius: AppRadius.mdBr,
-          border: Border.all(
-            color: context.appThemeColors.divider.withValues(alpha: 0.5),
-          ),
+      padding: AppSpacing.cardPadding,
+      shadows: [
+        BoxShadow(
+          color: CupertinoColors.black.withValues(alpha: 0.08),
+          blurRadius: 4,
+          offset: const Offset(0, 2),
         ),
-        child: Column(
+        BoxShadow(
+          color: CupertinoColors.black.withValues(alpha: 0.1),
+          blurRadius: 12,
+          offset: const Offset(0, 4),
+        ),
+      ],
+      child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Row(
@@ -366,7 +378,6 @@ class _NotesScreenState extends State<NotesScreen> {
               ),
             ),
           ],
-        ),
       ),
     );
   }
@@ -378,16 +389,20 @@ class _NotesScreenState extends State<NotesScreen> {
     Color label,
     Color secondaryLabel,
   ) {
-    return Container(
-      margin: const EdgeInsets.only(bottom: AppSpacing.md),
+    return GlassCard(
       padding: AppSpacing.cardPadding,
-      decoration: BoxDecoration(
-        color: surface,
-        borderRadius: AppRadius.mdBr,
-        border: Border.all(
-          color: context.appThemeColors.divider.withValues(alpha: 0.5),
+      shadows: [
+        BoxShadow(
+          color: CupertinoColors.black.withValues(alpha: 0.08),
+          blurRadius: 4,
+          offset: const Offset(0, 2),
         ),
-      ),
+        BoxShadow(
+          color: CupertinoColors.black.withValues(alpha: 0.1),
+          blurRadius: 12,
+          offset: const Offset(0, 4),
+        ),
+      ],
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [

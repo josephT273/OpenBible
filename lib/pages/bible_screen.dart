@@ -779,8 +779,9 @@ class _BibleScreenState extends State<BibleScreen> with WidgetsBindingObserver {
 
   void _showRecentModal() {
     final primary = CupertinoTheme.of(context).primaryColor;
-    final label = context.appThemeColors.textPrimary;
-    final secondaryLabel = context.appThemeColors.textSecondary;
+    final colors = Provider.of<AppThemeProvider>(context, listen: false).colors;
+    final label = colors.textPrimary;
+    final secondaryLabel = colors.textSecondary;
 
     GlassBottomSheet.show(
       context,

@@ -84,14 +84,14 @@ void main() {
     test('all bookmark colors are non-transparent', () {
       for (final entry in kThemePresets.entries) {
         for (final c in entry.value.bookmarkColors) {
-          expect(c.alpha, greaterThan(0));
+          expect(c.a, greaterThan(0));
         }
       }
     });
 
     test('primary color is non-transparent for all themes', () {
       for (final entry in kThemePresets.entries) {
-        expect(entry.value.primary.alpha, greaterThan(0));
+        expect(entry.value.primary.a, greaterThan(0));
       }
     });
 

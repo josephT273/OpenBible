@@ -1,17 +1,41 @@
 import 'package:flutter/foundation.dart';
-import 'package:openbible/models/verse_bookmark.dart' as bookmark_model;
+import 'package:openbible/database/bookmark_database.dart';
 import 'package:openbible/database/app_database.dart'
     if (dart.library.html) 'package:openbible/database/app_database_web.dart'
     as drift_db;
+import 'package:openbible/models/verse_bookmark.dart' as bookmark_model;
+
+class _AppDatabaseAdapter implements BookmarkDatabase {
+  final drift_db.AppDatabase _db;
+  _AppDatabaseAdapter(this._db);
+
+  @override
+  Future<List<bookmark_model.VerseBookmark>> getAllBookmarks() =>
+      _db.getAllBookmarks();
+
+  @override
+  Future<int> addBookmark(bookmark_model.VerseBookmark bookmark) =>
+      _db.addBookmark(bookmark);
+
+  @override
+  Future<bool> updateBookmark(bookmark_model.VerseBookmark bookmark) =>
+      _db.updateBookmark(bookmark);
+
+  @override
+  Future<int> deleteBookmark(bookmark_model.VerseBookmark bookmark) =>
+      _db.deleteBookmark(bookmark);
+
+  @override
+  Future<void> clearAllBookmarks() => _db.clearAllBookmarks();
+}
 
 class VerseBookmarkProvider extends ChangeNotifier {
-  late drift_db.AppDatabase _db;
+  final BookmarkDatabase _db;
   List<bookmark_model.VerseBookmark> _bookmarks = [];
   bool _isInitialized = false;
 
-  VerseBookmarkProvider() {
-    _db = drift_db.AppDatabase.instance;
-  }
+  VerseBookmarkProvider({BookmarkDatabase? database})
+      : _db = database ?? _AppDatabaseAdapter(drift_db.AppDatabase.instance);
 
   List<bookmark_model.VerseBookmark> get bookmarks =>
       List.unmodifiable(_bookmarks);

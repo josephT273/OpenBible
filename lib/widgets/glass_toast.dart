@@ -2,10 +2,11 @@ import 'dart:ui' as ui;
 import 'package:flutter/cupertino.dart';
 import 'package:openbible/theme/app_theme.dart';
 import 'package:openbible/theme/tokens.dart';
+import 'package:provider/provider.dart';
 
 class GlassToast {
   static void show(BuildContext context, String message, {Duration duration = const Duration(seconds: 2)}) {
-    final themeColors = context.appThemeColors;
+    final themeColors = Provider.of<AppThemeProvider>(context, listen: false).colors;
     final overlay = Overlay.of(context);
     
     final borderCol = themeColors.divider.withValues(alpha: GlassTokens.borderOpacity);
