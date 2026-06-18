@@ -62,7 +62,6 @@ flutter:
     - assets/referance/catena_commentaries.sqlite
     - assets/referance/ethiopian_orthodox_lectionary.sqlite
     - assets/referance/mekane_eyesus_lectionary.sqlite
-    - assets/referance/main.sqlite
     - assets/referance/amh_references.sqlite
   # Enable these for release builds to optimize size
   # Note: tree-shaking is enabled by default in release mode
