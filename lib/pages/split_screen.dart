@@ -5,6 +5,8 @@ import 'package:openbible/theme/tokens.dart';
 import 'package:openbible/utils/app_routes.dart';
 import 'package:openbible/utils/bible_class.dart';
 import 'package:openbible/utils/services.dart';
+import 'package:openbible/widgets/glass_bottom_sheet.dart';
+import 'package:openbible/widgets/glass_navigation_bar.dart';
 import 'package:provider/provider.dart';
 
 class SplitScreenReader extends StatefulWidget {
@@ -56,84 +58,59 @@ class _SplitScreenReaderState extends State<SplitScreenReader> {
   void _pickVersion(bool isA) {
     final provider = context.read<BibleProvider>();
     final primary = CupertinoTheme.of(context).primaryColor;
-    final surface = CupertinoTheme.of(context).scaffoldBackgroundColor;
     final label = context.appThemeColors.textPrimary;
     final secondaryLabel = context.appThemeColors.textSecondary;
 
-    showCupertinoModalPopup(
-      context: context,
-      builder: (ctx) => Container(
-        color: surface,
-        child: SafeArea(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Padding(
-                padding: const EdgeInsets.all(AppSpacing.lg),
-                child: Text(
-                  'Select Version',
-                  style: TextStyle(
-                    fontSize: AppFontSize.title,
-                    fontWeight: AppFontWeight.semibold,
-                    color: label,
-                    decoration: TextDecoration.none,
+    GlassBottomSheet.show(
+      context,
+      title: 'Select Version',
+      maxHeight: 300,
+      child: ListView(
+        shrinkWrap: true,
+        children: provider.versions.map((v) {
+          final current = isA ? _versionA : _versionB;
+          final isSelected = v.file == current;
+          return GestureDetector(
+            onTap: () {
+              Navigator.pop(context);
+              setState(() {
+                if (isA) {
+                  _versionA = v.file;
+                  _futureA = _load(_book, _versionA);
+                } else {
+                  _versionB = v.file;
+                  _futureB = _load(_book, _versionB);
+                }
+              });
+            },
+            child: Container(
+              padding: const EdgeInsets.symmetric(
+                horizontal: AppSpacing.lg,
+                vertical: AppSpacing.md + 2,
+              ),
+              child: Row(
+                children: [
+                  Icon(
+                    isSelected
+                        ? CupertinoIcons.checkmark_circle_fill
+                        : CupertinoIcons.circle,
+                    color: isSelected ? primary : secondaryLabel,
+                    size: AppIconSize.medium,
                   ),
-                ),
+                  const SizedBox(width: AppSpacing.md),
+                  Text(
+                    v.name,
+                    style: TextStyle(
+                      fontSize: AppFontSize.body + 1,
+                      color: label,
+                      decoration: TextDecoration.none,
+                    ),
+                  ),
+                ],
               ),
-              Container(height: 0.5, color: context.appThemeColors.divider),
-              ConstrainedBox(
-                constraints: const BoxConstraints(maxHeight: 300),
-                child: ListView(
-                  shrinkWrap: true,
-                  children: provider.versions.map((v) {
-                    final current = isA ? _versionA : _versionB;
-                    final isSelected = v.file == current;
-                    return GestureDetector(
-                      onTap: () {
-                        Navigator.pop(ctx);
-                        setState(() {
-                          if (isA) {
-                            _versionA = v.file;
-                            _futureA = _load(_book, _versionA);
-                          } else {
-                            _versionB = v.file;
-                            _futureB = _load(_book, _versionB);
-                          }
-                        });
-                      },
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: AppSpacing.lg,
-                          vertical: AppSpacing.md + 2,
-                        ),
-                        child: Row(
-                          children: [
-                            Icon(
-                              isSelected
-                                  ? CupertinoIcons.checkmark_circle_fill
-                                  : CupertinoIcons.circle,
-                              color: isSelected ? primary : secondaryLabel,
-                              size: AppIconSize.medium,
-                            ),
-                            const SizedBox(width: AppSpacing.md),
-                            Text(
-                              v.name,
-                              style: TextStyle(
-                                fontSize: AppFontSize.body + 1,
-                                color: label,
-                                decoration: TextDecoration.none,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    );
-                  }).toList(),
-                ),
-              ),
-            ],
-          ),
-        ),
+            ),
+          );
+        }).toList(),
       ),
     );
   }
@@ -169,7 +146,7 @@ class _SplitScreenReaderState extends State<SplitScreenReader> {
     final paneB = _buildPane(false);
 
     return CupertinoPageScaffold(
-      navigationBar: CupertinoNavigationBar(
+      navigationBar: GlassNavigationBar(
         middle: const Text('Split Reading'),
         trailing: CupertinoButton(
           padding: EdgeInsets.zero,

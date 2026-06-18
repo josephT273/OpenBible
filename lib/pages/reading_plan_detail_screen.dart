@@ -1,9 +1,13 @@
+import 'dart:ui' as ui;
 import 'package:flutter/cupertino.dart';
 import 'package:openbible/models/reading_plan.dart';
 import 'package:openbible/pages/reading_plan_reader_screen.dart';
 import 'package:openbible/pages/reading_plan_setup_screen.dart';
 import 'package:openbible/providers/reading_plan_provider.dart';
 import 'package:openbible/theme/app_theme.dart';
+import 'package:openbible/theme/tokens.dart';
+import 'package:openbible/widgets/glass_dialog.dart';
+import 'package:openbible/widgets/glass_navigation_bar.dart';
 import 'package:provider/provider.dart';
 
 class ReadingPlanDetailScreen extends StatelessWidget {
@@ -29,7 +33,7 @@ class ReadingPlanDetailScreen extends StatelessWidget {
 
         return CupertinoPageScaffold(
           backgroundColor: context.appThemeColors.background,
-          navigationBar: CupertinoNavigationBar(
+          navigationBar: GlassNavigationBar(
             leading: CupertinoButton(
               padding: EdgeInsets.zero,
               child: const Icon(CupertinoIcons.back),
@@ -251,81 +255,96 @@ class ReadingPlanDetailScreen extends StatelessWidget {
           final primary = CupertinoTheme.of(ctx).primaryColor;
           final label = ctx.appThemeColors.textPrimary;
 
-          return Container(
-            color: surface,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Container(
-                  height: 44,
-                  alignment: Alignment.centerRight,
-                  child: Row(
-                    children: [
-                      CupertinoButton(
-                        padding: const EdgeInsets.symmetric(horizontal: 16),
-                        onPressed: () => Navigator.pop(ctx),
-                        child: const Text('Cancel'),
-                      ),
-                      const Spacer(),
-                      CupertinoButton(
-                        padding: const EdgeInsets.symmetric(horizontal: 16),
-                        onPressed: () {
-                          Navigator.pop(ctx);
-                          provider.updatePlanReminder(
-                            planId: currentPlan.id,
-                            reminderEnabled: localEnabled,
-                            reminderHour: localHour,
-                            reminderMinute: localMinute,
-                          );
-                        },
-                        child: Text('Save', style: TextStyle(color: primary)),
-                      ),
-                    ],
+          return ClipRRect(
+            borderRadius: const BorderRadius.only(
+              topLeft: Radius.circular(GlassRadius.xl),
+              topRight: Radius.circular(GlassRadius.xl),
+            ),
+            child: BackdropFilter(
+              filter: ui.ImageFilter.blur(sigmaX: GlassTokens.blurSigma, sigmaY: GlassTokens.blurSigma),
+              child: Container(
+                decoration: BoxDecoration(
+                  color: surface.withValues(alpha: GlassTokens.opacity),
+                  borderRadius: const BorderRadius.only(
+                    topLeft: Radius.circular(GlassRadius.xl),
+                    topRight: Radius.circular(GlassRadius.xl),
                   ),
                 ),
-                Container(
-                  height: 0.5,
-                  color: context.appThemeColors.divider,
-                ),
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                  child: Row(
-                    children: [
-                      Text(
-                        'Enable Reminder',
-                        style: TextStyle(
-                          fontSize: 16,
-                          color: label,
-                          decoration: TextDecoration.none,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Container(
+                      height: 44,
+                      alignment: Alignment.centerRight,
+                      child: Row(
+                        children: [
+                          CupertinoButton(
+                            padding: const EdgeInsets.symmetric(horizontal: 16),
+                            onPressed: () => Navigator.pop(ctx),
+                            child: const Text('Cancel'),
+                          ),
+                          const Spacer(),
+                          CupertinoButton(
+                            padding: const EdgeInsets.symmetric(horizontal: 16),
+                            onPressed: () {
+                              Navigator.pop(ctx);
+                              provider.updatePlanReminder(
+                                planId: currentPlan.id,
+                                reminderEnabled: localEnabled,
+                                reminderHour: localHour,
+                                reminderMinute: localMinute,
+                              );
+                            },
+                            child: Text('Save', style: TextStyle(color: primary)),
+                          ),
+                        ],
+                      ),
+                    ),
+                    Container(
+                      height: 0.5,
+                      color: context.appThemeColors.divider,
+                    ),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                      child: Row(
+                        children: [
+                          Text(
+                            'Enable Reminder',
+                            style: TextStyle(
+                              fontSize: 16,
+                              color: label,
+                              decoration: TextDecoration.none,
+                            ),
+                          ),
+                          const Spacer(),
+                          CupertinoSwitch(
+                            value: localEnabled,
+                            onChanged: (v) =>
+                                setDialogState(() => localEnabled = v),
+                            activeTrackColor: primary,
+                          ),
+                        ],
+                      ),
+                    ),
+                    if (localEnabled)
+                      SizedBox(
+                        height: 216,
+                        child: CupertinoDatePicker(
+                          mode: CupertinoDatePickerMode.time,
+                          initialDateTime: DateTime(
+                            2026, 1, 1, localHour, localMinute,
+                          ),
+                          onDateTimeChanged: (dt) {
+                            setDialogState(() {
+                              localHour = dt.hour;
+                              localMinute = dt.minute;
+                            });
+                          },
                         ),
                       ),
-                      const Spacer(),
-                      CupertinoSwitch(
-                        value: localEnabled,
-                        onChanged: (v) =>
-                            setDialogState(() => localEnabled = v),
-                        activeTrackColor: primary,
-                      ),
-                    ],
-                  ),
+                  ],
                 ),
-                if (localEnabled)
-                  SizedBox(
-                    height: 216,
-                    child: CupertinoDatePicker(
-                      mode: CupertinoDatePickerMode.time,
-                      initialDateTime: DateTime(
-                        2026, 1, 1, localHour, localMinute,
-                      ),
-                      onDateTimeChanged: (dt) {
-                        setDialogState(() {
-                          localHour = dt.hour;
-                          localMinute = dt.minute;
-                        });
-                      },
-                    ),
-                  ),
-              ],
+              ),
             ),
           );
         },
@@ -536,27 +555,25 @@ class ReadingPlanDetailScreen extends StatelessWidget {
   }
 
   void _confirmDelete(BuildContext context, ReadingPlanProvider provider) {
-    showCupertinoDialog(
-      context: context,
-      builder: (ctx) => CupertinoAlertDialog(
-        title: Text('Delete "${plan.name}"?'),
-        content: const Text('This will remove the plan and all its progress.'),
-        actions: [
-          CupertinoDialogAction(
-            child: const Text('Cancel'),
-            onPressed: () => Navigator.pop(ctx),
-          ),
-          CupertinoDialogAction(
-            isDestructiveAction: true,
-            child: const Text('Delete'),
-            onPressed: () {
-              Navigator.pop(ctx);
-              provider.deletePlan(plan.id);
-              Navigator.pop(context);
-            },
-          ),
-        ],
-      ),
+    GlassDialog.show(
+      context,
+      title: Text('Delete "${plan.name}"?'),
+      content: const Text('This will remove the plan and all its progress.'),
+      actions: [
+        GlassDialogAction(
+          child: const Text('Cancel'),
+          onPressed: () => Navigator.pop(context),
+        ),
+        GlassDialogAction(
+          isDestructiveAction: true,
+          child: const Text('Delete'),
+          onPressed: () {
+            Navigator.pop(context);
+            provider.deletePlan(plan.id);
+            Navigator.pop(context);
+          },
+        ),
+      ],
     );
   }
 

@@ -7,6 +7,10 @@ import 'package:flutter_html/flutter_html.dart';
 import 'package:provider/provider.dart';
 import 'package:openbible/providers/bible_provider.dart';
 import 'package:openbible/theme/app_theme.dart';
+import 'package:openbible/theme/tokens.dart';
+import 'package:openbible/widgets/glass_bottom_sheet.dart';
+import 'package:openbible/widgets/glass_dialog.dart';
+import 'package:openbible/widgets/glass_navigation_bar.dart';
 
 export 'package:openbible/utils/bible_models.dart';
 
@@ -234,23 +238,21 @@ class _BibleManagerScreenState extends State<BibleManagerScreen> {
   }
 
   Future<void> _deleteBible(BibleManifestItem bible) async {
-    final confirm = await showCupertinoDialog<bool>(
-      context: context,
-      builder: (context) => CupertinoAlertDialog(
-        title: const Text('Delete Bible'),
-        content: Text('Are you sure you want to delete ${bible.name}?'),
-        actions: [
-          CupertinoDialogAction(
-            onPressed: () => Navigator.pop(context, false),
-            child: const Text('Cancel'),
-          ),
-          CupertinoDialogAction(
-            isDestructiveAction: true,
-            onPressed: () => Navigator.pop(context, true),
-            child: const Text('Delete'),
-          ),
-        ],
-      ),
+    final confirm = await GlassDialog.show<bool>(
+      context,
+      title: const Text('Delete Bible'),
+      content: Text('Are you sure you want to delete ${bible.name}?'),
+      actions: [
+        GlassDialogAction(
+          onPressed: () => Navigator.pop(context, false),
+          child: const Text('Cancel'),
+        ),
+        GlassDialogAction(
+          isDestructiveAction: true,
+          onPressed: () => Navigator.pop(context, true),
+          child: const Text('Delete'),
+        ),
+      ],
     );
     if (confirm != true) return;
     try {
@@ -281,55 +283,46 @@ class _BibleManagerScreenState extends State<BibleManagerScreen> {
   }
 
   void _showBibleDetails(BibleManifestItem bible) {
-    final surface = CupertinoTheme.of(context).scaffoldBackgroundColor;
-    final label = context.appThemeColors.textPrimary;
     final secondaryLabel = context.appThemeColors.textSecondary;
 
-    showCupertinoModalPopup(
-      context: context,
-      builder: (context) => Container(
-        color: surface,
-        padding: const EdgeInsets.all(16.0),
-        child: SafeArea(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(
-                bible.name,
-                style: TextStyle(
-                  fontSize: 20,
-                  fontWeight: FontWeight.w600,
-                  color: label,
-                  decoration: TextDecoration.none,
-                ),
+    GlassBottomSheet.show(
+      context,
+      title: bible.name,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
+            child: Text(
+              bible.language,
+              style: TextStyle(
+                fontSize: 16,
+                color: secondaryLabel,
+                decoration: TextDecoration.none,
               ),
-              const SizedBox(height: 8),
-              Text(
-                bible.language,
-                style: TextStyle(
-                  fontSize: 16,
-                  color: secondaryLabel,
-                  decoration: TextDecoration.none,
-                ),
-              ),
-              const SizedBox(height: 8),
-              SizedBox(
-                height: 200,
-                child: SingleChildScrollView(
-                  child: Html(data: bible.description),
-                ),
-              ),
-              const SizedBox(height: 16),
-              CupertinoButton.filled(
-                onPressed: () {
-                  Navigator.pop(context);
-                  _downloadBible(bible);
-                },
-                child: const Text("Download"),
-              ),
-            ],
+            ),
           ),
-        ),
+          const SizedBox(height: 8),
+          SizedBox(
+            height: 200,
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
+              child: Html(data: bible.description),
+            ),
+          ),
+          const SizedBox(height: 16),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
+            child: CupertinoButton.filled(
+              onPressed: () {
+                Navigator.pop(context);
+                _downloadBible(bible);
+              },
+              child: const Text("Download"),
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -399,7 +392,7 @@ class _BibleManagerScreenState extends State<BibleManagerScreen> {
     final fillColor = context.appThemeColors.surface;
 
     return CupertinoPageScaffold(
-      navigationBar: CupertinoNavigationBar(
+      navigationBar: GlassNavigationBar(
         middle: CupertinoTextField(
           controller: _searchController,
           placeholder: 'Search by name or language...',

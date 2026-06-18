@@ -3,6 +3,7 @@ import 'package:openbible/providers/bible_provider.dart';
 import 'package:openbible/theme/app_theme.dart';
 import 'package:openbible/theme/tokens.dart';
 import 'package:openbible/utils/services.dart';
+import 'package:openbible/widgets/glass_navigation_bar.dart';
 import 'package:provider/provider.dart';
 
 class VerseComparisonScreen extends StatefulWidget {
@@ -74,7 +75,7 @@ class _VerseComparisonScreenState extends State<VerseComparisonScreen> {
     final fillColor = context.appThemeColors.surface;
 
     return CupertinoPageScaffold(
-      navigationBar: CupertinoNavigationBar(
+      navigationBar: GlassNavigationBar(
         middle: Text('${widget.bookName} ${widget.chapter}:${widget.verseNumber}'),
         leading: CupertinoButton(
           padding: EdgeInsets.zero,

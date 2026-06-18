@@ -1,3 +1,4 @@
+import 'dart:ui' as ui;
 import 'package:flutter/cupertino.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 import 'package:openbible/models/update_info.dart';
@@ -5,9 +6,12 @@ import 'package:openbible/providers/reading_mode_provider.dart';
 import 'package:openbible/services/notification_service.dart';
 import 'package:openbible/theme/app_theme.dart';
 import 'package:openbible/theme/font_settings_provider.dart';
+import 'package:openbible/theme/tokens.dart';
 import 'package:openbible/utils/app_routes.dart';
 import 'package:openbible/utils/installer.dart';
 import 'package:openbible/utils/update_service.dart';
+import 'package:openbible/widgets/glass_dialog.dart';
+import 'package:openbible/widgets/glass_navigation_bar.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -89,55 +93,61 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
     final picked = await showCupertinoModalPopup<({int hour, int minute})>(
       context: context,
-      builder: (_) => Container(
-        height: 280,
-        color: surface,
-        child: Column(
-          children: [
-            Container(
-              height: 44,
-              alignment: Alignment.centerRight,
-              child: CupertinoButton(
-                padding: const EdgeInsets.symmetric(horizontal: 16),
-                onPressed: () => Navigator.pop(context, (
-                  hour: _notificationHour,
-                  minute: _notificationMinute,
-                )),
-                child: Text('Done', style: TextStyle(color: primary)),
+      builder: (ctx) => ClipRRect(
+        borderRadius: const BorderRadius.only(
+          topLeft: Radius.circular(GlassRadius.xl),
+          topRight: Radius.circular(GlassRadius.xl),
+        ),
+        child: BackdropFilter(
+          filter: ui.ImageFilter.blur(sigmaX: GlassTokens.blurSigma, sigmaY: GlassTokens.blurSigma),
+          child: Container(
+            height: 280,
+            decoration: BoxDecoration(
+              color: surface.withValues(alpha: GlassTokens.opacity),
+              borderRadius: const BorderRadius.only(
+                topLeft: Radius.circular(GlassRadius.xl),
+                topRight: Radius.circular(GlassRadius.xl),
               ),
             ),
-            Expanded(
-              child: CupertinoDatePicker(
-                mode: CupertinoDatePickerMode.time,
-                initialDateTime: DateTime(
-                  2026,
-                  1,
-                  1,
-                  _notificationHour,
-                  _notificationMinute,
+            child: Column(
+              children: [
+                Container(
+                  height: 44,
+                  alignment: Alignment.centerRight,
+                  child: CupertinoButton(
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    onPressed: () => Navigator.pop(ctx, (
+                      hour: _notificationHour,
+                      minute: _notificationMinute,
+                    )),
+                    child: Text('Done', style: TextStyle(color: primary)),
+                  ),
                 ),
-                onDateTimeChanged: (dt) {
-                  _notificationHour = dt.hour;
-                  _notificationMinute = dt.minute;
-                },
-              ),
+                Expanded(
+                  child: CupertinoDatePicker(
+                    mode: CupertinoDatePickerMode.time,
+                    initialDateTime: DateTime(
+                      2026,
+                      1,
+                      1,
+                      _notificationHour,
+                      _notificationMinute,
+                    ),
+                    onDateTimeChanged: (dt) {
+                      _notificationHour = dt.hour;
+                      _notificationMinute = dt.minute;
+                    },
+                  ),
+                ),
+              ],
             ),
-          ],
+          ),
         ),
       ),
     );
-
     if (picked != null) {
-      await service.setNotificationTime(
-        hour: picked.hour,
-        minute: picked.minute,
-      );
-      if (mounted) {
-        setState(() {
-          _notificationHour = picked.hour;
-          _notificationMinute = picked.minute;
-        });
-      }
+      _notificationHour = picked.hour;
+      _notificationMinute = picked.minute;
       await service.scheduleDailyVerseNotification(force: true);
     }
   }
@@ -148,13 +158,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
   }
 
   Future<void> _checkForUpdate() async {
-    showCupertinoDialog(
-      context: context,
-      barrierDismissible: false,
-      builder: (_) => const CupertinoAlertDialog(
-        title: Text('Checking...'),
-        content: CupertinoActivityIndicator(),
-      ),
+    GlassDialog.show(
+      context,
+      title: const Text('Checking...'),
+      content: const CupertinoActivityIndicator(),
+      actions: const [],
     );
 
     try {
@@ -180,77 +188,72 @@ class _SettingsScreenState extends State<SettingsScreen> {
   }
 
   void _showManualUpdateDialog(UpdateInfo info) {
-    showCupertinoDialog(
-      context: context,
-      barrierDismissible: false,
-      builder: (ctx) => CupertinoAlertDialog(
-        title: Text('Update Available (v${info.version})'),
-        content: Text(info.releaseNotes),
-        actions: [
-          CupertinoDialogAction(
-            onPressed: () => Navigator.pop(ctx),
-            child: const Text('Later'),
-          ),
-          CupertinoDialogAction(
-            isDefaultAction: true,
-            onPressed: () {
-              Navigator.pop(ctx);
-              _downloadAndInstall(info);
-            },
-            child: const Text('Install Now'),
-          ),
-        ],
-      ),
+    GlassDialog.show(
+      context,
+      title: Text('Update Available (v${info.version})'),
+      content: Text(info.releaseNotes),
+      actions: [
+        GlassDialogAction(
+          onPressed: () => Navigator.pop(context),
+          child: const Text('Later'),
+        ),
+        GlassDialogAction(
+          isDefaultAction: true,
+          onPressed: () {
+            Navigator.pop(context);
+            _downloadAndInstall(info);
+          },
+          child: const Text('Install Now'),
+        ),
+      ],
     );
   }
 
   Future<void> _downloadAndInstall(UpdateInfo info) async {
     final progressNotifier = ValueNotifier<double>(0.0);
 
-    showCupertinoDialog(
-      context: context,
-      barrierDismissible: false,
-      builder: (_) => CupertinoAlertDialog(
-        title: const Text('Downloading update...'),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const SizedBox(height: 8),
-            ValueListenableBuilder<double>(
-              valueListenable: progressNotifier,
-              builder: (_, value, _) {
-                return ClipRRect(
-                  borderRadius: BorderRadius.circular(4),
-                  child: SizedBox(
-                    height: 6,
-                    child: Row(
-                      children: [
+    GlassDialog.show(
+      context,
+      title: const Text('Downloading update...'),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const SizedBox(height: 8),
+          ValueListenableBuilder<double>(
+            valueListenable: progressNotifier,
+            builder: (_, value, _) {
+              return ClipRRect(
+                borderRadius: BorderRadius.circular(4),
+                child: SizedBox(
+                  height: 6,
+                  child: Row(
+                    children: [
+                      Flexible(
+                        flex: (value * 100).round().clamp(0, 100),
+                        child: Container(color: CupertinoColors.activeBlue),
+                      ),
+                      if (value < 1.0)
                         Flexible(
-                          flex: (value * 100).round().clamp(0, 100),
-                          child: Container(color: CupertinoColors.activeBlue),
-                        ),
-                        if (value < 1.0)
-                          Flexible(
-                            flex: (100 - (value * 100).round()).clamp(0, 100),
-                            child: Container(
-                              color: CupertinoColors.systemGrey5,
-                            ),
+                          flex: (100 - (value * 100).round()).clamp(0, 100),
+                          child: Container(
+                            color: CupertinoColors.systemGrey5,
                           ),
-                      ],
-                    ),
+                        ),
+                    ],
                   ),
-                );
-              },
-            ),
-            const SizedBox(height: 8),
-            ValueListenableBuilder<double>(
-              valueListenable: progressNotifier,
-              builder: (_, value, _) =>
-                  Text('${(value * 100).toStringAsFixed(0)}%'),
-            ),
-          ],
-        ),
+                ),
+              );
+            },
+          ),
+          const SizedBox(height: 8),
+          ValueListenableBuilder<double>(
+            valueListenable: progressNotifier,
+            builder: (_, value, _) =>
+                Text('${(value * 100).toStringAsFixed(0)}%'),
+          ),
+        ],
       ),
+      actions: const [],
     );
 
     final localPath = await UpdateService.downloadUpdate(
@@ -282,114 +285,92 @@ class _SettingsScreenState extends State<SettingsScreen> {
   }
 
   void _showUpToDateDialog() {
-    showCupertinoDialog(
-      context: context,
-      builder: (ctx) => CupertinoAlertDialog(
-        title: const Text('Up to Date'),
-        content: const Text('You are running the latest version.'),
-        actions: [
-          CupertinoDialogAction(
-            onPressed: () => Navigator.pop(ctx),
-            child: const Text('OK'),
-          ),
-        ],
-      ),
+    GlassDialog.show(
+      context,
+      title: const Text('Up to Date'),
+      content: const Text('You are running the latest version.'),
+      actions: [
+        GlassDialogAction(
+          onPressed: () => Navigator.pop(context),
+          child: const Text('OK'),
+        ),
+      ],
     );
   }
 
   void _showError(String message) {
-    showCupertinoDialog(
-      context: context,
-      builder: (ctx) => CupertinoAlertDialog(
-        title: const Text('Error'),
-        content: Text(message),
-        actions: [
-          CupertinoDialogAction(
-            onPressed: () => Navigator.pop(ctx),
-            child: const Text('OK'),
-          ),
-        ],
-      ),
+    GlassDialog.show(
+      context,
+      title: const Text('Error'),
+      content: Text(message),
+      actions: [
+        GlassDialogAction(
+          onPressed: () => Navigator.pop(context),
+          child: const Text('OK'),
+        ),
+      ],
     );
   }
 
   void _showBetaTesterDialog(BuildContext context) {
-    showCupertinoDialog(
-      context: context,
-      builder: (ctx) {
-        bool localTesterMode = testerModeEnabled;
+    bool localTesterMode = testerModeEnabled;
 
-        return StatefulBuilder(
-          builder: ((context, setDialogState) {
-            return CupertinoAlertDialog(
-              title: const Text("Want to be Tester?"),
-              content: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Text("Beta tester mode"),
-                  CupertinoSwitch(
-                    value: localTesterMode,
-                    onChanged: (value) {
-                      setDialogState(() {
-                        localTesterMode = value;
-                      });
-                      setState(() {
-                        testerModeEnabled = value;
-                      });
-                      Hive.openBox(
-                        'settings',
-                      ).then((box) => box.put('beta_tester_mode', value));
-                    },
-                  ),
-                ],
+    GlassDialog.show(
+      context,
+      title: const Text("Want to be Tester?"),
+      content: StatefulBuilder(
+        builder: ((context, setDialogState) {
+          return Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text("Beta tester mode"),
+              CupertinoSwitch(
+                value: localTesterMode,
+                onChanged: (value) {
+                  setDialogState(() {
+                    localTesterMode = value;
+                  });
+                  setState(() {
+                    testerModeEnabled = value;
+                  });
+                  Hive.openBox(
+                    'settings',
+                  ).then((box) => box.put('beta_tester_mode', value));
+                },
               ),
-              actions: [
-                CupertinoDialogAction(
-                  child: const Text("Close"),
-                  onPressed: () => Navigator.pop(ctx),
-                ),
-              ],
-            );
-          }),
-        );
-      },
+            ],
+          );
+        }),
+      ),
+      actions: [
+        GlassDialogAction(
+          child: const Text("Close"),
+          onPressed: () => Navigator.pop(context),
+        ),
+      ],
     );
   }
 
   void _showAboutDialog(BuildContext context) {
-    showCupertinoDialog(
-      context: context,
-      builder: (_) => CupertinoAlertDialog(
-        title: const Text("About"),
-        content: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(
-              'App Name: $appName',
-              style: TextStyle(decoration: TextDecoration.none),
-            ),
-            Text(
-              'Package: $packageName',
-              style: TextStyle(decoration: TextDecoration.none),
-            ),
-            Text(
-              'Version: $version',
-              style: TextStyle(decoration: TextDecoration.none),
-            ),
-            Text(
-              'Build: $buildNumber',
-              style: TextStyle(decoration: TextDecoration.none),
-            ),
-          ],
-        ),
-        actions: [
-          CupertinoDialogAction(
-            onPressed: () => Navigator.pop(context),
-            child: const Text("Close"),
-          ),
+    GlassDialog.show(
+      context,
+      title: const Text("About"),
+      content: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text('App Name: $appName'),
+          Text('Package: $packageName'),
+          Text('Version: $version'),
+          Text('Build: $buildNumber'),
         ],
       ),
+      actions: [
+        GlassDialogAction(
+          onPressed: () => Navigator.pop(context),
+          child: const Text("Close"),
+        ),
+      ],
     );
   }
 
@@ -397,29 +378,26 @@ class _SettingsScreenState extends State<SettingsScreen> {
     BuildContext context,
     FontSettingsProvider fontSettings,
   ) {
-    showCupertinoDialog(
-      context: context,
-      builder: (_) => CupertinoAlertDialog(
-        title: const Text('Reset Font Settings'),
-        content: const Text(
-          'Are you sure you want to reset all font settings to default?',
-          style: TextStyle(decoration: TextDecoration.none),
-        ),
-        actions: [
-          CupertinoDialogAction(
-            onPressed: () => Navigator.pop(context),
-            child: const Text('Cancel'),
-          ),
-          CupertinoDialogAction(
-            isDestructiveAction: true,
-            onPressed: () {
-              fontSettings.resetToDefaults();
-              Navigator.pop(context);
-            },
-            child: const Text('Reset'),
-          ),
-        ],
+    GlassDialog.show(
+      context,
+      title: const Text('Reset Font Settings'),
+      content: const Text(
+        'Are you sure you want to reset all font settings to default?',
       ),
+      actions: [
+        GlassDialogAction(
+          onPressed: () => Navigator.pop(context),
+          child: const Text('Cancel'),
+        ),
+        GlassDialogAction(
+          isDestructiveAction: true,
+          onPressed: () {
+            fontSettings.resetToDefaults();
+            Navigator.pop(context);
+          },
+          child: const Text('Reset'),
+        ),
+      ],
     );
   }
 
@@ -934,7 +912,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
     return CupertinoPageScaffold(
       backgroundColor: context.appThemeColors.surface,
-      navigationBar: CupertinoNavigationBar(
+      navigationBar: GlassNavigationBar(
         middle: GestureDetector(
           child: testerModeEnabled
               ? Row(

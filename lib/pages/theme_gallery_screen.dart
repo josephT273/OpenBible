@@ -1,6 +1,7 @@
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/services.dart';
 import 'package:openbible/theme/app_theme.dart';
+import 'package:openbible/widgets/glass_navigation_bar.dart';
 import 'package:provider/provider.dart';
 
 class ThemeGalleryScreen extends StatelessWidget {
@@ -11,7 +12,7 @@ class ThemeGalleryScreen extends StatelessWidget {
     final label = context.appThemeColors.textPrimary;
 
     return CupertinoPageScaffold(
-      navigationBar: const CupertinoNavigationBar(
+      navigationBar: GlassNavigationBar(
         middle: Text('Theme Gallery'),
       ),
       child: SafeArea(

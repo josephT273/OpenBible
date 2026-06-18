@@ -6,6 +6,7 @@ import 'package:openbible/models/verse_bookmark.dart';
 import 'package:openbible/theme/app_theme.dart';
 import 'package:openbible/theme/tokens.dart';
 import 'package:openbible/utils/app_routes.dart';
+import 'package:openbible/widgets/glass_navigation_bar.dart';
 
 class NotesScreen extends StatefulWidget {
   const NotesScreen({super.key});
@@ -119,7 +120,7 @@ class _NotesScreenState extends State<NotesScreen> {
     final fillColor = context.appThemeColors.surface;
 
     return CupertinoPageScaffold(
-      navigationBar: CupertinoNavigationBar(
+      navigationBar: GlassNavigationBar(
         middle: Text('Notes'),
         trailing: GestureDetector(
           onTap: () => _openNoteEditor(),

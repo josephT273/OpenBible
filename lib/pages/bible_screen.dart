@@ -15,6 +15,7 @@ import 'package:openbible/theme/tokens.dart';
 import 'package:openbible/utils/app_routes.dart';
 import 'package:openbible/utils/bible_class.dart';
 import 'package:openbible/utils/services.dart';
+import 'package:openbible/widgets/glass_bottom_sheet.dart';
 import 'package:openbible/widgets/glass_navigation_bar.dart';
 import 'package:openbible/widgets/verse_selection_bar.dart';
 import 'package:provider/provider.dart';
@@ -778,120 +779,81 @@ class _BibleScreenState extends State<BibleScreen> with WidgetsBindingObserver {
 
   void _showRecentModal() {
     final primary = CupertinoTheme.of(context).primaryColor;
-    final surface = CupertinoTheme.of(context).scaffoldBackgroundColor;
     final label = context.appThemeColors.textPrimary;
     final secondaryLabel = context.appThemeColors.textSecondary;
 
-    showCupertinoModalPopup(
-      context: context,
-      builder: (ctx) => Container(
-        color: surface,
-        child: SafeArea(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: AppSpacing.lg,
-                  vertical: AppSpacing.md,
-                ),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        'Recent',
-                        style: TextStyle(
-                          fontSize: AppFontSize.title,
-                          fontWeight: AppFontWeight.semibold,
-                          color: label,
-                          decoration: TextDecoration.none,
-                        ),
-                      ),
-                    ),
-                    CupertinoButton(
-                      padding: EdgeInsets.zero,
-                      onPressed: () => Navigator.pop(ctx),
-                      child: const Icon(CupertinoIcons.xmark_circle),
-                    ),
-                  ],
+    GlassBottomSheet.show(
+      context,
+      title: 'Recent',
+      maxHeight: 320,
+      child: ListView.builder(
+        shrinkWrap: true,
+        itemCount: _recentVerses.length,
+        itemBuilder: (_, i) {
+          final r = _recentVerses[i];
+          final bookName = r['book'] as String;
+          final chap = r['chapter'] as int;
+          final vId = r['versionId'] as String;
+          return GestureDetector(
+            onTap: () async {
+              Navigator.pop(context);
+              final bookId = await getBookId(bookName, vId);
+              _setBibleState(
+                bookKey: bookId ?? 0,
+                chapter: chap - 1,
+                versionId: vId,
+              );
+            },
+            child: Container(
+              padding: const EdgeInsets.symmetric(
+                horizontal: AppSpacing.lg,
+                vertical: AppSpacing.md + 2,
+              ),
+              decoration: BoxDecoration(
+                border: Border(
+                  bottom: BorderSide(
+                    color: context.appThemeColors.divider,
+                    width: 0.5,
+                  ),
                 ),
               ),
-              Container(height: 0.5, color: context.appThemeColors.divider),
-              ConstrainedBox(
-                constraints: const BoxConstraints(maxHeight: 320),
-                child: ListView.builder(
-                  shrinkWrap: true,
-                  itemCount: _recentVerses.length,
-                  itemBuilder: (_, i) {
-                    final r = _recentVerses[i];
-                    final bookName = r['book'] as String;
-                    final chap = r['chapter'] as int;
-                    final vId = r['versionId'] as String;
-                    return GestureDetector(
-                      onTap: () async {
-                        Navigator.pop(ctx);
-                        final bookId = await getBookId(bookName, vId);
-                        _setBibleState(
-                          bookKey: bookId ?? 0,
-                          chapter: chap - 1,
-                          versionId: vId,
-                        );
-                      },
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: AppSpacing.lg,
-                          vertical: AppSpacing.md + 2,
-                        ),
-                        decoration: BoxDecoration(
-                          border: Border(
-                            bottom: BorderSide(
-                              color: context.appThemeColors.divider,
-                              width: 0.5,
-                            ),
-                          ),
-                        ),
-                        child: Row(
-                          children: [
-                            Icon(
-                              CupertinoIcons.book,
-                              size: AppIconSize.small + 4,
-                              color: primary,
-                            ),
-                            const SizedBox(width: AppSpacing.md),
-                            Expanded(
-                              child: Text(
-                                '$bookName  Ch. $chap',
-                                style: TextStyle(
-                                  fontSize: AppFontSize.body + 1,
-                                  color: label,
-                                  decoration: TextDecoration.none,
-                                ),
-                              ),
-                            ),
-                            Text(
-                              vId.replaceAll('.sqlite', '').toUpperCase(),
-                              style: TextStyle(
-                                fontSize: AppFontSize.caption,
-                                color: secondaryLabel,
-                                decoration: TextDecoration.none,
-                              ),
-                            ),
-                            const SizedBox(width: AppSpacing.xs),
-                            Icon(
-                              CupertinoIcons.chevron_right,
-                              size: AppIconSize.small,
-                              color: secondaryLabel,
-                            ),
-                          ],
-                        ),
+              child: Row(
+                children: [
+                  Icon(
+                    CupertinoIcons.book,
+                    size: AppIconSize.small + 4,
+                    color: primary,
+                  ),
+                  const SizedBox(width: AppSpacing.md),
+                  Expanded(
+                    child: Text(
+                      '$bookName  Ch. $chap',
+                      style: TextStyle(
+                        fontSize: AppFontSize.body + 1,
+                        color: label,
+                        decoration: TextDecoration.none,
                       ),
-                    );
-                  },
-                ),
+                    ),
+                  ),
+                  Text(
+                    vId.replaceAll('.sqlite', '').toUpperCase(),
+                    style: TextStyle(
+                      fontSize: AppFontSize.caption,
+                      color: secondaryLabel,
+                      decoration: TextDecoration.none,
+                    ),
+                  ),
+                  const SizedBox(width: AppSpacing.xs),
+                  Icon(
+                    CupertinoIcons.chevron_right,
+                    size: AppIconSize.small,
+                    color: secondaryLabel,
+                  ),
+                ],
               ),
-            ],
-          ),
-        ),
+            ),
+          );
+        },
       ),
     );
   }

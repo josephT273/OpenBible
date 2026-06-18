@@ -1,8 +1,9 @@
 import 'package:flutter/cupertino.dart';
 import 'package:openbible/theme/app_theme.dart';
 import 'package:openbible/theme/tokens.dart';
-import 'package:openbible/widgets/app_bottom_sheet.dart';
-import 'package:openbible/widgets/app_card.dart';
+import 'package:openbible/widgets/glass_bottom_sheet.dart';
+import 'package:openbible/widgets/glass_navigation_bar.dart';
+import 'package:openbible/widgets/glass_card.dart';
 import 'package:openbible/widgets/app_empty_state.dart';
 import 'package:openbible/utils/app_routes.dart';
 import 'package:openbible/utils/services.dart';
@@ -85,7 +86,7 @@ class _ChooseBookScreenState extends State<ChooseBookScreen> {
   }
 
   void _showVersionPicker() {
-    AppBottomSheet.show(
+    GlassBottomSheet.show(
       context,
       title: 'Select Version',
       maxHeight: 360,
@@ -216,7 +217,7 @@ class _ChooseBookScreenState extends State<ChooseBookScreen> {
     if (_isLoading) {
       return CupertinoPageScaffold(
         backgroundColor: surface,
-        navigationBar: const CupertinoNavigationBar(
+        navigationBar: GlassNavigationBar(
           middle: Text('Select Book'),
         ),
         child: const Center(child: CupertinoActivityIndicator()),
@@ -231,7 +232,7 @@ class _ChooseBookScreenState extends State<ChooseBookScreen> {
       },
       child: CupertinoPageScaffold(
         backgroundColor: surface,
-        navigationBar: CupertinoNavigationBar(
+        navigationBar: GlassNavigationBar(
           middle: const Text('Select Book'),
           leading: CupertinoButton(
             padding: EdgeInsets.zero,
@@ -347,7 +348,7 @@ class _ChooseBookScreenState extends State<ChooseBookScreen> {
                         ? CupertinoColors.systemBlue
                         : CupertinoColors.systemGreen;
                     final badgeLabel = isOT ? 'OT' : 'NT';
-                    return AppCard(
+                    return GlassCard(
                       margin: EdgeInsets.only(
                         bottom: AppSpacing.sm,
                       ),

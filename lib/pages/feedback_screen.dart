@@ -3,6 +3,7 @@ import 'package:flutter/cupertino.dart';
 import 'package:http/http.dart' as http;
 import 'dart:convert';
 import 'package:openbible/theme/app_theme.dart';
+import 'package:openbible/widgets/glass_navigation_bar.dart';
 
 class FeedbackScreen extends StatefulWidget {
   const FeedbackScreen({super.key});
@@ -73,7 +74,7 @@ class _FeedbackScreenState extends State<FeedbackScreen> {
     final bg = context.appThemeColors.cardBackground;
 
     return CupertinoPageScaffold(
-      navigationBar: const CupertinoNavigationBar(
+      navigationBar: GlassNavigationBar(
         middle: Text("Feedback"),
       ),
       child: SafeArea(

@@ -6,6 +6,7 @@ import 'package:openbible/models/verse_bookmark.dart';
 import 'package:openbible/providers/verse_bookmark_provider.dart';
 import 'package:openbible/theme/app_theme.dart';
 import 'package:provider/provider.dart';
+import 'package:openbible/widgets/glass_dialog.dart';
 import 'package:share_plus/share_plus.dart';
 
 class VerseActions extends StatelessWidget {
@@ -199,45 +200,43 @@ class VerseActions extends StatelessWidget {
     final controller = TextEditingController(text: bookmark.note ?? '');
     final label = context.appThemeColors.textPrimary;
     final secondaryLabel = context.appThemeColors.textSecondary;
-    showCupertinoDialog(
-      context: context,
-      builder: (ctx) => CupertinoAlertDialog(
-        title: Text('Note for ${bookmark.verseReference}'),
-        content: Padding(
-          padding: const EdgeInsets.only(top: 8),
-          child: CupertinoTextField(
-            controller: controller,
-            maxLines: 3,
-            placeholder: 'Add a personal note...',
-            style: TextStyle(color: label, decoration: TextDecoration.none),
-            placeholderStyle: TextStyle(
-              color: secondaryLabel,
-              decoration: TextDecoration.none,
-            ),
+    GlassDialog.show(
+      context,
+      title: Text('Note for ${bookmark.verseReference}'),
+      content: Padding(
+        padding: const EdgeInsets.only(top: 8),
+        child: CupertinoTextField(
+          controller: controller,
+          maxLines: 3,
+          placeholder: 'Add a personal note...',
+          style: TextStyle(color: label, decoration: TextDecoration.none),
+          placeholderStyle: TextStyle(
+            color: secondaryLabel,
+            decoration: TextDecoration.none,
           ),
         ),
-        actions: [
-          CupertinoDialogAction(
-            onPressed: () => Navigator.pop(ctx),
-            child: const Text('Cancel'),
-          ),
-          CupertinoDialogAction(
-            isDefaultAction: true,
-            onPressed: () async {
-              await provider.updateBookmark(
-                bookmark.copyWith(note: controller.text.trim()),
-              );
-              if (ctx.mounted) {
-                Navigator.pop(ctx);
-                if (Platform.isAndroid || Platform.isIOS) {
-                  Fluttertoast.showToast(msg: 'Note saved');
-                }
-              }
-            },
-            child: const Text('Save'),
-          ),
-        ],
       ),
+      actions: [
+        GlassDialogAction(
+          onPressed: () => Navigator.pop(context),
+          child: const Text('Cancel'),
+        ),
+        GlassDialogAction(
+          isDefaultAction: true,
+          onPressed: () async {
+            await provider.updateBookmark(
+              bookmark.copyWith(note: controller.text.trim()),
+            );
+            if (context.mounted) {
+              Navigator.pop(context);
+              if (Platform.isAndroid || Platform.isIOS) {
+                Fluttertoast.showToast(msg: 'Note saved');
+              }
+            }
+          },
+          child: const Text('Save'),
+        ),
+      ],
     );
   }
 }

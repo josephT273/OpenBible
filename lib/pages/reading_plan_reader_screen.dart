@@ -4,6 +4,7 @@ import 'package:openbible/providers/reading_plan_provider.dart';
 import 'package:openbible/theme/app_theme.dart';
 import 'package:openbible/utils/bible_class.dart';
 import 'package:openbible/utils/services.dart';
+import 'package:openbible/widgets/glass_navigation_bar.dart';
 import 'package:provider/provider.dart';
 
 class ReadingPlanReaderScreen extends StatefulWidget {
@@ -66,7 +67,7 @@ class _ReadingPlanReaderScreenState extends State<ReadingPlanReaderScreen> {
     final secondaryLabel = context.appThemeColors.textSecondary;
 
     return CupertinoPageScaffold(
-      navigationBar: CupertinoNavigationBar(
+      navigationBar: GlassNavigationBar(
         leading: CupertinoButton(
           padding: EdgeInsets.zero,
           child: const Icon(CupertinoIcons.back),

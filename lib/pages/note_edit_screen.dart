@@ -1,6 +1,7 @@
 import 'package:flutter/cupertino.dart';
 import 'package:openbible/models/notes.dart';
 import 'package:openbible/theme/app_theme.dart';
+import 'package:openbible/widgets/glass_navigation_bar.dart';
 
 class NoteEditScreen extends StatefulWidget {
   const NoteEditScreen({super.key, this.note});
@@ -61,7 +62,7 @@ class _NoteEditScreenState extends State<NoteEditScreen> {
     final bg = context.appThemeColors.cardBackground;
 
     return CupertinoPageScaffold(
-      navigationBar: CupertinoNavigationBar(
+      navigationBar: GlassNavigationBar(
         leading: CupertinoButton(
           padding: EdgeInsets.zero,
           onPressed: () => Navigator.pop(context),
