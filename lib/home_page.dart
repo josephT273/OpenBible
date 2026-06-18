@@ -34,6 +34,29 @@ class HomePageState extends State<HomePage> {
   void initState() {
     super.initState();
     _loadBetaMode();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _bibleListener = () {
+        if (!mounted) return;
+        final bp = context.read<BibleProvider>();
+        if (bp.switchToBibleTab && _currentIndex != 1) {
+          bp.clearPendingNavigation();
+          setState(() => _currentIndex = 1);
+        }
+      };
+      context.read<BibleProvider>().addListener(_bibleListener!);
+    });
+  }
+
+  VoidCallback? _bibleListener;
+
+  @override
+  void dispose() {
+    if (_bibleListener != null) {
+      try {
+        context.read<BibleProvider>().removeListener(_bibleListener!);
+      } catch (_) {}
+    }
+    super.dispose();
   }
 
   Future<void> _loadBetaMode() async {
