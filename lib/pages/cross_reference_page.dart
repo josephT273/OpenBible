@@ -146,29 +146,52 @@ class _CrossReferencePageState extends State<CrossReferencePage> {
                         final ref = targets[index];
                         return GlassCard(
                           onTap: () => _navigateToRef(ref),
-                          child: Row(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Icon(
-                                CupertinoIcons.link,
-                                size: AppIconSize.small + 2,
-                                color: primary,
+                              Row(
+                                children: [
+                                  Icon(
+                                    CupertinoIcons.link,
+                                    size: AppIconSize.small + 2,
+                                    color: primary,
+                                  ),
+                                  const SizedBox(width: AppSpacing.md),
+                                  Expanded(
+                                    child: Text(
+                                      ref.display,
+                                      style: TextStyle(
+                                        fontSize: AppFontSize.body,
+                                        fontWeight: AppFontWeight.semibold,
+                                        color: label,
+                                        decoration: TextDecoration.none,
+                                      ),
+                                    ),
+                                  ),
+                                  Icon(
+                                    CupertinoIcons.chevron_right,
+                                    size: AppIconSize.small,
+                                    color: secondaryLabel,
+                                  ),
+                                ],
                               ),
-                              const SizedBox(width: AppSpacing.md),
-                              Expanded(
-                                child: Text(
-                                  ref.display,
-                                  style: TextStyle(
-                                    fontSize: AppFontSize.body,
-                                    color: label,
-                                    decoration: TextDecoration.none,
+                              if (ref.text != null && ref.text!.isNotEmpty) ...[
+                                const SizedBox(height: AppSpacing.sm),
+                                Padding(
+                                  padding: const EdgeInsets.only(left: AppIconSize.small + 2 + AppSpacing.md),
+                                  child: Text(
+                                    ref.text!,
+                                    style: TextStyle(
+                                      fontSize: AppFontSize.caption,
+                                      color: secondaryLabel,
+                                      height: 1.4,
+                                      decoration: TextDecoration.none,
+                                    ),
+                                    maxLines: 3,
+                                    overflow: TextOverflow.ellipsis,
                                   ),
                                 ),
-                              ),
-                              Icon(
-                                CupertinoIcons.chevron_right,
-                                size: AppIconSize.small,
-                                color: secondaryLabel,
-                              ),
+                              ],
                             ],
                           ),
                         );

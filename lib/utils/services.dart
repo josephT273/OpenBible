@@ -65,6 +65,37 @@ Future<int?> getBookId(String bookName, String versionId) async {
   return books[bookName]?['id'] as int?;
 }
 
+Future<String?> getVerseText(int bookId, int chapter, int verse, {String versionId = 'KJV.sqlite'}) async {
+  final loader = BibleLoader();
+  String dbName = versionId.endsWith('.sqlite')
+      ? versionId
+      : '$versionId.sqlite';
+
+  try {
+    if (!await loader.isBibleDownloaded(dbName)) {
+      loader.close();
+      return null;
+    }
+    await loader.openBible(dbName);
+  } catch (e) {
+    loader.close();
+    return null;
+  }
+
+  try {
+    final results = await loader.query(
+      'SELECT text FROM verses WHERE book_id = ? AND chapter = ? AND verse = ? LIMIT 1',
+      [bookId, chapter, verse],
+    );
+    loader.close();
+    if (results.isEmpty) return null;
+    return (results.first['text'] as String?)?.replaceAll(RegExp(r'\{[HG]\d+\}'), '').trim();
+  } catch (e) {
+    loader.close();
+    return null;
+  }
+}
+
 Future<Map<String, Map<String, dynamic>>> getBooksList(String versionId) async {
   final loader = BibleLoader();
   String dbName = versionId.endsWith('.sqlite')

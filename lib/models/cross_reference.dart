@@ -19,12 +19,14 @@ class ParsedReference {
   final int chapter;
   final int verse;
   final int? verseEnd;
+  final String? text;
 
   ParsedReference({
     required this.bookId,
     required this.chapter,
     required this.verse,
     this.verseEnd,
+    this.text,
   });
 
   String get bookName => getBookName(bookId);
