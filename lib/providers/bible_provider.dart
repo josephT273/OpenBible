@@ -23,17 +23,22 @@ class BibleProvider extends ChangeNotifier {
   Map<String, dynamic>? _pendingNavigation;
   Map<String, dynamic>? get pendingNavigation => _pendingNavigation;
 
+  bool _switchToBibleTab = false;
+  bool get switchToBibleTab => _switchToBibleTab;
+
   void triggerNavigation(int bookId, int chapter, String? verse) {
     _pendingNavigation = {
       'bookId': bookId,
       'chapter': chapter,
       'verse': verse,
     };
+    _switchToBibleTab = true;
     notifyListeners();
   }
 
   void clearPendingNavigation() {
     _pendingNavigation = null;
+    _switchToBibleTab = false;
   }
 
   BibleVersion getDefaultSplitA() {

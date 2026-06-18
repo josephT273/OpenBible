@@ -5,13 +5,18 @@ import 'package:openbible/models/reading_plan.dart';
 import 'package:openbible/pages/bible_manager_screen.dart';
 import 'package:openbible/pages/bookmarks_screen.dart';
 import 'package:openbible/pages/choose_book_screen.dart';
+import 'package:openbible/pages/commentary_page.dart';
+import 'package:openbible/pages/cross_reference_page.dart';
 import 'package:openbible/pages/feedback_screen.dart';
+import 'package:openbible/pages/lectionary_page.dart';
 import 'package:openbible/pages/note_edit_screen.dart';
 import 'package:openbible/pages/reading_plan_dashboard.dart';
 import 'package:openbible/pages/reading_plan_detail_screen.dart';
 import 'package:openbible/pages/reading_plan_setup_screen.dart';
 import 'package:openbible/pages/share_image_screen.dart';
 import 'package:openbible/pages/splash_screen.dart';
+import 'package:openbible/pages/strong_detail_page.dart';
+import 'package:openbible/pages/strong_page.dart';
 import 'package:openbible/pages/theme_gallery_screen.dart';
 import 'package:openbible/pages/split_screen.dart';
 import 'package:openbible/pages/verse_comparison_screen.dart';
@@ -37,6 +42,11 @@ class AppRoutes {
   static const String feedback = '/feedback';
   static const String shareImage = '/share-image';
   static const String dailyVerse = '/daily-verse';
+  static const String strong = '/strong';
+  static const String strongDetail = '/strong-detail';
+  static const String crossReference = '/cross-reference';
+  static const String commentary = '/commentary';
+  static const String lectionary = '/lectionary';
   static const String themeGallery = '/theme-gallery';
 
   static Route<dynamic> onGenerateRoute(RouteSettings settings) {
@@ -119,6 +129,38 @@ class AppRoutes {
           builder: (_) => DailyVerseDetailPage(
             verse: args?['verse'] as Map<String, dynamic>,
           ),
+        );
+      case strong:
+        return CupertinoPageRoute(builder: (_) => const StrongPage());
+      case strongDetail:
+        final args = settings.arguments as Map<String, dynamic>?;
+        final strongsId = args?['strongsId'] as String? ?? '';
+        return CupertinoPageRoute(
+          builder: (_) => StrongDetailPage(strongsId: strongsId),
+        );
+      case crossReference:
+        final args = settings.arguments as Map<String, dynamic>?;
+        return CupertinoPageRoute(
+          builder: (_) => CrossReferencePage(
+            bookId: args?['bookId'] as int? ?? 0,
+            chapter: args?['chapter'] as int? ?? 1,
+            verse: args?['verse'] as int? ?? 1,
+            verseReference: args?['verseReference'] as String? ?? '',
+          ),
+        );
+      case commentary:
+        final args = settings.arguments as Map<String, dynamic>?;
+        return CupertinoPageRoute(
+          builder: (_) => CommentaryPage(
+            bookId: args?['bookId'] as int? ?? 0,
+            chapter: args?['chapter'] as int? ?? 1,
+            verse: args?['verse'] as int? ?? 1,
+            verseReference: args?['verseReference'] as String? ?? '',
+          ),
+        );
+      case lectionary:
+        return CupertinoPageRoute(
+          builder: (_) => const LectionaryPage(),
         );
       case themeGallery:
         return CupertinoPageRoute(

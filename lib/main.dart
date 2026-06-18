@@ -4,10 +4,15 @@ import 'package:openbible/database/note_database.dart';
 import 'package:openbible/pages/home_screen.dart';
 import 'package:openbible/providers/app_streak_provider.dart';
 import 'package:openbible/providers/bible_provider.dart';
+import 'package:openbible/providers/commentary_provider.dart';
+import 'package:openbible/providers/cross_reference_provider.dart';
+import 'package:openbible/providers/lectionary_provider.dart';
 import 'package:openbible/providers/reading_mode_provider.dart';
 import 'package:openbible/providers/reading_plan_provider.dart';
+import 'package:openbible/providers/strong_provider.dart';
 import 'package:openbible/providers/verse_bookmark_provider.dart';
 import 'package:openbible/services/notification_service.dart';
+import 'package:openbible/services/resource_service.dart';
 import 'package:openbible/theme/font_settings_provider.dart';
 import 'package:openbible/theme/app_theme.dart';
 import 'package:openbible/utils/app_routes.dart';
@@ -47,6 +52,9 @@ void main() async {
   await notificationService.initialize();
   await notificationService.rescheduleAll();
 
+  final resourceService = ResourceService();
+  await resourceService.copyAssets();
+
   runApp(
     MultiProvider(
       providers: [
@@ -60,6 +68,10 @@ void main() async {
         ChangeNotifierProvider.value(value: bibleProvider),
         ChangeNotifierProvider.value(value: appStreakProvider),
         ChangeNotifierProvider.value(value: readingPlanProvider),
+        ChangeNotifierProvider(create: (_) => StrongProvider()),
+        ChangeNotifierProvider(create: (_) => CrossReferenceProvider()),
+        ChangeNotifierProvider(create: (_) => CommentaryProvider()),
+        ChangeNotifierProvider(create: (_) => LectionaryProvider()),
       ],
       child: const MainPage(),
     ),
