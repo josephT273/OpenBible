@@ -3,6 +3,7 @@ import 'package:flutter/cupertino.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 import 'package:openbible/models/update_info.dart';
 import 'package:openbible/providers/reading_mode_provider.dart';
+import 'package:openbible/services/database_registry_service.dart';
 import 'package:openbible/services/notification_service.dart';
 import 'package:openbible/theme/app_theme.dart';
 import 'package:openbible/theme/font_settings_provider.dart';
@@ -313,6 +314,23 @@ class _SettingsScreenState extends State<SettingsScreen> {
         ),
       ],
     );
+  }
+
+  String _getDatabaseStatusSubtitle() {
+    final registry = DatabaseRegistryService();
+    const required = [
+      'strongs.sqlite',
+      'cross_references.sqlite',
+      'catena_commentaries.sqlite',
+      'ethiopian_orthodox_lectionary.sqlite',
+      'mekane_eyesus_lectionary.sqlite',
+      'amh_references.sqlite',
+    ];
+    final missing = registry.getMissing(required);
+    if (missing.isEmpty) {
+      return 'All study resources are installed';
+    }
+    return '${missing.length} resource(s) need download \u2014 Tap to manage';
   }
 
   void _showBetaTesterDialog(BuildContext context) {
@@ -804,6 +822,19 @@ class _SettingsScreenState extends State<SettingsScreen> {
             title: "Strong's Concordance",
             subtitle: 'Search Hebrew & Greek word definitions',
             onTap: () => Navigator.pushNamed(context, AppRoutes.strong),
+          ),
+        ],
+      ),
+      _buildSectionCard(
+        children: [
+          _buildRow(
+            icon: CupertinoIcons.cloud_download_fill,
+            title: 'Study Resources',
+            subtitle: _getDatabaseStatusSubtitle(),
+            onTap: () => Navigator.pushNamed(
+              context,
+              AppRoutes.studyResources,
+            ),
           ),
         ],
       ),

@@ -11,6 +11,7 @@ import 'package:openbible/providers/reading_mode_provider.dart';
 import 'package:openbible/providers/reading_plan_provider.dart';
 import 'package:openbible/providers/strong_provider.dart';
 import 'package:openbible/providers/verse_bookmark_provider.dart';
+import 'package:openbible/services/database_registry_service.dart';
 import 'package:openbible/services/notification_service.dart';
 import 'package:openbible/services/resource_service.dart';
 import 'package:openbible/theme/font_settings_provider.dart';
@@ -25,6 +26,9 @@ void main() async {
 
   await Hive.initFlutter();
 
+  final registry = DatabaseRegistryService();
+  await registry.init();
+
   await NoteDatabase().init();
 
   final dailyVerse = DailyVerse();
@@ -35,7 +39,6 @@ void main() async {
 
   final bibleProvider = BibleProvider();
 
-  // Set up callback so daily verse updates when Bible version changes
   bibleProvider.onVersionChanged = () {
     dailyVerse.loadDailyVerse();
   };

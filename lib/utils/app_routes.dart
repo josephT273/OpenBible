@@ -15,6 +15,7 @@ import 'package:openbible/pages/reading_plan_detail_screen.dart';
 import 'package:openbible/pages/reading_plan_setup_screen.dart';
 import 'package:openbible/pages/share_image_screen.dart';
 import 'package:openbible/pages/splash_screen.dart';
+import 'package:openbible/screens/study_resources_screen.dart';
 import 'package:openbible/pages/strong_detail_page.dart';
 import 'package:openbible/pages/strong_page.dart';
 import 'package:openbible/pages/theme_gallery_screen.dart';
@@ -48,6 +49,7 @@ class AppRoutes {
   static const String commentary = '/commentary';
   static const String lectionary = '/lectionary';
   static const String themeGallery = '/theme-gallery';
+  static const String studyResources = '/study-resources';
 
   static Route<dynamic> onGenerateRoute(RouteSettings settings) {
     switch (settings.name) {
@@ -165,6 +167,10 @@ class AppRoutes {
       case themeGallery:
         return CupertinoPageRoute(
           builder: (_) => const ThemeGalleryScreen(),
+        );
+      case studyResources:
+        return CupertinoPageRoute(
+          builder: (_) => const StudyResourcesScreen(),
         );
       default:
         return CupertinoPageRoute(builder: (_) => const HomePage());
