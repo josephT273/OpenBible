@@ -15,12 +15,11 @@ import 'package:openbible/pages/reading_plan_detail_screen.dart';
 import 'package:openbible/pages/reading_plan_setup_screen.dart';
 import 'package:openbible/pages/share_image_screen.dart';
 import 'package:openbible/pages/splash_screen.dart';
-import 'package:openbible/screens/study_resources_screen.dart';
-import 'package:openbible/pages/strong_detail_page.dart';
-import 'package:openbible/pages/strong_page.dart';
-import 'package:openbible/pages/theme_gallery_screen.dart';
 import 'package:openbible/pages/split_screen.dart';
+import 'package:openbible/pages/strong_detail_page.dart';
+import 'package:openbible/pages/theme_gallery_screen.dart';
 import 'package:openbible/pages/verse_comparison_screen.dart';
+import 'package:openbible/screens/study_resources_screen.dart';
 import 'package:openbible/widgets/daily_verse_widget.dart';
 
 class AppRoutes {
@@ -43,7 +42,6 @@ class AppRoutes {
   static const String feedback = '/feedback';
   static const String shareImage = '/share-image';
   static const String dailyVerse = '/daily-verse';
-  static const String strong = '/strong';
   static const String strongDetail = '/strong-detail';
   static const String crossReference = '/cross-reference';
   static const String commentary = '/commentary';
@@ -132,8 +130,6 @@ class AppRoutes {
             verse: args?['verse'] as Map<String, dynamic>,
           ),
         );
-      case strong:
-        return CupertinoPageRoute(builder: (_) => const StrongPage());
       case strongDetail:
         final args = settings.arguments as Map<String, dynamic>?;
         final strongsId = args?['strongsId'] as String? ?? '';
@@ -161,17 +157,11 @@ class AppRoutes {
           ),
         );
       case lectionary:
-        return CupertinoPageRoute(
-          builder: (_) => const LectionaryPage(),
-        );
+        return CupertinoPageRoute(builder: (_) => const LectionaryPage());
       case themeGallery:
-        return CupertinoPageRoute(
-          builder: (_) => const ThemeGalleryScreen(),
-        );
+        return CupertinoPageRoute(builder: (_) => const ThemeGalleryScreen());
       case studyResources:
-        return CupertinoPageRoute(
-          builder: (_) => const StudyResourcesScreen(),
-        );
+        return CupertinoPageRoute(builder: (_) => const StudyResourcesScreen());
       default:
         return CupertinoPageRoute(builder: (_) => const HomePage());
     }
