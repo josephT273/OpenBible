@@ -1,6 +1,4 @@
 import 'package:flutter/cupertino.dart';
-import 'package:provider/provider.dart';
-import 'package:openbible/providers/bible_provider.dart';
 import 'package:openbible/providers/lectionary_provider.dart';
 import 'package:openbible/theme/app_theme.dart';
 import 'package:openbible/theme/tokens.dart';
@@ -9,6 +7,7 @@ import 'package:openbible/utils/book_names.dart';
 import 'package:openbible/widgets/app_empty_state.dart';
 import 'package:openbible/widgets/glass_card.dart';
 import 'package:openbible/widgets/glass_navigation_bar.dart';
+import 'package:provider/provider.dart';
 
 class LectionaryPage extends StatefulWidget {
   const LectionaryPage({super.key});
@@ -34,12 +33,6 @@ class _LectionaryPageState extends State<LectionaryPage> {
     final provider = context.read<LectionaryProvider>();
     provider.loadEotcReadings(1, now.day);
     provider.loadMekaneToday(dayOfYear);
-  }
-
-  void _navigateToVerse(int bookId, int chapter, int verse) {
-    final bibleProvider = context.read<BibleProvider>();
-    bibleProvider.triggerNavigation(bookId, chapter, '$verse');
-    Navigator.pop(context);
   }
 
   @override
@@ -114,17 +107,18 @@ class _LectionaryPageState extends State<LectionaryPage> {
                     AppSpacing.sm,
                   ),
                   decoration: BoxDecoration(
-                    color: context.appThemeColors.cardBackground.withValues(alpha: 0.5),
+                    color: context.appThemeColors.cardBackground.withValues(
+                      alpha: 0.5,
+                    ),
                     borderRadius: BorderRadius.circular(AppRadius.md),
                     border: Border.all(
-                      color: context.appThemeColors.divider.withValues(alpha: 0.15),
+                      color: context.appThemeColors.divider.withValues(
+                        alpha: 0.15,
+                      ),
                     ),
                   ),
                   child: Row(
-                    children: [
-                      _tabButton('EOTC', 0),
-                      _tabButton('EECMY', 1),
-                    ],
+                    children: [_tabButton('EOTC', 0), _tabButton('EECMY', 1)],
                   ),
                 ),
                 Expanded(
@@ -161,8 +155,12 @@ class _LectionaryPageState extends State<LectionaryPage> {
             textAlign: TextAlign.center,
             style: TextStyle(
               fontSize: AppFontSize.caption + 1,
-              fontWeight: isSelected ? AppFontWeight.semibold : AppFontWeight.regular,
-              color: isSelected ? primary : context.appThemeColors.textSecondary,
+              fontWeight: isSelected
+                  ? AppFontWeight.semibold
+                  : AppFontWeight.regular,
+              color: isSelected
+                  ? primary
+                  : context.appThemeColors.textSecondary,
               decoration: TextDecoration.none,
             ),
           ),
@@ -171,7 +169,11 @@ class _LectionaryPageState extends State<LectionaryPage> {
     );
   }
 
-  Widget _buildEotcTab(LectionaryProvider provider, Color primary, Color label) {
+  Widget _buildEotcTab(
+    LectionaryProvider provider,
+    Color primary,
+    Color label,
+  ) {
     final readings = provider.eotcReadings;
     return readings.isEmpty
         ? AppEmptyState(
@@ -180,12 +182,16 @@ class _LectionaryPageState extends State<LectionaryPage> {
             subtitle: 'Ethiopian Orthodox readings',
           )
         : ListView.builder(
-            padding: const EdgeInsets.fromLTRB(AppSpacing.md, 0, AppSpacing.md, 160),
+            padding: const EdgeInsets.fromLTRB(
+              AppSpacing.md,
+              0,
+              AppSpacing.md,
+              160,
+            ),
             itemCount: readings.length,
             itemBuilder: (context, index) {
               final r = readings[index];
               return GlassCard(
-                onTap: () => _navigateToVerse(r.bookId, r.chapter, r.verseStart),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -332,57 +338,56 @@ class _LectionaryPageState extends State<LectionaryPage> {
           ),
         ),
         const SizedBox(height: AppSpacing.md),
-        ...readings.map((r) => GlassCard(
-              onTap: r.bookId != null && r.chapter != null && r.verseStart != null
-                  ? () => _navigateToVerse(r.bookId!, r.chapter!, r.verseStart!)
-                  : null,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: AppSpacing.sm,
-                          vertical: 2,
-                        ),
-                        decoration: BoxDecoration(
-                          color: primary.withValues(alpha: 0.1),
-                          borderRadius: AppRadius.xsBr,
-                        ),
-                        child: Text(
-                          r.section?.toUpperCase() ?? 'READING',
-                          style: TextStyle(
-                            fontSize: AppFontSize.micro,
-                            fontWeight: AppFontWeight.semibold,
-                            color: primary,
-                            decoration: TextDecoration.none,
-                          ),
-                        ),
+        ...readings.map(
+          (r) => GlassCard(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: AppSpacing.sm,
+                        vertical: 2,
                       ),
-                      const SizedBox(width: AppSpacing.sm),
-                      Text(
-                        '#${r.position}',
+                      decoration: BoxDecoration(
+                        color: primary.withValues(alpha: 0.1),
+                        borderRadius: AppRadius.xsBr,
+                      ),
+                      child: Text(
+                        r.section?.toUpperCase() ?? 'READING',
                         style: TextStyle(
-                          fontSize: AppFontSize.caption,
-                          color: context.appThemeColors.textSecondary,
+                          fontSize: AppFontSize.micro,
+                          fontWeight: AppFontWeight.semibold,
+                          color: primary,
                           decoration: TextDecoration.none,
                         ),
                       ),
-                    ],
-                  ),
-                  const SizedBox(height: AppSpacing.sm),
-                  Text(
-                    r.reference,
-                    style: TextStyle(
-                      fontSize: AppFontSize.body,
-                      color: label,
-                      decoration: TextDecoration.none,
                     ),
+                    const SizedBox(width: AppSpacing.sm),
+                    Text(
+                      '#${r.position}',
+                      style: TextStyle(
+                        fontSize: AppFontSize.caption,
+                        color: context.appThemeColors.textSecondary,
+                        decoration: TextDecoration.none,
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: AppSpacing.sm),
+                Text(
+                  r.reference,
+                  style: TextStyle(
+                    fontSize: AppFontSize.body,
+                    color: label,
+                    decoration: TextDecoration.none,
                   ),
-                ],
-              ),
-            )),
+                ),
+              ],
+            ),
+          ),
+        ),
       ],
     );
   }

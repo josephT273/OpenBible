@@ -1,11 +1,12 @@
 import 'dart:io';
+
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/services.dart';
 import 'package:fluttertoast/fluttertoast.dart';
 import 'package:openbible/database/app_database.dart';
-import 'package:openbible/widgets/glass_toast.dart';
 import 'package:openbible/models/verse_bookmark.dart';
 import 'package:openbible/theme/app_theme.dart';
+import 'package:openbible/widgets/glass_toast.dart';
 import 'package:share_plus/share_plus.dart';
 
 class VerseActionsNotes extends StatefulWidget {

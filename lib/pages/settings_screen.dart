@@ -1,4 +1,5 @@
 import 'dart:ui' as ui;
+
 import 'package:flutter/cupertino.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 import 'package:openbible/models/update_info.dart';
@@ -17,8 +18,6 @@ import 'package:openbible/widgets/glass_navigation_bar.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
-
-
 
 class SettingsScreen extends StatefulWidget {
   const SettingsScreen({super.key});
@@ -103,7 +102,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
           topRight: Radius.circular(GlassRadius.xl),
         ),
         child: BackdropFilter(
-          filter: ui.ImageFilter.blur(sigmaX: GlassTokens.blurSigma, sigmaY: GlassTokens.blurSigma),
+          filter: ui.ImageFilter.blur(
+            sigmaX: GlassTokens.blurSigma,
+            sigmaY: GlassTokens.blurSigma,
+          ),
           child: Container(
             height: 280,
             decoration: BoxDecoration(
@@ -239,9 +241,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       if (value < 1.0)
                         Flexible(
                           flex: (100 - (value * 100).round()).clamp(0, 100),
-                          child: Container(
-                            color: CupertinoColors.systemGrey5,
-                          ),
+                          child: Container(color: CupertinoColors.systemGrey5),
                         ),
                     ],
                   ),
@@ -818,23 +818,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
       _buildSectionCard(
         children: [
           _buildRow(
-            icon: CupertinoIcons.doc_text_search,
-            title: "Strong's Concordance",
-            subtitle: 'Search Hebrew & Greek word definitions',
-            onTap: () => Navigator.pushNamed(context, AppRoutes.strong),
-          ),
-        ],
-      ),
-      _buildSectionCard(
-        children: [
-          _buildRow(
             icon: CupertinoIcons.cloud_download_fill,
             title: 'Study Resources',
             subtitle: _getDatabaseStatusSubtitle(),
-            onTap: () => Navigator.pushNamed(
-              context,
-              AppRoutes.studyResources,
-            ),
+            onTap: () => Navigator.pushNamed(context, AppRoutes.studyResources),
           ),
         ],
       ),

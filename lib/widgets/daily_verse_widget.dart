@@ -1,7 +1,7 @@
 import 'dart:async';
+
 import 'package:flutter/cupertino.dart';
 import 'package:openbible/theme/app_theme.dart';
-import 'package:openbible/utils/app_routes.dart';
 import 'package:openbible/utils/daily_verse.dart';
 import 'package:openbible/widgets/glass_card.dart';
 import 'package:openbible/widgets/glass_navigation_bar.dart';
@@ -81,40 +81,30 @@ class _DailyVerseWidgetState extends State<DailyVerseWidget>
         return AnimatedBuilder(
           animation: _pulseAnimation,
           builder: (context, _) => GestureDetector(
-            onTap: () => Navigator.pushNamed(
-              context,
-              AppRoutes.dailyVerse,
-              arguments: {'verse': dailyVerse.todayVerse},
-            ),
-            child: Hero(
-              tag: 'daily_verse_card',
-              flightShuttleBuilder: (_, animation, _, fromContext, _) {
-                return AnimatedBuilder(
-                  animation: animation,
-                  builder: (context, child) => ClipRect(child: child),
-                  child: fromContext.widget,
-                );
-              },
-              child: Transform.scale(
-                scale: isCompact ? 1.0 : _pulseAnimation.value,
-                child: GlassCard(
-                  margin: const EdgeInsets.all(16),
-                  padding: const EdgeInsets.all(20),
-                  color: cardColor,
-                  borderRadius: 16,
-                  child:
-                      (dailyVerse.todayVerse["text"] as String? ?? "").isEmpty
-                      ? const Center(child: CupertinoActivityIndicator())
-                      : _buildLayout(
-                          context,
-                          dailyVerse.todayVerse,
-                          isCompact,
-                          primary,
-                          labelColor,
-                          secondaryLabel,
-                        ),
-                ),
-              ),
+            // onTap: () => Navigator.push(
+            //   context,
+            //   CupertinoPageRoute(
+            //     builder: (_) => DailyVerseWidgetSettings(
+            //       showTimer: true,
+            //       showActions: true,
+            //     ),
+            //   ),
+            // ),
+            child: GlassCard(
+              margin: const EdgeInsets.all(16),
+              padding: const EdgeInsets.all(20),
+              color: cardColor,
+              borderRadius: 16,
+              child: (dailyVerse.todayVerse["text"] as String? ?? "").isEmpty
+                  ? const Center(child: CupertinoActivityIndicator())
+                  : _buildLayout(
+                      context,
+                      dailyVerse.todayVerse,
+                      isCompact,
+                      primary,
+                      labelColor,
+                      secondaryLabel,
+                    ),
             ),
           ),
         );
@@ -304,48 +294,60 @@ class DailyVerseWidgetSettings extends StatelessWidget {
       ],
     );
 
-    return GlassCard(
-      margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-      padding: const EdgeInsets.all(16),
-      color: cardColor,
-      borderRadius: 12,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Icon(CupertinoIcons.square_grid_2x2, color: primary, size: 22),
-              const SizedBox(width: 10),
-              Text(
-                'Daily Verse Widget',
-                style: TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.w600,
-                  color: labelColor,
-                  decoration: TextDecoration.none,
+    return CupertinoPageScaffold(
+      navigationBar: const GlassNavigationBar(middle: Text("Widget Settings")),
+      child: SafeArea(
+        child: SingleChildScrollView(
+          padding: EdgeInsets.all(16),
+          child: GlassCard(
+            margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+            padding: const EdgeInsets.all(16),
+            color: cardColor,
+            borderRadius: 12,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Icon(
+                      CupertinoIcons.square_grid_2x2,
+                      color: primary,
+                      size: 22,
+                    ),
+                    const SizedBox(width: 10),
+                    Text(
+                      'Daily Verse Widget',
+                      style: TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w600,
+                        color: labelColor,
+                        decoration: TextDecoration.none,
+                      ),
+                    ),
+                  ],
                 ),
-              ),
-            ],
+                const SizedBox(height: 16),
+                row(
+                  'Show Countdown Timer',
+                  'Display time until next verse',
+                  showTimer,
+                  onShowTimerChanged,
+                ),
+                Container(
+                  height: 0.5,
+                  color: context.appThemeColors.divider,
+                  margin: const EdgeInsets.symmetric(vertical: 10),
+                ),
+                row(
+                  'Show Action Buttons',
+                  'Copy, share, and bookmark options',
+                  showActions,
+                  onShowActionsChanged,
+                ),
+              ],
+            ),
           ),
-          const SizedBox(height: 16),
-          row(
-            'Show Countdown Timer',
-            'Display time until next verse',
-            showTimer,
-            onShowTimerChanged,
-          ),
-          Container(
-            height: 0.5,
-            color: context.appThemeColors.divider,
-            margin: const EdgeInsets.symmetric(vertical: 10),
-          ),
-          row(
-            'Show Action Buttons',
-            'Copy, share, and bookmark options',
-            showActions,
-            onShowActionsChanged,
-          ),
-        ],
+        ),
       ),
     );
   }
@@ -384,77 +386,77 @@ class DailyVerseDetailPage extends StatelessWidget {
                   padding: const EdgeInsets.all(32),
                   color: cardColor,
                   borderRadius: 24,
-                child: SingleChildScrollView(
-                  physics: const ClampingScrollPhysics(),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        children: [
-                          Icon(CupertinoIcons.book, color: primary, size: 28),
-                          const SizedBox(width: 10),
-                          Text(
-                            'Daily Verse',
-                            style: TextStyle(
-                              fontSize: 20,
-                              fontWeight: FontWeight.w700,
-                              color: primary,
-                              decoration: TextDecoration.none,
+                  child: SingleChildScrollView(
+                    physics: const ClampingScrollPhysics(),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            Icon(CupertinoIcons.book, color: primary, size: 28),
+                            const SizedBox(width: 10),
+                            Text(
+                              'Daily Verse',
+                              style: TextStyle(
+                                fontSize: 20,
+                                fontWeight: FontWeight.w700,
+                                color: primary,
+                                decoration: TextDecoration.none,
+                              ),
                             ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 24),
-                      Text(
-                        verse["text"] ?? '',
-                        style: TextStyle(
-                          fontSize: 26,
-                          fontWeight: FontWeight.w500,
-                          height: 1.5,
-                          color: labelColor,
-                          decoration: TextDecoration.none,
+                          ],
                         ),
-                      ),
-                      const SizedBox(height: 20),
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 16,
-                          vertical: 8,
-                        ),
-                        decoration: BoxDecoration(
-                          color: primary.withValues(alpha: 0.1),
-                          borderRadius: BorderRadius.circular(20),
-                        ),
-                        child: Text(
-                          verse["verse"] ?? '',
+                        const SizedBox(height: 24),
+                        Text(
+                          verse["text"] ?? '',
                           style: TextStyle(
-                            fontSize: 16,
-                            fontWeight: FontWeight.w600,
-                            color: primary,
-                            fontStyle: FontStyle.italic,
+                            fontSize: 26,
+                            fontWeight: FontWeight.w500,
+                            height: 1.5,
+                            color: labelColor,
                             decoration: TextDecoration.none,
                           ),
                         ),
-                      ),
-                      const SizedBox(height: 24),
-                      Builder(
-                        builder: (ctx) {
-                          final ref = DailyVerse.parseVerseReference(
+                        const SizedBox(height: 20),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 16,
+                            vertical: 8,
+                          ),
+                          decoration: BoxDecoration(
+                            color: primary.withValues(alpha: 0.1),
+                            borderRadius: BorderRadius.circular(20),
+                          ),
+                          child: Text(
                             verse["verse"] ?? '',
-                          );
-                          return VerseActionsNotes(
-                            verseText: verse["text"] ?? '',
-                            verseReference: verse["verse"] ?? '',
-                            book: ref['book'] as String,
-                            chapter: ref['chapter'] as int,
-                            verse: ref['verse'].toString(),
-                            onBookmarkChanged: () {},
-                          );
-                        },
-                      ),
-                    ],
-                  ),
+                            style: TextStyle(
+                              fontSize: 16,
+                              fontWeight: FontWeight.w600,
+                              color: primary,
+                              fontStyle: FontStyle.italic,
+                              decoration: TextDecoration.none,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 24),
+                        Builder(
+                          builder: (ctx) {
+                            final ref = DailyVerse.parseVerseReference(
+                              verse["verse"] ?? '',
+                            );
+                            return VerseActionsNotes(
+                              verseText: verse["text"] ?? '',
+                              verseReference: verse["verse"] ?? '',
+                              book: ref['book'] as String,
+                              chapter: ref['chapter'] as int,
+                              verse: ref['verse'].toString(),
+                              onBookmarkChanged: () {},
+                            );
+                          },
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               ),
