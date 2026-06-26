@@ -1,4 +1,5 @@
 import 'dart:ui' as ui;
+
 import 'package:flutter/cupertino.dart';
 import 'package:openbible/theme/app_theme.dart';
 import 'package:openbible/theme/tokens.dart';
@@ -9,6 +10,7 @@ class GlassBottomSheet extends StatelessWidget {
   final double? maxHeight;
   final double? blurSigma;
   final double? opacity;
+  final Widget? bottom;
 
   const GlassBottomSheet({
     super.key,
@@ -17,17 +19,20 @@ class GlassBottomSheet extends StatelessWidget {
     this.maxHeight,
     this.blurSigma,
     this.opacity,
+    this.bottom,
   });
 
   @override
   Widget build(BuildContext context) {
     final surface = CupertinoTheme.of(context).scaffoldBackgroundColor;
     final label = context.appThemeColors.textPrimary;
-    
+
     final double activeOpacity = opacity ?? GlassTokens.opacity;
     final double activeBlur = blurSigma ?? GlassTokens.blurSigma;
-    
-    final borderCol = context.appThemeColors.divider.withValues(alpha: GlassTokens.borderOpacity);
+
+    final borderCol = context.appThemeColors.divider.withValues(
+      alpha: GlassTokens.borderOpacity,
+    );
 
     return ClipRRect(
       borderRadius: const BorderRadius.only(
@@ -43,9 +48,7 @@ class GlassBottomSheet extends StatelessWidget {
               topLeft: Radius.circular(GlassRadius.xl),
               topRight: Radius.circular(GlassRadius.xl),
             ),
-            border: Border(
-              top: BorderSide(color: borderCol, width: 0.5),
-            ),
+            border: Border(top: BorderSide(color: borderCol, width: 0.5)),
           ),
           child: SafeArea(
             child: Column(
@@ -78,13 +81,25 @@ class GlassBottomSheet extends StatelessWidget {
                   height: 0.5,
                   color: context.appThemeColors.divider.withValues(alpha: 0.3),
                 ),
-                if (maxHeight != null)
-                  ConstrainedBox(
-                    constraints: BoxConstraints(maxHeight: maxHeight!),
+
+                Flexible(
+                  child: ConstrainedBox(
+                    constraints: BoxConstraints(
+                      maxHeight:
+                          maxHeight ?? MediaQuery.of(context).size.height * 0.6,
+                    ),
                     child: child,
-                  )
-                else
-                  child,
+                  ),
+                ),
+                if (bottom != null) ...[
+                  Container(
+                    height: 0.5,
+                    color: context.appThemeColors.divider.withValues(
+                      alpha: 0.3,
+                    ),
+                  ),
+                  SafeArea(top: false, child: bottom!),
+                ],
               ],
             ),
           ),
@@ -100,6 +115,7 @@ class GlassBottomSheet extends StatelessWidget {
     double? maxHeight,
     double? blurSigma,
     double? opacity,
+    Widget? bottom,
   }) {
     return showCupertinoModalPopup<T>(
       context: context,
@@ -109,6 +125,7 @@ class GlassBottomSheet extends StatelessWidget {
         maxHeight: maxHeight,
         blurSigma: blurSigma,
         opacity: opacity,
+        bottom: bottom,
         child: child,
       ),
     );
