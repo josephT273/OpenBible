@@ -1,4 +1,5 @@
 import 'dart:ui' as ui;
+
 import 'package:flutter/cupertino.dart';
 import 'package:openbible/models/reading_plan.dart';
 import 'package:openbible/providers/bible_provider.dart';
@@ -136,7 +137,10 @@ class _ReadingPlanSetupScreenState extends State<ReadingPlanSetupScreen> {
           _summaryRow('Books', '${_selectedBooks.length}'),
           _summaryRow('Total Chapters', '${validation.totalChapters}'),
           _summaryRow('Total Days', '${validation.totalDays}'),
-          _summaryRow('Chapters/Day', validation.chaptersPerDay.toStringAsFixed(1)),
+          _summaryRow(
+            'Chapters/Day',
+            validation.chaptersPerDay.toStringAsFixed(1),
+          ),
           _summaryRow('Workload', validation.workloadLabel),
           const SizedBox(height: 8),
           Container(
@@ -149,9 +153,13 @@ class _ReadingPlanSetupScreenState extends State<ReadingPlanSetupScreen> {
               validation.chaptersPerDay <= 3
                   ? 'This plan looks manageable!'
                   : validation.chaptersPerDay <= 5
-                      ? 'This plan requires consistent daily reading.'
-                      : 'This is an intense plan. Stay committed!',
-              style: TextStyle(fontSize: 12, color: primary, decoration: TextDecoration.none),
+                  ? 'This plan requires consistent daily reading.'
+                  : 'This is an intense plan. Stay committed!',
+              style: TextStyle(
+                fontSize: 12,
+                color: primary,
+                decoration: TextDecoration.none,
+              ),
               textAlign: TextAlign.center,
             ),
           ),
@@ -183,8 +191,23 @@ class _ReadingPlanSetupScreenState extends State<ReadingPlanSetupScreen> {
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          Text(label, style: TextStyle(fontSize: 13, color: secondaryLabel, decoration: TextDecoration.none)),
-          Text(value, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: labelColor, decoration: TextDecoration.none)),
+          Text(
+            label,
+            style: TextStyle(
+              fontSize: 13,
+              color: secondaryLabel,
+              decoration: TextDecoration.none,
+            ),
+          ),
+          Text(
+            value,
+            style: TextStyle(
+              fontSize: 13,
+              fontWeight: FontWeight.w600,
+              color: labelColor,
+              decoration: TextDecoration.none,
+            ),
+          ),
         ],
       ),
     );
@@ -244,11 +267,16 @@ class _ReadingPlanSetupScreenState extends State<ReadingPlanSetupScreen> {
     final label = context.appThemeColors.textPrimary;
     final secondaryLabel = context.appThemeColors.textSecondary;
     final cardColor = context.appThemeColors.surface;
+    final onPrimary = CupertinoTheme.of(context).primaryContrastingColor;
 
     return CupertinoPageScaffold(
       backgroundColor: context.appThemeColors.background,
       navigationBar: GlassNavigationBar(
-        middle: Text(widget.existingPlan != null ? 'Edit Reading Plan' : 'Create Reading Plan'),
+        middle: Text(
+          widget.existingPlan != null
+              ? 'Edit Reading Plan'
+              : 'Create Reading Plan',
+        ),
         trailing: CupertinoButton(
           padding: EdgeInsets.zero,
           onPressed: _validating ? null : _validateAndShowSummary,
@@ -282,131 +310,58 @@ class _ReadingPlanSetupScreenState extends State<ReadingPlanSetupScreen> {
                         const SizedBox(height: 24),
                         _section('Plan Type'),
                         const SizedBox(height: 8),
-                        ...ScheduleType.values.map((t) {
-                          final isSelected = _selectedType == t;
-                          return GestureDetector(
-                            onTap: () => setState(() => _selectedType = t),
-                            child: Container(
-                              margin: const EdgeInsets.only(bottom: 8),
-                              padding: const EdgeInsets.all(12),
-                              decoration: BoxDecoration(
-                                color: isSelected
-                                    ? primary.withValues(alpha: 0.1)
-                                    : cardColor,
-                                borderRadius: BorderRadius.circular(12),
-                                border: Border.all(
-                                  color: isSelected
-                                      ? primary
-                                      : context.appThemeColors.divider,
-                                ),
-                              ),
-                              child: Row(
-                                children: [
-                                  Icon(
-                                    isSelected
-                                        ? CupertinoIcons.check_mark_circled_solid
-                                        : CupertinoIcons.circle,
-                                    color: isSelected ? primary : secondaryLabel,
-                                    size: 22,
-                                  ),
-                                  const SizedBox(width: 12),
-                                  Text(
-                                    '${t.name[0].toUpperCase()}${t.name.substring(1)}',
-                                    style: TextStyle(
-                                      fontSize: 16,
-                                      fontWeight: FontWeight.w600,
-                                      color: label,
-                                      decoration: TextDecoration.none,
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            ...ScheduleType.values.map((t) {
+                              final isSelected = _selectedType == t;
+                              return GestureDetector(
+                                onTap: () => setState(() => _selectedType = t),
+                                child: Container(
+                                  margin: const EdgeInsets.only(bottom: 8),
+                                  padding: const EdgeInsets.all(12),
+                                  decoration: BoxDecoration(
+                                    color: isSelected
+                                        ? primary.withValues(alpha: 0.1)
+                                        : cardColor,
+                                    borderRadius: BorderRadius.circular(12),
+                                    border: Border.all(
+                                      color: isSelected
+                                          ? primary
+                                          : context.appThemeColors.divider,
                                     ),
                                   ),
-                                ],
-                              ),
-                            ),
-                          );
-                        }),
-                        const SizedBox(height: 24),
-                        Row(
-                          children: [
-                            _section('Books to Read'),
-                            const Spacer(),
-                            if (_selectedBooks.isNotEmpty)
-                              GestureDetector(
-                                onTap: () => setState(() => _selectedBooks.clear()),
-                                child: Text('Clear', style: TextStyle(fontSize: 13, color: CupertinoColors.systemRed, decoration: TextDecoration.none)),
-                              ),
-                            if (_selectedBooks.length < _allBooks.length)
-                              GestureDetector(
-                                onTap: () => setState(() => _selectedBooks.addAll(_allBooks)),
-                                child: Padding(
-                                  padding: const EdgeInsets.only(left: 8),
-                                  child: Text('Select All', style: TextStyle(fontSize: 13, color: primary, decoration: TextDecoration.none)),
+                                  child: Row(
+                                    children: [
+                                      Icon(
+                                        isSelected
+                                            ? CupertinoIcons
+                                                  .check_mark_circled_solid
+                                            : CupertinoIcons.circle,
+                                        color: isSelected
+                                            ? primary
+                                            : secondaryLabel,
+                                        size: 22,
+                                      ),
+                                      const SizedBox(width: 12),
+                                      Text(
+                                        '${t.name[0].toUpperCase()}${t.name.substring(1)}',
+                                        style: TextStyle(
+                                          fontSize: 16,
+                                          fontWeight: FontWeight.w600,
+                                          color: label,
+                                          decoration: TextDecoration.none,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
                                 ),
-                              ),
+                              );
+                            }),
+                            const SizedBox(height: 24),
                           ],
                         ),
-                        if (_selectedBooks.isNotEmpty) ...[
-                          const SizedBox(height: 6),
-                          Text(
-                            '${_selectedBooks.length} selected',
-                            style: TextStyle(fontSize: 12, color: secondaryLabel, decoration: TextDecoration.none),
-                          ),
-                        ],
                         const SizedBox(height: 8),
-                        CupertinoTextField(
-                          controller: _bookSearchController,
-                          placeholder: 'Search books...',
-                          padding: const EdgeInsets.all(10),
-                          decoration: BoxDecoration(
-                            color: cardColor,
-                            borderRadius: BorderRadius.circular(10),
-                          ),
-                          onChanged: (v) => setState(() => _bookFilter = v),
-                        ),
-                        const SizedBox(height: 8),
-                        if (_filteredBooks.isEmpty)
-                          Container(
-                            padding: const EdgeInsets.all(20),
-                            child: Text('No books match "$_bookFilter"', style: TextStyle(color: secondaryLabel, decoration: TextDecoration.none)),
-                          )
-                        else
-                          ConstrainedBox(
-                            constraints: const BoxConstraints(maxHeight: 300),
-                            child: ListView(
-                              shrinkWrap: true,
-                              children: _filteredBooks.map((book) {
-                                final selected = _selectedBooks.contains(book);
-                                return GestureDetector(
-                                  onTap: () => setState(() {
-                                    if (selected) {
-                                      _selectedBooks.remove(book);
-                                    } else {
-                                      _selectedBooks.add(book);
-                                    }
-                                  }),
-                                  child: Container(
-                                    margin: const EdgeInsets.only(bottom: 4),
-                                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-                                    decoration: BoxDecoration(
-                                      color: selected ? primary.withValues(alpha: 0.1) : cardColor,
-                                      borderRadius: BorderRadius.circular(8),
-                                    ),
-                                    child: Row(
-                                      children: [
-                                        Icon(
-                                          selected ? CupertinoIcons.check_mark_circled_solid : CupertinoIcons.circle,
-                                          color: selected ? primary : secondaryLabel,
-                                          size: 20,
-                                        ),
-                                        const SizedBox(width: 10),
-                                        Text(book, style: TextStyle(fontSize: 15, color: label, decoration: TextDecoration.none)),
-                                      ],
-                                    ),
-                                  ),
-                                );
-                              }).toList(),
-                            ),
-                          ),
-                        const SizedBox(height: 24),
                         _section('Date Range'),
                         const SizedBox(height: 8),
                         Row(
@@ -422,11 +377,23 @@ class _ReadingPlanSetupScreenState extends State<ReadingPlanSetupScreen> {
                                   ),
                                   child: Column(
                                     children: [
-                                      Text('Start', style: TextStyle(fontSize: 12, color: secondaryLabel, decoration: TextDecoration.none)),
+                                      Text(
+                                        'Start',
+                                        style: TextStyle(
+                                          fontSize: 12,
+                                          color: secondaryLabel,
+                                          decoration: TextDecoration.none,
+                                        ),
+                                      ),
                                       const SizedBox(height: 4),
                                       Text(
                                         '${_startDate.month}/${_startDate.day}/${_startDate.year}',
-                                        style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: label, decoration: TextDecoration.none),
+                                        style: TextStyle(
+                                          fontSize: 15,
+                                          fontWeight: FontWeight.w600,
+                                          color: label,
+                                          decoration: TextDecoration.none,
+                                        ),
                                       ),
                                     ],
                                   ),
@@ -445,11 +412,23 @@ class _ReadingPlanSetupScreenState extends State<ReadingPlanSetupScreen> {
                                   ),
                                   child: Column(
                                     children: [
-                                      Text('End', style: TextStyle(fontSize: 12, color: secondaryLabel, decoration: TextDecoration.none)),
+                                      Text(
+                                        'End',
+                                        style: TextStyle(
+                                          fontSize: 12,
+                                          color: secondaryLabel,
+                                          decoration: TextDecoration.none,
+                                        ),
+                                      ),
                                       const SizedBox(height: 4),
                                       Text(
                                         '${_endDate.month}/${_endDate.day}/${_endDate.year}',
-                                        style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: label, decoration: TextDecoration.none),
+                                        style: TextStyle(
+                                          fontSize: 15,
+                                          fontWeight: FontWeight.w600,
+                                          color: label,
+                                          decoration: TextDecoration.none,
+                                        ),
                                       ),
                                     ],
                                   ),
@@ -544,6 +523,114 @@ class _ReadingPlanSetupScreenState extends State<ReadingPlanSetupScreen> {
                           ),
                         ),
                         const SizedBox(height: 32),
+
+                        Row(
+                          children: [
+                            _section('Books to Read'),
+                            const Spacer(),
+                            if (_selectedBooks.isNotEmpty)
+                              GestureDetector(
+                                onTap: () =>
+                                    setState(() => _selectedBooks.clear()),
+                                child: Text(
+                                  'Clear',
+                                  style: TextStyle(
+                                    fontSize: 13,
+                                    color: CupertinoColors.systemRed,
+                                    decoration: TextDecoration.none,
+                                  ),
+                                ),
+                              ),
+                            if (_selectedBooks.length < _allBooks.length)
+                              GestureDetector(
+                                onTap: () => setState(
+                                  () => _selectedBooks.addAll(_allBooks),
+                                ),
+                                child: Padding(
+                                  padding: const EdgeInsets.only(left: 8),
+                                  child: Text(
+                                    'Select All',
+                                    style: TextStyle(
+                                      fontSize: 13,
+                                      color: primary,
+                                      decoration: TextDecoration.none,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                          ],
+                        ),
+                        if (_selectedBooks.isNotEmpty) ...[
+                          const SizedBox(height: 6),
+                          Text(
+                            '${_selectedBooks.length} selected',
+                            style: TextStyle(
+                              fontSize: 12,
+                              color: secondaryLabel,
+                              decoration: TextDecoration.none,
+                            ),
+                          ),
+                        ],
+                        const SizedBox(height: 8),
+                        CupertinoTextField(
+                          controller: _bookSearchController,
+                          placeholder: 'Search books...',
+                          padding: const EdgeInsets.all(10),
+                          decoration: BoxDecoration(
+                            color: cardColor,
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                          onChanged: (v) => setState(() => _bookFilter = v),
+                        ),
+                        const SizedBox(height: 8),
+                        if (_filteredBooks.isEmpty)
+                          Container(
+                            padding: const EdgeInsets.all(20),
+                            child: Text(
+                              'No books match "$_bookFilter"',
+                              style: TextStyle(
+                                color: secondaryLabel,
+                                decoration: TextDecoration.none,
+                              ),
+                            ),
+                          )
+                        else
+                          Wrap(
+                            spacing: 8,
+                            runSpacing: 8,
+                            children: _filteredBooks.map((book) {
+                              final selected = _selectedBooks.contains(book);
+                              return GestureDetector(
+                                onTap: () => setState(() {
+                                  if (selected) {
+                                    _selectedBooks.remove(book);
+                                  } else {
+                                    _selectedBooks.add(book);
+                                  }
+                                }),
+                                child: Container(
+                                  margin: const EdgeInsets.only(bottom: 4),
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 12,
+                                    vertical: 6,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: selected ? primary : cardColor,
+                                    borderRadius: BorderRadius.circular(8),
+                                  ),
+                                  child: Text(
+                                    book,
+                                    style: TextStyle(
+                                      fontSize: 15,
+                                      color: selected ? onPrimary : label,
+                                      decoration: TextDecoration.none,
+                                    ),
+                                  ),
+                                ),
+                              );
+                            }).toList(),
+                          ),
+                        const SizedBox(height: 24),
                       ],
                     ),
                   ),
@@ -565,7 +652,10 @@ class _ReadingPlanSetupScreenState extends State<ReadingPlanSetupScreen> {
           topRight: Radius.circular(GlassRadius.xl),
         ),
         child: BackdropFilter(
-          filter: ui.ImageFilter.blur(sigmaX: GlassTokens.blurSigma, sigmaY: GlassTokens.blurSigma),
+          filter: ui.ImageFilter.blur(
+            sigmaX: GlassTokens.blurSigma,
+            sigmaY: GlassTokens.blurSigma,
+          ),
           child: Container(
             height: 280,
             decoration: BoxDecoration(
@@ -582,10 +672,10 @@ class _ReadingPlanSetupScreenState extends State<ReadingPlanSetupScreen> {
                   alignment: Alignment.centerRight,
                   child: CupertinoButton(
                     padding: const EdgeInsets.symmetric(horizontal: 16),
-                    onPressed: () => Navigator.pop(
-                      ctx,
-                      (hour: _reminderHour, minute: _reminderMinute),
-                    ),
+                    onPressed: () => Navigator.pop(ctx, (
+                      hour: _reminderHour,
+                      minute: _reminderMinute,
+                    )),
                     child: Text('Done', style: TextStyle(color: primary)),
                   ),
                 ),
@@ -593,7 +683,11 @@ class _ReadingPlanSetupScreenState extends State<ReadingPlanSetupScreen> {
                   child: CupertinoDatePicker(
                     mode: CupertinoDatePickerMode.time,
                     initialDateTime: DateTime(
-                      2026, 1, 1, _reminderHour, _reminderMinute,
+                      2026,
+                      1,
+                      1,
+                      _reminderHour,
+                      _reminderMinute,
                     ),
                     onDateTimeChanged: (dt) {
                       _reminderHour = dt.hour;
@@ -657,7 +751,10 @@ class _DatePickerSheetState extends State<_DatePickerSheet> {
         topRight: Radius.circular(GlassRadius.xl),
       ),
       child: BackdropFilter(
-        filter: ui.ImageFilter.blur(sigmaX: GlassTokens.blurSigma, sigmaY: GlassTokens.blurSigma),
+        filter: ui.ImageFilter.blur(
+          sigmaX: GlassTokens.blurSigma,
+          sigmaY: GlassTokens.blurSigma,
+        ),
         child: Container(
           height: 300 + bottomInset,
           decoration: BoxDecoration(
@@ -670,7 +767,10 @@ class _DatePickerSheetState extends State<_DatePickerSheet> {
           child: Column(
             children: [
               Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 8,
+                ),
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [

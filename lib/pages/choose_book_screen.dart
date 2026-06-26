@@ -1,13 +1,13 @@
 import 'package:flutter/cupertino.dart';
+import 'package:openbible/providers/bible_provider.dart';
 import 'package:openbible/theme/app_theme.dart';
 import 'package:openbible/theme/tokens.dart';
-import 'package:openbible/widgets/glass_bottom_sheet.dart';
-import 'package:openbible/widgets/glass_navigation_bar.dart';
-import 'package:openbible/widgets/glass_card.dart';
-import 'package:openbible/widgets/app_empty_state.dart';
 import 'package:openbible/utils/app_routes.dart';
 import 'package:openbible/utils/services.dart';
-import 'package:openbible/providers/bible_provider.dart';
+import 'package:openbible/widgets/app_empty_state.dart';
+import 'package:openbible/widgets/glass_bottom_sheet.dart';
+import 'package:openbible/widgets/glass_card.dart';
+import 'package:openbible/widgets/glass_navigation_bar.dart';
 import 'package:provider/provider.dart';
 
 class ChooseBookScreen extends StatefulWidget {
@@ -90,9 +90,38 @@ class _ChooseBookScreenState extends State<ChooseBookScreen> {
       context,
       title: 'Select Version',
       maxHeight: 360,
+      bottom: GestureDetector(
+        onTap: () {
+          Navigator.pop(context);
+          Navigator.pushNamed(context, AppRoutes.manager);
+        },
+        child: Container(
+          padding: const EdgeInsets.symmetric(
+            horizontal: AppSpacing.lg,
+            vertical: AppSpacing.md + 2,
+          ),
+          child: Row(
+            children: [
+              Icon(
+                CupertinoIcons.cloud_download,
+                color: CupertinoTheme.of(context).primaryColor,
+                size: AppIconSize.medium,
+              ),
+              const SizedBox(width: AppSpacing.sm + 4),
+              Text(
+                'Download More Bibles',
+                style: TextStyle(
+                  fontSize: AppFontSize.bodyLarge,
+                  color: CupertinoTheme.of(context).primaryColor,
+                  decoration: TextDecoration.none,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
       child: Consumer<BibleProvider>(
-        builder: (context, provider, _) => Column(
-          mainAxisSize: MainAxisSize.min,
+        builder: (context, provider, _) => ListView(
           children: [
             ...provider.versions.map((version) {
               final isSelected = version.id == provider.currentVersion?.id;
@@ -114,7 +143,9 @@ class _ChooseBookScreenState extends State<ChooseBookScreen> {
                   decoration: BoxDecoration(
                     border: Border(
                       bottom: BorderSide(
-                        color: context.appThemeColors.divider.withValues(alpha: 0.3),
+                        color: context.appThemeColors.divider.withValues(
+                          alpha: 0.3,
+                        ),
                       ),
                     ),
                   ),
@@ -166,41 +197,6 @@ class _ChooseBookScreenState extends State<ChooseBookScreen> {
                 ),
               );
             }),
-            Container(
-              height: 0.5,
-              color: context.appThemeColors.divider,
-            ),
-            GestureDetector(
-              onTap: () {
-                Navigator.pop(context);
-                Navigator.pushNamed(context, AppRoutes.manager);
-              },
-              child: Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: AppSpacing.lg,
-                  vertical: AppSpacing.md + 2,
-                ),
-                child: Row(
-                  children: [
-                    Icon(
-                      CupertinoIcons.cloud_download,
-                      color: CupertinoTheme.of(context).primaryColor,
-                      size: AppIconSize.medium,
-                    ),
-                    const SizedBox(width: AppSpacing.sm + 4),
-                    Text(
-                      'Download More Bibles',
-                      style: TextStyle(
-                        fontSize: AppFontSize.bodyLarge,
-                        color: CupertinoTheme.of(context).primaryColor,
-                        decoration: TextDecoration.none,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-            const SizedBox(height: AppSpacing.sm),
           ],
         ),
       ),
@@ -217,9 +213,7 @@ class _ChooseBookScreenState extends State<ChooseBookScreen> {
     if (_isLoading) {
       return CupertinoPageScaffold(
         backgroundColor: surface,
-        navigationBar: GlassNavigationBar(
-          middle: Text('Select Book'),
-        ),
+        navigationBar: GlassNavigationBar(middle: Text('Select Book')),
         child: const Center(child: CupertinoActivityIndicator()),
       );
     }
@@ -237,7 +231,10 @@ class _ChooseBookScreenState extends State<ChooseBookScreen> {
           leading: CupertinoButton(
             padding: EdgeInsets.zero,
             onPressed: _handleBack,
-            child: const Icon(CupertinoIcons.back, size: AppIconSize.medium + 2),
+            child: const Icon(
+              CupertinoIcons.back,
+              size: AppIconSize.medium + 2,
+            ),
           ),
           trailing: Consumer<BibleProvider>(
             builder: (context, provider, _) => CupertinoButton(
@@ -268,22 +265,13 @@ class _ChooseBookScreenState extends State<ChooseBookScreen> {
         child: SafeArea(
           child: _selectedBook == null
               ? _buildBookList(label, secondaryLabel, primary)
-              : _buildChapterGrid(
-                  label,
-                  secondaryLabel,
-                  primary,
-                  surface,
-                ),
+              : _buildChapterGrid(label, secondaryLabel, primary, surface),
         ),
       ),
     );
   }
 
-  Widget _buildBookList(
-    Color label,
-    Color secondaryLabel,
-    Color primary,
-  ) {
+  Widget _buildBookList(Color label, Color secondaryLabel, Color primary) {
     final books = _filteredBooks;
     return Column(
       children: [
@@ -349,9 +337,7 @@ class _ChooseBookScreenState extends State<ChooseBookScreen> {
                         : CupertinoColors.systemGreen;
                     final badgeLabel = isOT ? 'OT' : 'NT';
                     return GlassCard(
-                      margin: EdgeInsets.only(
-                        bottom: AppSpacing.sm,
-                      ),
+                      margin: EdgeInsets.only(bottom: AppSpacing.sm),
                       onTap: () => setState(() => _selectedBook = bookName),
                       child: Row(
                         children: [
@@ -519,12 +505,16 @@ class _ChooseBookScreenState extends State<ChooseBookScreen> {
                         color: surface,
                         borderRadius: AppRadius.mdBr,
                         border: Border.all(
-                          color: context.appThemeColors.divider.withValues(alpha: 0.25),
+                          color: context.appThemeColors.divider.withValues(
+                            alpha: 0.25,
+                          ),
                           width: 0.5,
                         ),
                         boxShadow: [
                           BoxShadow(
-                            color: CupertinoColors.black.withValues(alpha: 0.04),
+                            color: CupertinoColors.black.withValues(
+                              alpha: 0.04,
+                            ),
                             blurRadius: 2,
                             offset: const Offset(0, 1),
                           ),
