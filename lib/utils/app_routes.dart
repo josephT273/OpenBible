@@ -9,6 +9,7 @@ import 'package:openbible/pages/commentary_page.dart';
 import 'package:openbible/pages/cross_reference_page.dart';
 import 'package:openbible/pages/feedback_screen.dart';
 import 'package:openbible/pages/lectionary_page.dart';
+import 'package:openbible/pages/notification_settings_page.dart';
 import 'package:openbible/pages/note_edit_screen.dart';
 import 'package:openbible/pages/reading_plan_dashboard.dart';
 import 'package:openbible/pages/reading_plan_detail_screen.dart';
@@ -48,6 +49,7 @@ class AppRoutes {
   static const String lectionary = '/lectionary';
   static const String themeGallery = '/theme-gallery';
   static const String studyResources = '/study-resources';
+  static const String notificationSettings = '/notifications';
 
   static Route<dynamic> onGenerateRoute(RouteSettings settings) {
     switch (settings.name) {
@@ -162,6 +164,10 @@ class AppRoutes {
         return CupertinoPageRoute(builder: (_) => const ThemeGalleryScreen());
       case studyResources:
         return CupertinoPageRoute(builder: (_) => const StudyResourcesScreen());
+      case notificationSettings:
+        return CupertinoPageRoute(
+          builder: (_) => const NotificationSettingsPage(),
+        );
       default:
         return CupertinoPageRoute(builder: (_) => const HomePage());
     }

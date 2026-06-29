@@ -1,14 +1,10 @@
-import 'dart:ui' as ui;
-
 import 'package:flutter/cupertino.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 import 'package:openbible/models/update_info.dart';
 import 'package:openbible/providers/reading_mode_provider.dart';
 import 'package:openbible/services/database_registry_service.dart';
-import 'package:openbible/services/notification_service.dart';
 import 'package:openbible/theme/app_theme.dart';
 import 'package:openbible/theme/font_settings_provider.dart';
-import 'package:openbible/theme/tokens.dart';
 import 'package:openbible/utils/app_routes.dart';
 import 'package:openbible/utils/installer.dart';
 import 'package:openbible/utils/update_service.dart';
@@ -32,9 +28,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
   String version = '';
   String buildNumber = '';
 
-  bool _notificationEnabled = false;
-  int _notificationHour = 7;
-  int _notificationMinute = 0;
   bool testerModeEnabled = false;
 
   @override
@@ -42,7 +35,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
     super.initState();
     _loadPackageInfo();
     _loadBetaMode();
-    _loadNotificationSettings();
   }
 
   Future<void> _loadPackageInfo() async {
@@ -61,106 +53,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
     final box = await Hive.openBox('settings');
     final enabled = box.get('beta_tester_mode', defaultValue: false) as bool;
     if (mounted) setState(() => testerModeEnabled = enabled);
-  }
-
-  Future<void> _loadNotificationSettings() async {
-    final service = NotificationService.instance;
-    final enabled = await service.isNotificationEnabled();
-    final time = await service.getNotificationTime();
-    if (mounted) {
-      setState(() {
-        _notificationEnabled = enabled;
-        _notificationHour = time.hour;
-        _notificationMinute = time.minute;
-      });
-    }
-  }
-
-  Future<void> _onNotificationEnabledChanged(bool value) async {
-    final service = NotificationService.instance;
-    await service.setNotificationEnabled(value);
-    if (mounted) setState(() => _notificationEnabled = value);
-
-    if (value) {
-      await service.requestPermissions();
-      await service.scheduleDailyVerseNotification(force: true);
-    } else {
-      await service.cancelDailyVerseNotification();
-    }
-  }
-
-  Future<void> _showNotificationTimePicker() async {
-    final service = NotificationService.instance;
-    final surface = CupertinoTheme.of(context).scaffoldBackgroundColor;
-    final primary = CupertinoTheme.of(context).primaryColor;
-
-    final picked = await showCupertinoModalPopup<({int hour, int minute})>(
-      context: context,
-      builder: (ctx) => ClipRRect(
-        borderRadius: const BorderRadius.only(
-          topLeft: Radius.circular(GlassRadius.xl),
-          topRight: Radius.circular(GlassRadius.xl),
-        ),
-        child: BackdropFilter(
-          filter: ui.ImageFilter.blur(
-            sigmaX: GlassTokens.blurSigma,
-            sigmaY: GlassTokens.blurSigma,
-          ),
-          child: Container(
-            height: 280,
-            decoration: BoxDecoration(
-              color: surface.withValues(alpha: GlassTokens.opacity),
-              borderRadius: const BorderRadius.only(
-                topLeft: Radius.circular(GlassRadius.xl),
-                topRight: Radius.circular(GlassRadius.xl),
-              ),
-            ),
-            child: Column(
-              children: [
-                Container(
-                  height: 44,
-                  alignment: Alignment.centerRight,
-                  child: CupertinoButton(
-                    padding: const EdgeInsets.symmetric(horizontal: 16),
-                    onPressed: () => Navigator.pop(ctx, (
-                      hour: _notificationHour,
-                      minute: _notificationMinute,
-                    )),
-                    child: Text('Done', style: TextStyle(color: primary)),
-                  ),
-                ),
-                Expanded(
-                  child: CupertinoDatePicker(
-                    mode: CupertinoDatePickerMode.time,
-                    initialDateTime: DateTime(
-                      2026,
-                      1,
-                      1,
-                      _notificationHour,
-                      _notificationMinute,
-                    ),
-                    onDateTimeChanged: (dt) {
-                      _notificationHour = dt.hour;
-                      _notificationMinute = dt.minute;
-                    },
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-    if (picked != null) {
-      _notificationHour = picked.hour;
-      _notificationMinute = picked.minute;
-      await service.scheduleDailyVerseNotification(force: true);
-    }
-  }
-
-  Future<void> _testNotification() async {
-    final service = NotificationService.instance;
-    await service.showTestNotification();
   }
 
   Future<void> _checkForUpdate() async {
@@ -865,35 +757,19 @@ class _SettingsScreenState extends State<SettingsScreen> {
             subtitle: 'Download and manage Bible versions',
             onTap: () => Navigator.pushNamed(context, AppRoutes.manager),
           ),
+          Container(height: 0.5, color: context.appThemeColors.divider),
+
+          _buildRow(
+            icon: CupertinoIcons.bell_fill,
+            title: 'Notifications',
+            subtitle: 'Daily verse & reading plan reminders',
+            onTap: () => Navigator.pushNamed(
+              context,
+              AppRoutes.notificationSettings,
+            ),
+          ),
 
           if (testerModeEnabled) ...[
-            Container(height: 0.5, color: context.appThemeColors.divider),
-
-            _buildRow(
-              icon: CupertinoIcons.bell_fill,
-              title: 'Enable Notifications',
-              subtitle: 'Receive a daily Bible verse notification',
-              trailing: CupertinoSwitch(
-                value: _notificationEnabled,
-                onChanged: _onNotificationEnabledChanged,
-                activeTrackColor: primary,
-              ),
-            ),
-            Container(height: 0.5, color: context.appThemeColors.divider),
-            _buildRow(
-              icon: CupertinoIcons.clock,
-              title: 'Notification Time',
-              subtitle:
-                  '${_notificationHour.toString().padLeft(2, '0')}:${_notificationMinute.toString().padLeft(2, '0')}',
-              onTap: _notificationEnabled ? _showNotificationTimePicker : null,
-            ),
-            Container(height: 0.5, color: context.appThemeColors.divider),
-            _buildRow(
-              icon: CupertinoIcons.bell,
-              title: 'Test Notification',
-              subtitle: 'Send a test notification now',
-              onTap: _notificationEnabled ? _testNotification : null,
-            ),
             Container(height: 0.5, color: context.appThemeColors.divider),
             _buildRow(
               icon: CupertinoIcons.calendar_today,
