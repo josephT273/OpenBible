@@ -1,12 +1,13 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
+import 'package:flutter_timezone/flutter_timezone.dart';
 import 'package:hive_flutter/hive_flutter.dart';
-import 'package:timezone/timezone.dart' as tz;
-import 'package:timezone/data/latest.dart' as tz;
 import 'package:openbible/models/reading_plan.dart';
 import 'package:openbible/utils/daily_verse_io.dart'
     if (dart.library.html) 'package:openbible/utils/daily_verse_web_stub.dart';
+import 'package:timezone/data/latest.dart' as tz;
+import 'package:timezone/timezone.dart' as tz;
 
 class NotificationService {
   NotificationService._();
@@ -36,12 +37,9 @@ class NotificationService {
   static const String _hourKey = 'notification_hour';
   static const String _minuteKey = 'notification_minute';
   static const String _scheduledKey = 'notification_scheduled';
-  static const String _tzNameKey = 'tz_name';
 
   bool _initialized = false;
   bool get isInitialized => _initialized;
-
-  // ─── Initialization ─────────────────────────────────────────────────────────
 
   Future<void> initialize() async {
     if (_initialized) return;
@@ -82,45 +80,68 @@ class NotificationService {
 
   Future<void> _detectTimezone() async {
     try {
-      final saved = await _getTimezoneName();
-      if (saved != null) {
-        tz.setLocalLocation(tz.getLocation(saved));
-        return;
+      final timezoneInfo = await FlutterTimezone.getLocalTimezone();
+      final timezone = timezoneInfo.identifier;
+      debugPrint("Detected timezone: $timezone");
+
+      if (timezone == 'UTC' && DateTime.now().timeZoneOffset != Duration.zero) {
+        _setTimezoneByOffset();
+      } else {
+        tz.setLocalLocation(tz.getLocation(timezone));
       }
-    } catch (_) {}
+    } catch (e) {
+      debugPrint("Timezone detection failed: $e");
+      _setTimezoneByOffset();
+    }
+  }
 
-    try {
-      final name = DateTime.now().timeZoneName;
-      tz.setLocalLocation(tz.getLocation(name));
-      await _setTimezoneName(name);
-      return;
-    } catch (_) {}
-
+  void _setTimezoneByOffset() {
     try {
       final offset = DateTime.now().timeZoneOffset;
-      for (final entry in tz.timeZoneDatabase.locations.entries) {
-        try {
-          final locNow = tz.TZDateTime.now(entry.value);
-          if (locNow.timeZoneOffset == offset) {
-            tz.setLocalLocation(tz.getLocation(entry.key));
-            await _setTimezoneName(entry.key);
-            return;
-          }
-        } catch (_) {}
-      }
-    } catch (_) {}
-
-    tz.setLocalLocation(tz.UTC);
+      final totalMinutes = offset.inMinutes;
+      final tzName = _offsetToTimezone(totalMinutes);
+      debugPrint("Using offset-based timezone: $tzName");
+      tz.setLocalLocation(tz.getLocation(tzName));
+    } catch (e) {
+      debugPrint("Offset fallback failed: $e");
+      tz.setLocalLocation(tz.getLocation('UTC'));
+    }
   }
 
-  Future<String?> _getTimezoneName() async {
-    final box = await Hive.openBox('settings');
-    return box.get(_tzNameKey) as String?;
-  }
-
-  Future<void> _setTimezoneName(String name) async {
-    final box = await Hive.openBox('settings');
-    await box.put(_tzNameKey, name);
+  String _offsetToTimezone(int minutes) {
+    const timezoneMap = {
+      -600: 'Pacific/Honolulu',
+      -480: 'America/Los_Angeles',
+      -420: 'America/Denver',
+      -360: 'America/Chicago',
+      -300: 'America/New_York',
+      -240: 'America/Halifax',
+      -210: 'America/St_Johns',
+      -180: 'America/Sao_Paulo',
+      -60: 'Atlantic/Azores',
+      0: 'UTC',
+      60: 'Europe/London',
+      120: 'Europe/Helsinki',
+      180: 'Africa/Nairobi',
+      210: 'Asia/Tehran',
+      240: 'Asia/Dubai',
+      270: 'Asia/Kabul',
+      300: 'Asia/Karachi',
+      330: 'Asia/Kolkata',
+      345: 'Asia/Kathmandu',
+      360: 'Asia/Dhaka',
+      390: 'Asia/Yangon',
+      420: 'Asia/Bangkok',
+      480: 'Asia/Shanghai',
+      540: 'Asia/Tokyo',
+      570: 'Australia/Adelaide',
+      600: 'Australia/Sydney',
+      630: 'Australia/Lord_Howe',
+      660: 'Pacific/Noumea',
+      720: 'Pacific/Auckland',
+      780: 'Pacific/Fiji',
+    };
+    return timezoneMap[minutes] ?? 'UTC';
   }
 
   void _onNotificationResponse(NotificationResponse response) {}
@@ -199,9 +220,6 @@ class NotificationService {
     return 'Open the app to read today\'s verse.';
   }
 
-  // ─── Scheduling Helper ──────────────────────────────────────────────────────
-
-  /// Returns true if scheduling succeeded (exact or inexact).
   Future<bool> _scheduleWithFallback({
     required int id,
     required String? title,
@@ -209,7 +227,8 @@ class NotificationService {
     required tz.TZDateTime scheduledDate,
     required NotificationDetails details,
   }) async {
-    // Try exact scheduling first (requires SCHEDULE_EXACT_ALARM permission)
+    debugPrint("Scheduling notification: $scheduledDate");
+
     try {
       await _plugin.zonedSchedule(
         id,
@@ -222,48 +241,32 @@ class NotificationService {
         uiLocalNotificationDateInterpretation:
             UILocalNotificationDateInterpretation.absoluteTime,
       );
+
       return true;
     } on PlatformException catch (e) {
-      if (e.code == 'exact_alarms_not_permitted') {
-        debugPrint(
-          'NotificationService: exact alarm permission not granted, '
-          'using inexact scheduling',
+      debugPrint("Exact alarm failed: ${e.message}");
+
+      try {
+        await _plugin.zonedSchedule(
+          id,
+          title,
+          body,
+          scheduledDate,
+          details,
+          androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+          matchDateTimeComponents: DateTimeComponents.time,
+          uiLocalNotificationDateInterpretation:
+              UILocalNotificationDateInterpretation.absoluteTime,
         );
-      } else {
-        debugPrint('NotificationService: zonedSchedule failed: ${e.message}');
+
+        return true;
+      } catch (error) {
+        debugPrint("Fallback failed: $error");
+
         return false;
       }
-    } catch (_) {
-      // zonedSchedule is only supported on Android, iOS, and macOS.
-      debugPrint(
-        'NotificationService: zonedSchedule not supported on this platform',
-      );
-      return false;
-    }
-
-    // Fallback: schedule without exact alarm permission
-    try {
-      await _plugin.zonedSchedule(
-        id,
-        title,
-        body,
-        scheduledDate,
-        details,
-        androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
-        matchDateTimeComponents: DateTimeComponents.time,
-        uiLocalNotificationDateInterpretation:
-            UILocalNotificationDateInterpretation.absoluteTime,
-      );
-      return true;
-    } catch (_) {
-      debugPrint(
-        'NotificationService: fallback zonedSchedule also failed',
-      );
-      return false;
     }
   }
-
-  // ─── Daily Verse Notification ───────────────────────────────────────────────
 
   Future<void> scheduleDailyVerseNotification({bool force = false}) async {
     if (!_initialized) await initialize();
@@ -281,6 +284,12 @@ class NotificationService {
     final time = await getNotificationTime();
     final scheduledDate = convertUserTimeToZonedTime(time.hour, time.minute);
 
+    debugPrint("Local timezone: ${tz.local.name}");
+
+    debugPrint("Current: ${tz.TZDateTime.now(tz.local)}");
+
+    debugPrint("Scheduled: $scheduledDate");
+
     final androidDetails = AndroidNotificationDetails(
       _dailyVerseChannelId,
       _dailyVerseChannelName,
@@ -291,9 +300,7 @@ class NotificationService {
     );
 
     const iosDetails = DarwinNotificationDetails();
-    const linuxDetails = LinuxNotificationDetails(
-      defaultActionName: 'Open',
-    );
+    const linuxDetails = LinuxNotificationDetails(defaultActionName: 'Open');
     const macosDetails = DarwinNotificationDetails();
 
     final details = NotificationDetails(
@@ -358,9 +365,7 @@ class NotificationService {
     );
 
     const iosDetails = DarwinNotificationDetails();
-    const linuxDetails = LinuxNotificationDetails(
-      defaultActionName: 'Open',
-    );
+    const linuxDetails = LinuxNotificationDetails(defaultActionName: 'Open');
     const macosDetails = DarwinNotificationDetails();
 
     final details = NotificationDetails(
@@ -441,9 +446,7 @@ class NotificationService {
     );
 
     const iosDetails = DarwinNotificationDetails();
-    const linuxDetails = LinuxNotificationDetails(
-      defaultActionName: 'Open',
-    );
+    const linuxDetails = LinuxNotificationDetails(defaultActionName: 'Open');
     const macosDetails = DarwinNotificationDetails();
 
     final details = NotificationDetails(
@@ -453,19 +456,16 @@ class NotificationService {
       macOS: macosDetails,
     );
 
-    await _plugin.show(
-      0,
-      'Daily Bible Verse',
-      verseText,
-      details,
-    );
+    await _plugin.show(0, 'Daily Bible Verse', verseText, details);
   }
 
   // ─── Permissions ────────────────────────────────────────────────────────────
 
   Future<bool> requestPermissions() async {
-    final android = _plugin.resolvePlatformSpecificImplementation<
-        AndroidFlutterLocalNotificationsPlugin>();
+    final android = _plugin
+        .resolvePlatformSpecificImplementation<
+          AndroidFlutterLocalNotificationsPlugin
+        >();
     if (android != null) {
       await android.requestNotificationsPermission();
       try {
@@ -473,24 +473,20 @@ class NotificationService {
       } catch (_) {}
     }
 
-    final ios = _plugin.resolvePlatformSpecificImplementation<
-        IOSFlutterLocalNotificationsPlugin>();
+    final ios = _plugin
+        .resolvePlatformSpecificImplementation<
+          IOSFlutterLocalNotificationsPlugin
+        >();
     if (ios != null) {
-      await ios.requestPermissions(
-        alert: true,
-        badge: true,
-        sound: true,
-      );
+      await ios.requestPermissions(alert: true, badge: true, sound: true);
     }
 
-    final macos = _plugin.resolvePlatformSpecificImplementation<
-        MacOSFlutterLocalNotificationsPlugin>();
+    final macos = _plugin
+        .resolvePlatformSpecificImplementation<
+          MacOSFlutterLocalNotificationsPlugin
+        >();
     if (macos != null) {
-      await macos.requestPermissions(
-        alert: true,
-        badge: true,
-        sound: true,
-      );
+      await macos.requestPermissions(alert: true, badge: true, sound: true);
     }
 
     return true;
