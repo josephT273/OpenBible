@@ -1,13 +1,12 @@
-import 'dart:ui' as ui;
-
 import 'package:flutter/cupertino.dart';
 import 'package:openbible/models/reading_plan.dart';
 import 'package:openbible/providers/reading_plan_provider.dart';
 import 'package:openbible/services/notification_service.dart';
 import 'package:openbible/theme/app_theme.dart';
-import 'package:openbible/theme/tokens.dart';
 import 'package:openbible/utils/app_routes.dart';
+import 'package:openbible/widgets/glass_bottom_sheet.dart';
 import 'package:openbible/widgets/glass_card.dart';
+import 'package:openbible/widgets/glass_dialog.dart';
 import 'package:openbible/widgets/glass_navigation_bar.dart';
 import 'package:provider/provider.dart';
 
@@ -65,80 +64,54 @@ class _NotificationSettingsPageState extends State<NotificationSettingsPage> {
   }
 
   void _showPermissionRationale() {
-    showCupertinoDialog(
-      context: context,
-      builder: (ctx) => CupertinoAlertDialog(
-        title: const Text('Permission Required'),
-        content: const Text(
-          'Notification permission is needed to send daily verse alerts. '
-          'Please enable it in Settings.',
-        ),
-        actions: [
-          CupertinoDialogAction(
-            onPressed: () => Navigator.pop(ctx),
-            child: const Text('OK'),
-          ),
-        ],
+    GlassDialog.show(
+      context,
+      title: const Text('Permission Required'),
+      content: const Text(
+        'Notification permission is needed to send daily verse alerts. '
+        'Please enable it in Settings.',
       ),
+      actions: [
+        GlassDialogAction(
+          onPressed: () => Navigator.pop(context),
+          child: const Text('OK'),
+        ),
+      ],
     );
   }
 
   Future<void> _showTimePicker() async {
     final service = NotificationService.instance;
-    final surface = CupertinoTheme.of(context).scaffoldBackgroundColor;
-    final primary = CupertinoTheme.of(context).primaryColor;
 
-    final picked = await showCupertinoModalPopup<({int hour, int minute})>(
-      context: context,
-      builder: (ctx) => ClipRRect(
-        borderRadius: const BorderRadius.only(
-          topLeft: Radius.circular(GlassRadius.xl),
-          topRight: Radius.circular(GlassRadius.xl),
-        ),
-        child: BackdropFilter(
-          filter: ui.ImageFilter.blur(
-            sigmaX: GlassTokens.blurSigma,
-            sigmaY: GlassTokens.blurSigma,
+    final picked = await GlassBottomSheet.show<({int hour, int minute})>(
+      context,
+      title: 'Select Time',
+      child: SizedBox(
+        height: 216,
+        child: CupertinoDatePicker(
+          mode: CupertinoDatePickerMode.time,
+          initialDateTime: DateTime(
+            2026,
+            1,
+            1,
+            _notificationHour,
+            _notificationMinute,
           ),
-          child: Container(
-            height: 280,
-            decoration: BoxDecoration(
-              color: surface.withValues(alpha: GlassTokens.opacity),
-              borderRadius: const BorderRadius.only(
-                topLeft: Radius.circular(GlassRadius.xl),
-                topRight: Radius.circular(GlassRadius.xl),
-              ),
-            ),
-            child: Column(
-              children: [
-                Container(
-                  height: 44,
-                  alignment: Alignment.centerRight,
-                  child: CupertinoButton(
-                    padding: const EdgeInsets.symmetric(horizontal: 16),
-                    onPressed: () => Navigator.pop(ctx, (
-                      hour: _notificationHour,
-                      minute: _notificationMinute,
-                    )),
-                    child: Text('Done', style: TextStyle(color: primary)),
-                  ),
-                ),
-                Expanded(
-                  child: CupertinoDatePicker(
-                    mode: CupertinoDatePickerMode.time,
-                    initialDateTime: DateTime(
-                      2026, 1, 1, _notificationHour, _notificationMinute,
-                    ),
-                    onDateTimeChanged: (dt) {
-                      _notificationHour = dt.hour;
-                      _notificationMinute = dt.minute;
-                    },
-                  ),
-                ),
-              ],
-            ),
-          ),
+          onDateTimeChanged: (dt) {
+            _notificationHour = dt.hour;
+            _notificationMinute = dt.minute;
+          },
         ),
+      ),
+      bottom: CupertinoButton(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+        onPressed: () {
+          Navigator.pop(context, (
+            hour: _notificationHour,
+            minute: _notificationMinute,
+          ));
+        },
+        child: const Text('Done'),
       ),
     );
     if (picked != null) {
@@ -170,18 +143,6 @@ class _NotificationSettingsPageState extends State<NotificationSettingsPage> {
     return GlassCard(
       margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
       padding: EdgeInsets.zero,
-      shadows: const [
-        BoxShadow(
-          color: CupertinoColors.black,
-          blurRadius: 4,
-          offset: Offset(0, 2),
-        ),
-        BoxShadow(
-          color: CupertinoColors.black,
-          blurRadius: 12,
-          offset: Offset(0, 4),
-        ),
-      ],
       child: Column(children: children),
     );
   }
@@ -322,10 +283,7 @@ class _NotificationSettingsPageState extends State<NotificationSettingsPage> {
             activeTrackColor: primary,
           ),
         ),
-        Container(
-          height: 0.5,
-          color: context.appThemeColors.divider,
-        ),
+        Container(height: 0.5, color: context.appThemeColors.divider),
         _buildRow(
           icon: CupertinoIcons.clock,
           title: 'Notification Time',
@@ -333,10 +291,7 @@ class _NotificationSettingsPageState extends State<NotificationSettingsPage> {
               '${_notificationHour.toString().padLeft(2, '0')}:${_notificationMinute.toString().padLeft(2, '0')}',
           onTap: _dailyVerseEnabled ? _showTimePicker : null,
         ),
-        Container(
-          height: 0.5,
-          color: context.appThemeColors.divider,
-        ),
+        Container(height: 0.5, color: context.appThemeColors.divider),
         _buildRow(
           icon: CupertinoIcons.bell,
           title: 'Test Notification',
@@ -352,8 +307,9 @@ class _NotificationSettingsPageState extends State<NotificationSettingsPage> {
 
     return Consumer<ReadingPlanProvider>(
       builder: (context, provider, _) {
-        final plansWithReminders =
-            provider.plans.where((p) => p.reminderEnabled).toList();
+        final plansWithReminders = provider.plans
+            .where((p) => p.reminderEnabled)
+            .toList();
 
         return _buildSectionCard(
           children: [
@@ -394,10 +350,7 @@ class _NotificationSettingsPageState extends State<NotificationSettingsPage> {
               ),
             for (int i = 0; i < plansWithReminders.length; i++) ...[
               if (i > 0)
-                Container(
-                  height: 0.5,
-                  color: context.appThemeColors.divider,
-                ),
+                Container(height: 0.5, color: context.appThemeColors.divider),
               _buildPlanReminderRow(plansWithReminders[i]),
             ],
           ],
@@ -446,11 +399,7 @@ class _NotificationSettingsPageState extends State<NotificationSettingsPage> {
                 ],
               ),
             ),
-            Icon(
-              CupertinoIcons.chevron_right,
-              size: 16,
-              color: secondaryLabel,
-            ),
+            Icon(CupertinoIcons.chevron_right, size: 16, color: secondaryLabel),
           ],
         ),
       ),

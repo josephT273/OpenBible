@@ -56,7 +56,6 @@ flutter:
   assets:
     - assets/images/app-icon-transparent.png
     - assets/images/app-icon-1024.svg
-    - assets/verse/amharic_daily_verse.json
     - assets/verse/daily_verses.sqlite
     - assets/bible/amharic_daily.sqlite
     - assets/bible/KJV.sqlite

@@ -4,7 +4,6 @@ import 'package:flutter/cupertino.dart';
 import 'package:flutter/rendering.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 import 'package:openbible/database/app_database.dart';
-import 'package:openbible/models/reading_plan.dart';
 import 'package:openbible/models/verse_bookmark.dart';
 import 'package:openbible/providers/bible_provider.dart';
 import 'package:openbible/providers/reading_mode_provider.dart';
@@ -49,6 +48,8 @@ class _BibleScreenState extends State<BibleScreen> with WidgetsBindingObserver {
   double _pinchStartSize = 16.0;
 
   int? _highlightedVerseIndex;
+
+  List<GlobalKey> _verseKeys = [];
 
   @override
   void initState() {
@@ -99,6 +100,7 @@ class _BibleScreenState extends State<BibleScreen> with WidgetsBindingObserver {
 
   Future<void> _navigateToVerse(int bookId, int chapter, String? verse) async {
     if (!mounted) return;
+    _verseKeys = [];
     setState(() {
       currentBookKey = bookId;
       selectedChapter = chapter - 1;
@@ -194,6 +196,7 @@ class _BibleScreenState extends State<BibleScreen> with WidgetsBindingObserver {
     }
 
     if (isSearchNavigation) {
+      _verseKeys = [];
       currentBookKey = await resolveStoredBook(savedBook);
       selectedChapter = savedChapter - 1;
     } else {
@@ -216,7 +219,6 @@ class _BibleScreenState extends State<BibleScreen> with WidgetsBindingObserver {
           bookBox.put(versionBookKey, currentBookKey);
           if (book.title.isNotEmpty) {
             _saveRecentVerse(book.title, selectedChapter + 1, currentVersionId);
-            _autoMarkReadingPlan(book.title, selectedChapter + 1);
           }
           if (savedVerse != null) {
             Future.delayed(
@@ -233,16 +235,39 @@ class _BibleScreenState extends State<BibleScreen> with WidgetsBindingObserver {
 
   Future<void> _flashVerse(String verseNum) async {
     if (!mounted) return;
-    final zeroBased =
-        (int.tryParse(
-              verseNum.contains('-') ? verseNum.split('-')[0] : verseNum,
-            ) ??
-            1) -
-        1;
+    final first = verseNum.split(RegExp(r'[,:-]'))[0].trim();
+    final zeroBased = (int.tryParse(first) ?? 1) - 1;
     if (zeroBased < 0) return;
 
-    if (zeroBased <= _scrollController.position.maxScrollExtent) {
-      _scrollController.jumpTo(zeroBased * 50);
+    await Future.delayed(const Duration(milliseconds: 200));
+    if (!mounted) return;
+
+    final targetKey =
+        zeroBased < _verseKeys.length ? _verseKeys[zeroBased] : null;
+
+    if (targetKey?.currentContext != null) {
+      Scrollable.ensureVisible(
+        targetKey!.currentContext!,
+        alignment: 0.0,
+        duration: Duration.zero,
+      );
+    } else if (_verseKeys.isNotEmpty) {
+      final maxScroll = _scrollController.position.maxScrollExtent;
+      final estimate = (maxScroll / _verseKeys.length) * zeroBased;
+      _scrollController.jumpTo(estimate.clamp(0, maxScroll));
+
+      await Future.delayed(const Duration(milliseconds: 200));
+      if (!mounted) return;
+
+      final retryKey =
+          zeroBased < _verseKeys.length ? _verseKeys[zeroBased] : null;
+      if (retryKey?.currentContext != null) {
+        Scrollable.ensureVisible(
+          retryKey!.currentContext!,
+          alignment: 0.0,
+          duration: Duration.zero,
+        );
+      }
     }
 
     for (int i = 0; i < 3; i++) {
@@ -602,6 +627,12 @@ class _BibleScreenState extends State<BibleScreen> with WidgetsBindingObserver {
                                 );
                               }
                               final verseText = chapter.verses[index];
+                              if (_verseKeys.length != chapter.verses.length) {
+                                _verseKeys = List.generate(
+                                  chapter.verses.length,
+                                  (_) => GlobalKey(),
+                                );
+                              }
                               final verseReference =
                                   "${book.title} ${selectedChapter + 1}:${verseText.verse}";
                               final isBookmarked = _bookmarks.any(
@@ -632,6 +663,7 @@ class _BibleScreenState extends State<BibleScreen> with WidgetsBindingObserver {
                                   _selectedIndices.contains(index);
 
                               return GestureDetector(
+                                key: _verseKeys[index],
                                 onTap: () {
                                   if (_multiSelectMode) {
                                     setState(() {
@@ -1196,7 +1228,6 @@ class _BibleScreenState extends State<BibleScreen> with WidgetsBindingObserver {
     bibleFuture = loadBibleBook(bookKey, versionId).then((b) {
       if (b.title.isNotEmpty) {
         _saveRecentVerse(b.title, chapter + 1, versionId);
-        _autoMarkReadingPlan(b.title, chapter + 1);
       }
       return b;
     });
@@ -1206,18 +1237,4 @@ class _BibleScreenState extends State<BibleScreen> with WidgetsBindingObserver {
     }
   }
 
-  void _autoMarkReadingPlan(String book, int chapter) {
-    try {
-      final provider = context.read<ReadingPlanProvider>();
-      final todaySchedule = provider.getTodaySchedule();
-      if (todaySchedule == null) return;
-      for (final entry in todaySchedule.entries) {
-        if (entry.book == book &&
-            entry.chapter == chapter &&
-            entry.status == EntryStatus.pending) {
-          provider.markEntryCompleted(entry.planId, book, chapter);
-        }
-      }
-    } catch (_) {}
-  }
 }

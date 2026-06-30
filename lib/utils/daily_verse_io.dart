@@ -22,6 +22,7 @@ Future<Map<String, dynamic>?> loadDailyVerseFromDatabase() async {
     'verse': verseData['verse'],
     'text': verseData['text'],
     'bookTitle': verseData['bookTitle'] as String,
+    'bookId': reference['bookId'] as int,
     'chapterNum': reference['chapter'].toString(),
     'verseNum': verseData['verseNum'] as String,
   };

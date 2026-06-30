@@ -1,5 +1,6 @@
 import 'package:flutter/cupertino.dart';
 import 'package:openbible/providers/bible_provider.dart';
+import 'package:openbible/providers/reading_plan_provider.dart';
 import 'package:openbible/theme/app_theme.dart';
 import 'package:openbible/utils/bible_class.dart';
 import 'package:openbible/utils/services.dart';
@@ -27,6 +28,7 @@ class ReadingPlanReaderScreen extends StatefulWidget {
 
 class _ReadingPlanReaderScreenState extends State<ReadingPlanReaderScreen> {
   Future<BibleBook>? _future;
+  bool _marked = false;
 
   @override
   void initState() {
@@ -42,6 +44,16 @@ class _ReadingPlanReaderScreenState extends State<ReadingPlanReaderScreen> {
       return BibleBook(title: '', abbv: '', chapters: []);
     }
     return loadBibleBook(bookId, versionId);
+  }
+
+  void _autoMarkCompleted() {
+    if (_marked) return;
+    _marked = true;
+    try {
+      context
+          .read<ReadingPlanProvider>()
+          .markEntryCompleted(widget.planId, widget.book, widget.chapter);
+    } catch (_) {}
   }
 
   @override
@@ -84,6 +96,10 @@ class _ReadingPlanReaderScreenState extends State<ReadingPlanReaderScreen> {
             final idx = (widget.chapter - 1)
                 .clamp(0, book.chapters.length - 1);
             final chapter = book.chapters[idx];
+
+            WidgetsBinding.instance.addPostFrameCallback(
+              (_) => _autoMarkCompleted(),
+            );
 
             return ListView.builder(
               padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
