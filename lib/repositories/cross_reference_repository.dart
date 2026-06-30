@@ -1,19 +1,48 @@
+import 'dart:io';
+import 'package:flutter/services.dart';
 import 'package:openbible/models/cross_reference.dart';
-import 'package:openbible/services/resource_service.dart';
+import 'package:openbible/utils/bible_loader.dart';
 import 'package:openbible/utils/services.dart';
+import 'package:openbible/utils/sqlite_wrapper.dart' as sqlite3;
 
 class CrossReferenceRepository {
-  final ResourceService _res = ResourceService();
+  static const _assetPath = 'assets/bible/cross_reference_targets.sqlite';
+  static const _localName = 'cross_reference_targets.sqlite';
 
-  static const _db = 'cross_references.sqlite';
+  sqlite3.Database? _db;
+
+  Future<Directory> _getDir() async {
+    final loader = BibleLoader();
+    final dir = await loader.getBibleDirPublic();
+    loader.close();
+    return dir;
+  }
+
+  Future<void> _ensureDb() async {
+    if (_db != null) {
+      try {
+        _db!.select('SELECT 1');
+        return;
+      } catch (_) {
+        _db = null;
+      }
+    }
+    final dir = await _getDir();
+    final file = File('${dir.path}/$_localName');
+    if (!await file.exists()) {
+      final byteData = await rootBundle.load(_assetPath);
+      await file.writeAsBytes(byteData.buffer.asUint8List());
+    }
+    _db = sqlite3.sqlite3.open(file.path);
+  }
 
   Future<CrossReference?> getForVerse(
     int bookId,
     int chapter,
     int verse,
   ) async {
-    final results = await _res.query(
-      _db,
+    await _ensureDb();
+    final results = _db!.select(
       '''SELECT target_book_id, target_chapter, target_verse, target_verse_end
          FROM cross_reference_targets
          WHERE source_book_id = ? AND source_chapter = ? AND source_verse = ?
@@ -51,5 +80,25 @@ class CrossReferenceRepository {
       sourceVerse: verse,
       targets: targets,
     );
+  }
+
+  Future<Map<int, int>> getCountsForChapter(int bookId, int chapter) async {
+    await _ensureDb();
+    final results = _db!.select(
+      '''SELECT source_verse, COUNT(*) as cnt
+         FROM cross_reference_targets
+         WHERE source_book_id = ? AND source_chapter = ?
+         GROUP BY source_verse''',
+      [bookId, chapter],
+    );
+    return {
+      for (final r in results)
+        (r['source_verse'] as num).toInt(): (r['cnt'] as num).toInt(),
+    };
+  }
+
+  void close() {
+    _db?.close();
+    _db = null;
   }
 }

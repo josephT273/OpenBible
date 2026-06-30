@@ -4,10 +4,12 @@ import 'package:flutter/cupertino.dart';
 import 'package:flutter/rendering.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 import 'package:openbible/database/app_database.dart';
+import 'package:openbible/models/cross_reference.dart';
 import 'package:openbible/models/verse_bookmark.dart';
 import 'package:openbible/providers/bible_provider.dart';
 import 'package:openbible/providers/reading_mode_provider.dart';
 import 'package:openbible/providers/reading_plan_provider.dart';
+import 'package:openbible/repositories/cross_reference_repository.dart';
 import 'package:openbible/theme/app_theme.dart';
 import 'package:openbible/theme/font_settings_provider.dart';
 import 'package:openbible/theme/tokens.dart';
@@ -50,6 +52,8 @@ class _BibleScreenState extends State<BibleScreen> with WidgetsBindingObserver {
   int? _highlightedVerseIndex;
 
   List<GlobalKey> _verseKeys = [];
+
+  final Map<int, int> _verseRefCounts = {};
 
   @override
   void initState() {
@@ -105,6 +109,7 @@ class _BibleScreenState extends State<BibleScreen> with WidgetsBindingObserver {
       currentBookKey = bookId;
       selectedChapter = chapter - 1;
       bibleFuture = loadBibleBook(bookId, currentVersionId).then((book) {
+        _loadRefCounts(bookId, selectedChapter + 1);
         if (verse != null) {
           Future.delayed(
             const Duration(milliseconds: 500),
@@ -216,6 +221,7 @@ class _BibleScreenState extends State<BibleScreen> with WidgetsBindingObserver {
         bibleFuture = loadBibleBook(currentBookKey, currentVersionId).then((
           book,
         ) {
+          _loadRefCounts(currentBookKey, selectedChapter + 1);
           bookBox.put(versionBookKey, currentBookKey);
           if (book.title.isNotEmpty) {
             _saveRecentVerse(book.title, selectedChapter + 1, currentVersionId);
@@ -288,6 +294,150 @@ class _BibleScreenState extends State<BibleScreen> with WidgetsBindingObserver {
       context,
       AppRoutes.strongDetail,
       arguments: {'strongsId': strongsId},
+    );
+  }
+
+  Future<void> _loadRefCounts(int bookId, int chapter) async {
+    final repo = CrossReferenceRepository();
+    try {
+      final counts = await repo.getCountsForChapter(bookId, chapter);
+      if (mounted) {
+        setState(() {
+          _verseRefCounts
+            ..clear()
+            ..addAll(counts);
+        });
+      }
+    } catch (_) {
+      // cross-references unavailable silently
+    }
+  }
+
+  void _showRefBottomSheet(
+    int index,
+    String verseNum,
+    String verseReference,
+    Color primary,
+    Color label,
+    Color secondaryLabel,
+  ) {
+    final repo = CrossReferenceRepository();
+    final refFuture = repo.getForVerse(
+      currentBookKey,
+      selectedChapter + 1,
+      int.parse(verseNum.split(RegExp(r'[^0-9]')).first),
+    );
+
+    GlassBottomSheet.show(
+      context,
+      title: verseReference,
+      maxHeight: MediaQuery.of(context).size.height * 0.7,
+      child: FutureBuilder<CrossReference?>(
+        future: refFuture,
+        builder: (context, snapshot) {
+          if (snapshot.connectionState == ConnectionState.waiting) {
+            return const Center(
+              child: Padding(
+                padding: EdgeInsets.all(32),
+                child: CupertinoActivityIndicator(),
+              ),
+            );
+          }
+          if (snapshot.hasError) {
+            return Center(
+              child: Padding(
+                padding: const EdgeInsets.all(32),
+                child: Text(
+                  'Could not load references',
+                  style: TextStyle(
+                    color: secondaryLabel,
+                    decoration: TextDecoration.none,
+                  ),
+                ),
+              ),
+            );
+          }
+          final targets = snapshot.data?.targets ?? [];
+          if (targets.isEmpty) {
+            return Center(
+              child: Padding(
+                padding: const EdgeInsets.all(32),
+                child: Text(
+                  'No cross references found',
+                  style: TextStyle(
+                    color: secondaryLabel,
+                    decoration: TextDecoration.none,
+                  ),
+                ),
+              ),
+            );
+          }
+          return ListView.builder(
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
+            itemCount: targets.length,
+            itemBuilder: (context, i) {
+              final ref = targets[i];
+              return GestureDetector(
+                onTap: () {
+                  Navigator.pop(context);
+                  context.read<BibleProvider>().triggerNavigation(
+                    ref.bookId,
+                    ref.chapter,
+                    '${ref.verse}',
+                  );
+                },
+                child: Container(
+                  padding: const EdgeInsets.all(12),
+                  margin: const EdgeInsets.symmetric(vertical: 4),
+                  decoration: BoxDecoration(
+                    color: primary.withValues(alpha: 0.05),
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Icon(
+                        CupertinoIcons.link,
+                        size: 16,
+                        color: primary,
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              ref.display,
+                              style: TextStyle(
+                                fontSize: 15,
+                                fontWeight: FontWeight.w600,
+                                color: label,
+                                decoration: TextDecoration.none,
+                              ),
+                            ),
+                            if (ref.text != null && ref.text!.isNotEmpty) ...[
+                              const SizedBox(height: 4),
+                              Text(
+                                ref.text!,
+                                style: TextStyle(
+                                  fontSize: 13,
+                                  color: secondaryLabel,
+                                  height: 1.4,
+                                  decoration: TextDecoration.none,
+                                ),
+                              ),
+                            ],
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              );
+            },
+          );
+        },
+      ),
     );
   }
 
@@ -662,6 +812,14 @@ class _BibleScreenState extends State<BibleScreen> with WidgetsBindingObserver {
                                   _multiSelectMode &&
                                   _selectedIndices.contains(index);
 
+                              final verseNum = int.tryParse(
+                                    verseText.verse.split(
+                                      RegExp(r'[^0-9]'),
+                                    ).first,
+                                  ) ??
+                                  0;
+                              final refCount = _verseRefCounts[verseNum] ?? 0;
+
                               return GestureDetector(
                                 key: _verseKeys[index],
                                 onTap: () {
@@ -798,6 +956,52 @@ class _BibleScreenState extends State<BibleScreen> with WidgetsBindingObserver {
                                                 fontSettings.getFontFamily(),
                                               ),
                                             ),
+                                            if (refCount > 0)
+                                              GestureDetector(
+                                                onTap: () =>
+                                                    _showRefBottomSheet(
+                                                  index,
+                                                  verseText.verse,
+                                                  verseReference,
+                                                  primary,
+                                                  label,
+                                                  secondaryLabel,
+                                                ),
+                                                child: Padding(
+                                                  padding:
+                                                      const EdgeInsets.only(
+                                                    top: 4,
+                                                  ),
+                                                  child: Container(
+                                                    padding: const EdgeInsets
+                                                        .symmetric(
+                                                      horizontal: 8,
+                                                      vertical: 3,
+                                                    ),
+                                                    decoration: BoxDecoration(
+                                                      color: primary.withValues(
+                                                          alpha: 0.12),
+                                                      borderRadius:
+                                                          BorderRadius.circular(
+                                                              5),
+                                                    ),
+                                                    child: Text(
+                                                      'ref:$refCount',
+                                                      style: TextStyle(
+                                                        color: primary,
+                                                        fontSize:
+                                                            effectiveFontSize *
+                                                                0.7,
+                                                        fontWeight:
+                                                            AppFontWeight
+                                                                .semibold,
+                                                        decoration:
+                                                            TextDecoration.none,
+                                                      ),
+                                                    ),
+                                                  ),
+                                                ),
+                                              ),
                                           ],
                                         ),
                                       ),

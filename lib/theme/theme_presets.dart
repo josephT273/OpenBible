@@ -42,6 +42,12 @@ class AppThemeColors {
     Color(0xFFFF9500), // Orange
     Color(0xFFAF52DE), // Purple
     Color(0xFF5AC8FA), // Teal
+    Color(0xFFFF375F), // Pink
+    Color(0xFFFFCC00), // Yellow
+    Color(0xFF5856D6), // Indigo
+    Color(0xFF00C7BE), // Mint
+    Color(0xFFFF6B4A), // Coral
+    Color(0xFFD28FFF), // Lavender
   ];
 }
 

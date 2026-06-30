@@ -239,16 +239,19 @@ class _ShareImageScreenState extends State<ShareImageScreen>
               child: Padding(
                 padding: const EdgeInsets.symmetric(vertical: 16),
                 child: Center(
-                  child: RepaintBoundary(
-                    key: _repaintKey,
-                    child: AnimatedBuilder(
-                      animation: Listenable.merge([
-                        _gradientAnimController,
-                        _particleAnimController,
-                      ]),
-                      builder: (context, _) {
-                        return _buildCard();
-                      },
+                  child: Padding(
+                    padding: const EdgeInsets.only(top: 80),
+                    child: RepaintBoundary(
+                      key: _repaintKey,
+                      child: AnimatedBuilder(
+                        animation: Listenable.merge([
+                          _gradientAnimController,
+                          _particleAnimController,
+                        ]),
+                        builder: (context, _) {
+                          return _buildCard();
+                        },
+                      ),
                     ),
                   ),
                 ),
@@ -266,22 +269,18 @@ class _ShareImageScreenState extends State<ShareImageScreen>
     final cardWidth = min(size.width - 32, 400.0);
     final minHeight = cardWidth / _aspectRatio;
 
-    return Padding(
-      padding: const EdgeInsets.only(top: 80),
-      child: Container(
-        width: cardWidth,
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(16),
-          boxShadow: [
-            BoxShadow(
-              color: CupertinoColors.black.withValues(alpha: 0.2),
-              blurRadius: 20,
-              offset: const Offset(0, 8),
-            ),
-          ],
-        ),
-        clipBehavior: Clip.antiAlias,
-        child: Stack(
+    return Container(
+      width: cardWidth,
+      decoration: BoxDecoration(
+        boxShadow: [
+          BoxShadow(
+            color: CupertinoColors.black.withValues(alpha: 0.2),
+            blurRadius: 20,
+            offset: const Offset(0, 8),
+          ),
+        ],
+      ),
+      child: Stack(
           children: [
             Positioned.fill(child: _buildGradientBackground()),
             Positioned.fill(child: _buildParticles()),
@@ -292,7 +291,6 @@ class _ShareImageScreenState extends State<ShareImageScreen>
             if (_showWatermark) _buildWatermark(),
           ],
         ),
-      ),
     );
   }
 

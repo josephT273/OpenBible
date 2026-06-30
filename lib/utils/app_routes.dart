@@ -6,7 +6,6 @@ import 'package:openbible/pages/bible_manager_screen.dart';
 import 'package:openbible/pages/bookmarks_screen.dart';
 import 'package:openbible/pages/choose_book_screen.dart';
 import 'package:openbible/pages/commentary_page.dart';
-import 'package:openbible/pages/cross_reference_page.dart';
 import 'package:openbible/pages/feedback_screen.dart';
 import 'package:openbible/pages/lectionary_page.dart';
 import 'package:openbible/pages/notification_settings_page.dart';
@@ -44,7 +43,6 @@ class AppRoutes {
   static const String shareImage = '/share-image';
   static const String dailyVerse = '/daily-verse';
   static const String strongDetail = '/strong-detail';
-  static const String crossReference = '/cross-reference';
   static const String commentary = '/commentary';
   static const String lectionary = '/lectionary';
   static const String themeGallery = '/theme-gallery';
@@ -137,16 +135,6 @@ class AppRoutes {
         final strongsId = args?['strongsId'] as String? ?? '';
         return CupertinoPageRoute(
           builder: (_) => StrongDetailPage(strongsId: strongsId),
-        );
-      case crossReference:
-        final args = settings.arguments as Map<String, dynamic>?;
-        return CupertinoPageRoute(
-          builder: (_) => CrossReferencePage(
-            bookId: args?['bookId'] as int? ?? 0,
-            chapter: args?['chapter'] as int? ?? 1,
-            verse: args?['verse'] as int? ?? 1,
-            verseReference: args?['verseReference'] as String? ?? '',
-          ),
         );
       case commentary:
         final args = settings.arguments as Map<String, dynamic>?;

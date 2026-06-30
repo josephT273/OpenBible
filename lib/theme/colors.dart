@@ -35,6 +35,12 @@ const kBookmarkGreen = Color(0xFF34C759);
 const kBookmarkOrange = Color(0xFFFF9500);
 const kBookmarkPurple = Color(0xFFAF52DE);
 const kBookmarkTeal = Color(0xFF5AC8FA);
+const kBookmarkPink = Color(0xFFFF375F);
+const kBookmarkYellow = Color(0xFFFFCC00);
+const kBookmarkIndigo = Color(0xFF5856D6);
+const kBookmarkMint = Color(0xFF00C7BE);
+const kBookmarkCoral = Color(0xFFFF6B4A);
+const kBookmarkLavender = Color(0xFFD28FFF);
 
 const List<Color> kAvailableBookmarkColors = [
   kBookmarkBlue,
@@ -43,4 +49,10 @@ const List<Color> kAvailableBookmarkColors = [
   kBookmarkOrange,
   kBookmarkPurple,
   kBookmarkTeal,
+  kBookmarkPink,
+  kBookmarkYellow,
+  kBookmarkIndigo,
+  kBookmarkMint,
+  kBookmarkCoral,
+  kBookmarkLavender,
 ];

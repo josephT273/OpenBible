@@ -5,7 +5,6 @@ import 'package:openbible/pages/home_screen.dart';
 import 'package:openbible/providers/app_streak_provider.dart';
 import 'package:openbible/providers/bible_provider.dart';
 import 'package:openbible/providers/commentary_provider.dart';
-import 'package:openbible/providers/cross_reference_provider.dart';
 import 'package:openbible/providers/lectionary_provider.dart';
 import 'package:openbible/providers/reading_mode_provider.dart';
 import 'package:openbible/providers/reading_plan_provider.dart';
@@ -28,6 +27,7 @@ void main() async {
 
   final registry = DatabaseRegistryService();
   await registry.init();
+  registry.markInstalled('cross_references.sqlite');
 
   await NoteDatabase().init();
 
@@ -72,7 +72,6 @@ void main() async {
         ChangeNotifierProvider.value(value: appStreakProvider),
         ChangeNotifierProvider.value(value: readingPlanProvider),
         ChangeNotifierProvider(create: (_) => StrongProvider()),
-        ChangeNotifierProvider(create: (_) => CrossReferenceProvider()),
         ChangeNotifierProvider(create: (_) => CommentaryProvider()),
         ChangeNotifierProvider(create: (_) => LectionaryProvider()),
       ],
