@@ -156,22 +156,6 @@ class VerseActions extends StatelessWidget {
               Navigator.pop(ctx);
               Navigator.pushNamed(
                 context,
-                AppRoutes.crossReference,
-                arguments: {
-                  'bookId': bookId,
-                  'chapter': chapter,
-                  'verse': verse,
-                  'verseReference': verseReference,
-                },
-              );
-            },
-            child: const Text('Cross References'),
-          ),
-          CupertinoActionSheetAction(
-            onPressed: () {
-              Navigator.pop(ctx);
-              Navigator.pushNamed(
-                context,
                 AppRoutes.commentary,
                 arguments: {
                   'bookId': bookId,

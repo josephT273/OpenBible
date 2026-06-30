@@ -65,13 +65,6 @@ class VerseSelectionBar extends StatelessWidget {
               border: Border.all(
                 color: context.appThemeColors.divider.withValues(alpha: 0.15),
               ),
-              boxShadow: [
-                BoxShadow(
-                  color: CupertinoColors.black.withValues(alpha: 0.12),
-                  blurRadius: 16,
-                  offset: const Offset(0, 4),
-                ),
-              ],
             ),
             child: Column(
               mainAxisSize: MainAxisSize.min,
@@ -166,45 +159,43 @@ class VerseSelectionBar extends StatelessWidget {
       ),
       child: Column(
         children: [
-          Row(
-            children: [
-              const SizedBox(width: AppSpacing.sm),
-              ...kAvailableBookmarkColors.map(
-                (c) => GestureDetector(
-                  onTap: () {
-                    _haptic();
-                    onBookmarkWithColor(c.toARGB32());
-                  },
-                  child: Container(
-                    width: 35,
-                    height: 35,
-                    margin: const EdgeInsets.only(right: AppSpacing.sm),
-                    decoration: BoxDecoration(
-                      color: c,
-                      shape: BoxShape.circle,
-                      border: Border.all(
-                        color: context.appThemeColors.divider.withValues(
-                          alpha: 0.2,
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            physics: const ClampingScrollPhysics(),
+            child: Row(
+              children: [
+                const SizedBox(width: AppSpacing.sm),
+                ...kAvailableBookmarkColors.map(
+                  (c) => GestureDetector(
+                    onTap: () {
+                      _haptic();
+                      onBookmarkWithColor(c.toARGB32());
+                    },
+                    child: Container(
+                      width: 35,
+                      height: 35,
+                      margin: const EdgeInsets.only(right: AppSpacing.sm),
+                      decoration: BoxDecoration(
+                        color: c,
+                        shape: BoxShape.circle,
+                        border: Border.all(
+                          color: context.appThemeColors.divider.withValues(
+                            alpha: 0.2,
+                          ),
+                          width: 1.5,
                         ),
-                        width: 1.5,
                       ),
-                      boxShadow: [
-                        BoxShadow(
-                          color: c.withValues(alpha: GlassTokens.opacity),
-                          blurRadius: 4,
-                          offset: const Offset(0, 1),
-                        ),
-                      ],
                     ),
                   ),
                 ),
-              ),
-              const Spacer(),
-            ],
+              ],
+            ),
           ),
           const SizedBox(height: AppSpacing.md),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+          Wrap(
+            spacing: 4,
+            runSpacing: 4,
+            alignment: WrapAlignment.center,
             children: [
               _pillBtn(
                 context,
@@ -285,33 +276,6 @@ class VerseSelectionBar extends StatelessWidget {
                       'bookId': bookKey,
                       'chapter': chapter,
                       'verseNumber': verseNumbers.join(','),
-                    },
-                  );
-                  onExit();
-                },
-                labelColor: secondaryLabel,
-              ),
-            ],
-          ),
-          const SizedBox(height: AppSpacing.sm),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-            children: [
-              _pillBtn(
-                context,
-                CupertinoIcons.link,
-                'References',
-                primary,
-                () {
-                  _haptic();
-                  Navigator.pushNamed(
-                    context,
-                    AppRoutes.crossReference,
-                    arguments: {
-                      'bookId': bookKey,
-                      'chapter': chapter,
-                      'verse': int.tryParse(verseNumbers.first) ?? 1,
-                      'verseReference': reference,
                     },
                   );
                   onExit();

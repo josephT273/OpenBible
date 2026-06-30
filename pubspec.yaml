@@ -59,5 +59,6 @@ flutter:
     - assets/verse/daily_verses.sqlite
     - assets/bible/amharic_daily.sqlite
     - assets/bible/KJV.sqlite
+    - assets/bible/cross_reference_targets.sqlite
   # Enable these for release builds to optimize size
   # Note: tree-shaking is enabled by default in release mode
