@@ -1,4 +1,5 @@
 import 'package:flutter/cupertino.dart';
+import 'package:hive_flutter/hive_flutter.dart';
 import 'package:openbible/providers/bible_provider.dart';
 import 'package:openbible/theme/app_theme.dart';
 import 'package:openbible/theme/tokens.dart';
@@ -23,12 +24,15 @@ class _ChooseBookScreenState extends State<ChooseBookScreen> {
   String? _selectedBook;
   String _searchQuery = '';
   int _testament = 0;
+  late String _initialVersionFile;
 
   final TextEditingController _searchController = TextEditingController();
 
   @override
   void initState() {
     super.initState();
+    _initialVersionFile =
+        context.read<BibleProvider>().currentVersion?.file ?? '';
     _loadBooks();
   }
 
@@ -394,8 +398,31 @@ class _ChooseBookScreenState extends State<ChooseBookScreen> {
     );
   }
 
-  void _handleBack() {
-    Navigator.pop(context);
+  void _handleBack() async {
+    final currentVersionFile =
+        context.read<BibleProvider>().currentVersion?.file ?? '';
+    if (currentVersionFile != _initialVersionFile) {
+      final bookBox = await Hive.openBox("settings");
+      final storedBook = bookBox.get("lastBook_$currentVersionFile");
+      final storedChapter =
+          bookBox.get("lastChapter_$currentVersionFile") ??
+          bookBox.get("lastChapter");
+      final bookKey = storedBook is int
+          ? storedBook
+          : (storedBook is String && storedBook.isNotEmpty
+              ? (await getBookId(storedBook, currentVersionFile) ?? 1)
+              : 1);
+      final chapter = storedChapter is int ? storedChapter : 1;
+      if (mounted) {
+        Navigator.pop(context, {
+          "bookFile": bookKey,
+          "chapter": chapter,
+          "versionId": currentVersionFile,
+        });
+      }
+    } else {
+      Navigator.pop(context);
+    }
   }
 
   Widget _buildChapterGrid(

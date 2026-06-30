@@ -93,7 +93,32 @@ class _BibleScreenState extends State<BibleScreen> with WidgetsBindingObserver {
     final newVersion = provider.currentVersion?.file ?? "KJV";
     if (newVersion != currentVersionId && mounted) {
       currentVersionId = newVersion;
-      loadBibleState();
+      if (_initialized) {
+        _reloadForNewVersion();
+      } else {
+        loadBibleState();
+      }
+    }
+  }
+
+  Future<void> _reloadForNewVersion() async {
+    final bookBox = await Hive.openBox("settings");
+    final versionBookKey = "lastBook_$currentVersionId";
+    final stored = bookBox.get(versionBookKey);
+    int bookKey;
+    if (stored is int) {
+      bookKey = stored;
+    } else if (stored is String && stored.isNotEmpty) {
+      bookKey = await getBookId(stored, currentVersionId) ?? currentBookKey;
+    } else {
+      bookKey = currentBookKey;
+    }
+    if (mounted) {
+      _setBibleState(
+        bookKey: bookKey,
+        chapter: 0,
+        versionId: currentVersionId,
+      );
     }
   }
 
@@ -187,6 +212,15 @@ class _BibleScreenState extends State<BibleScreen> with WidgetsBindingObserver {
     final savedChapter = bookBox.get("lastChapter") as int?;
     final provider = context.read<BibleProvider>();
     currentVersionId = savedVersion ?? provider.currentVersion?.file ?? "KJV";
+    // Keep the provider in sync with what we're actually displaying
+    if (provider.currentVersion?.file != currentVersionId) {
+      final match = provider.versions.where(
+        (v) => v.file == currentVersionId,
+      ).firstOrNull;
+      if (match != null) {
+        provider.setCurrentVersion(match);
+      }
+    }
     final isSearchNavigation = savedBook != null && savedChapter != null;
     final versionBookKey = "lastBook_$currentVersionId";
 

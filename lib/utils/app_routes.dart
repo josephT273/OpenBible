@@ -6,7 +6,6 @@ import 'package:openbible/pages/bible_manager_screen.dart';
 import 'package:openbible/pages/bookmarks_screen.dart';
 import 'package:openbible/pages/choose_book_screen.dart';
 import 'package:openbible/pages/commentary_page.dart';
-import 'package:openbible/pages/feedback_screen.dart';
 import 'package:openbible/pages/lectionary_page.dart';
 import 'package:openbible/pages/notification_settings_page.dart';
 import 'package:openbible/pages/note_edit_screen.dart';
@@ -39,7 +38,6 @@ class AppRoutes {
   static const String bookmarks = '/bookmarks';
   static const String verseComparison = '/verse-comparison';
   static const String noteEdit = '/notes/edit';
-  static const String feedback = '/feedback';
   static const String shareImage = '/share-image';
   static const String dailyVerse = '/daily-verse';
   static const String strongDetail = '/strong-detail';
@@ -111,8 +109,6 @@ class AppRoutes {
             note: noteJson != null ? Note.fromJson(noteJson) : null,
           ),
         );
-      case feedback:
-        return CupertinoPageRoute(builder: (_) => const FeedbackScreen());
       case shareImage:
         final args = settings.arguments as Map<String, dynamic>?;
         return CupertinoPageRoute(
