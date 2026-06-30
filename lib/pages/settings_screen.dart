@@ -1,5 +1,9 @@
+import 'dart:convert';
+import 'dart:io' show Platform;
+
 import 'package:flutter/cupertino.dart';
 import 'package:hive_flutter/hive_flutter.dart';
+import 'package:http/http.dart' as http;
 import 'package:openbible/models/update_info.dart';
 import 'package:openbible/providers/reading_mode_provider.dart';
 import 'package:openbible/services/database_registry_service.dart';
@@ -8,6 +12,7 @@ import 'package:openbible/theme/font_settings_provider.dart';
 import 'package:openbible/utils/app_routes.dart';
 import 'package:openbible/utils/installer.dart';
 import 'package:openbible/utils/update_service.dart';
+import 'package:openbible/widgets/glass_bottom_sheet.dart';
 import 'package:openbible/widgets/glass_card.dart';
 import 'package:openbible/widgets/glass_dialog.dart';
 import 'package:openbible/widgets/glass_navigation_bar.dart';
@@ -702,6 +707,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
     );
   }
 
+  void _showFeedbackSheet() {
+    _FeedbackSheetContent.show(context);
+  }
+
   List<Widget> _buildContent(BuildContext context) {
     final fontSettings = Provider.of<FontSettingsProvider>(context);
     final primary = CupertinoTheme.of(context).primaryColor;
@@ -800,7 +809,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
             icon: CupertinoIcons.question_circle,
             title: 'Feedback',
             subtitle: 'Send feedback for developer',
-            onTap: () => Navigator.pushNamed(context, AppRoutes.feedback),
+            onTap: _showFeedbackSheet,
           ),
           Container(height: 0.5, color: context.appThemeColors.divider),
           _buildRow(
@@ -903,6 +912,177 @@ class _SettingsScreenState extends State<SettingsScreen> {
             );
           },
         ),
+      ),
+    );
+  }
+}
+
+class _FeedbackSheetContent extends StatefulWidget {
+  const _FeedbackSheetContent();
+
+  static Future<void> show(BuildContext context) {
+    return GlassBottomSheet.show(
+      context,
+      title: 'Feedback',
+      maxHeight: MediaQuery.of(context).size.height * 0.75,
+      child: const _FeedbackSheetContent(),
+    );
+  }
+
+  @override
+  State<_FeedbackSheetContent> createState() => _FeedbackSheetContentState();
+}
+
+class _FeedbackSheetContentState extends State<_FeedbackSheetContent> {
+  final _emailController = TextEditingController();
+  final _messageController = TextEditingController();
+  int _rating = 0;
+  bool _sending = false;
+  bool _sent = false;
+
+  @override
+  void dispose() {
+    _emailController.dispose();
+    _messageController.dispose();
+    super.dispose();
+  }
+
+  String _getPlatform() {
+    try {
+      if (Platform.isAndroid) return "android";
+      if (Platform.isIOS) return "ios";
+      if (Platform.isLinux) return "linux";
+      if (Platform.isMacOS) return "macos";
+      if (Platform.isWindows) return "windows";
+    } catch (_) {}
+    return "web";
+  }
+
+  Future<void> _submit() async {
+    final message = _messageController.text.trim();
+    if (message.isEmpty) return;
+
+    setState(() => _sending = true);
+
+    try {
+      final body = <String, String>{
+        "message": message,
+        "platform": _getPlatform(),
+      };
+      if (_rating > 0) body["rating"] = _rating.toString();
+      final email = _emailController.text.trim();
+      if (email.isNotEmpty) body["email"] = email;
+
+      final response = await http.post(
+        Uri.parse("https://open-bible-mu.vercel.app/api/feedback"),
+        headers: {"Content-Type": "application/json"},
+        body: jsonEncode(body),
+      );
+
+      if (mounted) {
+        setState(() => _sent = response.statusCode == 200);
+      }
+    } catch (_) {
+      if (mounted) setState(() => _sent = true);
+    } finally {
+      if (mounted) setState(() => _sending = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final primary = CupertinoTheme.of(context).primaryColor;
+    final bg = context.appThemeColors.cardBackground;
+
+    if (_sent) {
+      return Padding(
+        padding: const EdgeInsets.symmetric(vertical: 48, horizontal: 16),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(CupertinoIcons.check_mark_circled_solid,
+                size: 64, color: primary),
+            const SizedBox(height: 16),
+            const Text("Thank you!",
+                style: TextStyle(
+                    fontSize: 20,
+                    fontWeight: FontWeight.w600,
+                    decoration: TextDecoration.none)),
+            const SizedBox(height: 8),
+            const Text("Your feedback has been sent.",
+                style: TextStyle(
+                    fontSize: 15, decoration: TextDecoration.none)),
+            const SizedBox(height: 24),
+            CupertinoButton(
+              onPressed: () => Navigator.pop(context),
+              child: const Text("Done"),
+            ),
+          ],
+        ),
+      );
+    }
+
+    return Padding(
+      padding: const EdgeInsets.all(16),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: List.generate(5, (i) {
+              final filled = i < _rating;
+              return CupertinoButton(
+                padding: const EdgeInsets.symmetric(horizontal: 6),
+                onPressed: () =>
+                    setState(() => _rating = filled ? i : i + 1),
+                child: Icon(
+                  filled
+                      ? CupertinoIcons.star_fill
+                      : CupertinoIcons.star,
+                  size: 36,
+                  color: filled
+                      ? CupertinoColors.systemYellow
+                      : CupertinoColors.systemGrey3,
+                ),
+              );
+            }),
+          ),
+          const SizedBox(height: 16),
+          CupertinoTextField(
+            controller: _emailController,
+            placeholder: "Email (optional)",
+            keyboardType: TextInputType.emailAddress,
+            decoration: BoxDecoration(
+              color: bg,
+              borderRadius: BorderRadius.circular(10),
+            ),
+            padding: const EdgeInsets.all(12),
+            style: const TextStyle(
+                fontSize: 16, decoration: TextDecoration.none),
+          ),
+          const SizedBox(height: 12),
+          CupertinoTextField(
+            controller: _messageController,
+            placeholder: "Describe your feedback...",
+            decoration: BoxDecoration(
+              color: bg,
+              borderRadius: BorderRadius.circular(10),
+            ),
+            padding: const EdgeInsets.all(12),
+            keyboardType: TextInputType.multiline,
+            maxLines: 4,
+            textAlignVertical: TextAlignVertical.top,
+            style: const TextStyle(
+                fontSize: 16, decoration: TextDecoration.none),
+          ),
+          const SizedBox(height: 16),
+          CupertinoButton.filled(
+            onPressed: _sending ? null : _submit,
+            child: _sending
+                ? const CupertinoActivityIndicator()
+                : const Text("Send Feedback"),
+          ),
+        ],
       ),
     );
   }

@@ -48,10 +48,6 @@ void main() {
       expect(AppRoutes.noteEdit, '/notes/edit');
     });
 
-    test('feedback route is correct', () {
-      expect(AppRoutes.feedback, '/feedback');
-    });
-
     test('shareImage route is correct', () {
       expect(AppRoutes.shareImage, '/share-image');
     });
@@ -111,13 +107,6 @@ void main() {
     test('bookmarks returns BookmarksScreen route', () {
       final route = AppRoutes.onGenerateRoute(
         const RouteSettings(name: '/bookmarks'),
-      );
-      expect(route, isA<CupertinoPageRoute>());
-    });
-
-    test('feedback returns FeedbackScreen route', () {
-      final route = AppRoutes.onGenerateRoute(
-        const RouteSettings(name: '/feedback'),
       );
       expect(route, isA<CupertinoPageRoute>());
     });
