@@ -591,10 +591,16 @@ class _BibleScreenState extends State<BibleScreen> with WidgetsBindingObserver {
                             controller: _scrollController,
                             padding: EdgeInsets.only(
                               bottom:
-                                  MediaQuery.of(context).padding.bottom + 220,
+                                  MediaQuery.of(context).padding.bottom + 200,
                             ),
-                            itemCount: chapter.verses.length,
+                            itemCount: chapter.verses.length + 1,
                             itemBuilder: (context, index) {
+                              if (index == chapter.verses.length) {
+                                return _buildCreditFooter(
+                                  context,
+                                  fontSettings,
+                                );
+                              }
                               final verseText = chapter.verses[index];
                               final verseReference =
                                   "${book.title} ${selectedChapter + 1}:${verseText.verse}";
@@ -921,7 +927,7 @@ class _BibleScreenState extends State<BibleScreen> with WidgetsBindingObserver {
         right: AppSpacing.lg,
         bottom: isWide
             ? MediaQuery.of(context).padding.bottom + AppSpacing.sm
-            : MediaQuery.of(context).padding.bottom + AppSpacing.xl,
+            : MediaQuery.of(context).padding.bottom + AppSpacing.xl + 30,
       ),
       child: ClipRRect(
         borderRadius: AppRadius.xlBr,
@@ -1048,6 +1054,57 @@ class _BibleScreenState extends State<BibleScreen> with WidgetsBindingObserver {
     );
   }
 
+  Widget _buildCreditFooter(BuildContext context, FontSettingsProvider fontSettings) {
+    final version = context.watch<BibleProvider>().currentVersion;
+    if (version == null) return const SizedBox.shrink();
+
+    final attr = version.shortAttribution;
+    final secondaryLabel = context.appThemeColors.textSecondary;
+    final divider = context.appThemeColors.divider;
+    final fontSize = fontSettings.fontSize;
+
+    return Padding(
+      padding: EdgeInsets.only(
+        top: AppSpacing.xl,
+        bottom: AppSpacing.xl,
+        left: AppSpacing.lg,
+        right: AppSpacing.lg,
+      ),
+      child: Column(
+        children: [
+          Container(
+            height: 1,
+            margin: const EdgeInsets.only(bottom: AppSpacing.md),
+            color: divider.withValues(alpha: 0.3),
+          ),
+          Text(
+            version.name,
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              fontSize: fontSize * 0.75,
+              fontWeight: AppFontWeight.semibold,
+              color: secondaryLabel,
+              decoration: TextDecoration.none,
+            ),
+          ),
+          if (attr.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.only(top: AppSpacing.xs),
+              child: Text(
+                attr,
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontSize: fontSize * 0.7,
+                  color: secondaryLabel.withValues(alpha: 0.7),
+                  decoration: TextDecoration.none,
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
   Widget _buildSelectionBar(BibleBook book, BibleChapter chapter) {
     final sorted = _selectedIndices.toList()..sort();
     final selectedVerses = sorted.map((i) => chapter.verses[i]).toList();
@@ -1061,9 +1118,12 @@ class _BibleScreenState extends State<BibleScreen> with WidgetsBindingObserver {
     final ref = firstRef == lastRef
         ? firstRef
         : '$firstRef-${selectedVerses.last.verse}';
+    final isWide = MediaQuery.of(context).size.width >= 600;
 
     return Padding(
-      padding: const EdgeInsets.only(bottom: 60),
+      padding: isWide
+          ? const EdgeInsets.only(bottom: 0)
+          : const EdgeInsets.only(bottom: 60),
       child: VerseSelectionBar(
         count: _selectedIndices.length,
         combinedText: combinedText,

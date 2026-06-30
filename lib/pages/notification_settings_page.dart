@@ -49,11 +49,38 @@ class _NotificationSettingsPageState extends State<NotificationSettingsPage> {
     if (mounted) setState(() => _dailyVerseEnabled = value);
 
     if (value) {
-      await service.requestPermissions();
-      await service.scheduleDailyVerseNotification(force: true);
+      final granted = await service.requestPermissions();
+      if (granted) {
+        await service.scheduleDailyVerseNotification(force: true);
+      } else {
+        if (mounted) {
+          setState(() => _dailyVerseEnabled = false);
+          await service.setNotificationEnabled(false);
+          _showPermissionRationale();
+        }
+      }
     } else {
       await service.cancelDailyVerseNotification();
     }
+  }
+
+  void _showPermissionRationale() {
+    showCupertinoDialog(
+      context: context,
+      builder: (ctx) => CupertinoAlertDialog(
+        title: const Text('Permission Required'),
+        content: const Text(
+          'Notification permission is needed to send daily verse alerts. '
+          'Please enable it in Settings.',
+        ),
+        actions: [
+          CupertinoDialogAction(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('OK'),
+          ),
+        ],
+      ),
+    );
   }
 
   Future<void> _showTimePicker() async {

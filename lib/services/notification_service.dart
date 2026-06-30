@@ -1,5 +1,4 @@
 import 'package:flutter/foundation.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_timezone/flutter_timezone.dart';
 import 'package:hive_flutter/hive_flutter.dart';
@@ -220,14 +219,55 @@ class NotificationService {
     return 'Open the app to read today\'s verse.';
   }
 
+  Future<bool> _canScheduleExactAlarms() async {
+    final android = _plugin
+        .resolvePlatformSpecificImplementation<
+          AndroidFlutterLocalNotificationsPlugin
+        >();
+    if (android == null) return false;
+    try {
+      return await android.canScheduleExactNotifications() ?? false;
+    } catch (_) {
+      return false;
+    }
+  }
+
   Future<bool> _scheduleWithFallback({
     required int id,
     required String? title,
     required String? body,
     required tz.TZDateTime scheduledDate,
     required NotificationDetails details,
+    String? payload,
   }) async {
     debugPrint("Scheduling notification: $scheduledDate");
+
+    final canExact = await _canScheduleExactAlarms();
+    debugPrint("Can schedule exact alarms: $canExact");
+
+    if (canExact) {
+      try {
+        await _plugin.zonedSchedule(
+          id,
+          title,
+          body,
+          scheduledDate,
+          details,
+          androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
+          matchDateTimeComponents: DateTimeComponents.time,
+          uiLocalNotificationDateInterpretation:
+              UILocalNotificationDateInterpretation.absoluteTime,
+          payload: payload,
+        );
+
+        debugPrint("Notification scheduled successfully (exact)");
+        return true;
+      } catch (e) {
+        debugPrint("Exact alarm failed: $e");
+      }
+    } else {
+      debugPrint("Exact alarms not available, using inexact");
+    }
 
     try {
       await _plugin.zonedSchedule(
@@ -236,35 +276,18 @@ class NotificationService {
         body,
         scheduledDate,
         details,
-        androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
+        androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
         matchDateTimeComponents: DateTimeComponents.time,
         uiLocalNotificationDateInterpretation:
             UILocalNotificationDateInterpretation.absoluteTime,
+        payload: payload,
       );
 
+      debugPrint("Notification scheduled successfully (inexact)");
       return true;
-    } on PlatformException catch (e) {
-      debugPrint("Exact alarm failed: ${e.message}");
-
-      try {
-        await _plugin.zonedSchedule(
-          id,
-          title,
-          body,
-          scheduledDate,
-          details,
-          androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
-          matchDateTimeComponents: DateTimeComponents.time,
-          uiLocalNotificationDateInterpretation:
-              UILocalNotificationDateInterpretation.absoluteTime,
-        );
-
-        return true;
-      } catch (error) {
-        debugPrint("Fallback failed: $error");
-
-        return false;
-      }
+    } catch (error) {
+      debugPrint("Fallback failed: $error");
+      return false;
     }
   }
 
@@ -316,10 +339,15 @@ class NotificationService {
       body: verseText,
       scheduledDate: scheduledDate,
       details: details,
+      payload: 'daily_verse',
     );
     if (scheduled) {
       final box = await _getSettingsBox();
       await box.put(_scheduledKey, true);
+      debugPrint('Daily verse notification scheduled at '
+          '${time.hour.toString().padLeft(2, '0')}:${time.minute.toString().padLeft(2, '0')}');
+    } else {
+      debugPrint('Failed to schedule daily verse notification');
     }
   }
 
@@ -375,13 +403,16 @@ class NotificationService {
       macOS: macosDetails,
     );
 
-    await _scheduleWithFallback(
+    final scheduled = await _scheduleWithFallback(
       id: id,
       title: 'Reading Plan: ${plan.name}',
       body: verseText,
       scheduledDate: scheduledDate,
       details: details,
     );
+    if (!scheduled) {
+      debugPrint('Failed to schedule notification for plan: ${plan.name}');
+    }
   }
 
   Future<void> cancelNotification(int id) async {
@@ -402,7 +433,7 @@ class NotificationService {
       }
       return;
     }
-    // Always force on app start to recover from reboot/app update
+    debugPrint('Rescheduling notifications...');
     await scheduleDailyVerseNotification(force: true);
   }
 
@@ -467,10 +498,21 @@ class NotificationService {
           AndroidFlutterLocalNotificationsPlugin
         >();
     if (android != null) {
-      await android.requestNotificationsPermission();
+      final granted = await android.requestNotificationsPermission();
+      if (granted != true) {
+        debugPrint('POST_NOTIFICATIONS permission denied');
+      }
+
       try {
-        await android.requestExactAlarmsPermission();
-      } catch (_) {}
+        final exactGranted = await android.requestExactAlarmsPermission();
+        if (exactGranted != true) {
+          debugPrint('SCHEDULE_EXACT_ALARM permission denied');
+        }
+      } catch (e) {
+        debugPrint('Exact alarm permission request failed: $e');
+      }
+
+      return granted == true;
     }
 
     final ios = _plugin
@@ -478,7 +520,12 @@ class NotificationService {
           IOSFlutterLocalNotificationsPlugin
         >();
     if (ios != null) {
-      await ios.requestPermissions(alert: true, badge: true, sound: true);
+      final iosGranted = await ios.requestPermissions(
+        alert: true,
+        badge: true,
+        sound: true,
+      );
+      return iosGranted ?? false;
     }
 
     final macos = _plugin
@@ -486,9 +533,15 @@ class NotificationService {
           MacOSFlutterLocalNotificationsPlugin
         >();
     if (macos != null) {
-      await macos.requestPermissions(alert: true, badge: true, sound: true);
+      final macosGranted = await macos.requestPermissions(
+        alert: true,
+        badge: true,
+        sound: true,
+      );
+      return macosGranted ?? false;
     }
 
+    // Desktop/web — no permission needed
     return true;
   }
 }

@@ -91,6 +91,8 @@ class BibleLoader {
         String language = '';
 
         sqlite3.Database? db;
+        String copyrightStatement = '';
+        String url = '';
         try {
           db = sqlite3.sqlite3.open(file.path);
           try {
@@ -101,6 +103,8 @@ class BibleLoader {
               id = row['shortname']?.toString() ?? id;
               description = row['description']?.toString() ?? '';
               language = row['lang']?.toString() ?? '';
+              copyrightStatement = row['copyright_statement']?.toString() ?? '';
+              url = row['url']?.toString() ?? '';
             }
           } catch (_) {
             // No metadata table - use filename as name
@@ -121,6 +125,8 @@ class BibleLoader {
             language: language,
             file: fileName,
             coverImage: '',
+            copyrightStatement: copyrightStatement,
+            url: url,
           ),
         );
       }
