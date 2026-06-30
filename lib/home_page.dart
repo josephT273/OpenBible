@@ -39,7 +39,6 @@ class HomePageState extends State<HomePage> {
         if (!mounted) return;
         final bp = context.read<BibleProvider>();
         if (bp.switchToBibleTab && _currentIndex != 1) {
-          bp.clearPendingNavigation();
           setState(() => _currentIndex = 1);
         }
       };

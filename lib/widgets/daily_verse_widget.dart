@@ -1,6 +1,9 @@
 import 'dart:async';
 
 import 'package:flutter/cupertino.dart';
+import 'package:hive_flutter/hive_flutter.dart';
+import 'package:openbible/home_page.dart';
+import 'package:openbible/providers/bible_provider.dart';
 import 'package:openbible/theme/app_theme.dart';
 import 'package:openbible/utils/daily_verse.dart';
 import 'package:openbible/widgets/glass_card.dart';
@@ -67,6 +70,28 @@ class _DailyVerseWidgetState extends State<DailyVerseWidget>
     super.dispose();
   }
 
+  Future<void> _onDailyVerseTap() async {
+    final dailyVerse = context.read<DailyVerse>();
+    final verse = dailyVerse.todayVerse;
+    final bookId = verse['bookId'] as int?;
+    final bookTitle = verse['bookTitle'] as String? ?? '';
+    if (bookId == null || bookTitle.isEmpty) return;
+
+    final chapterStr = verse['chapterNum'] as String? ?? '1';
+    final verseNum = verse['verseNum'] as String? ?? '1';
+    final chapter = int.tryParse(chapterStr) ?? 1;
+
+    final bp = context.read<BibleProvider>();
+    final box = await Hive.openBox('settings');
+    await box.put('lastVersion', bp.currentVersion?.file ?? 'KJV.sqlite');
+    await box.put('lastBook', bookTitle);
+    await box.put('lastChapter', chapter);
+    await box.put('lastVerse', verseNum);
+
+    bp.triggerNavigation(bookId, chapter, verseNum);
+    if (mounted) HomePageState.of(context)?.goToBible();
+  }
+
   @override
   Widget build(BuildContext context) {
     final dailyVerse = Provider.of<DailyVerse>(context);
@@ -81,15 +106,7 @@ class _DailyVerseWidgetState extends State<DailyVerseWidget>
         return AnimatedBuilder(
           animation: _pulseAnimation,
           builder: (context, _) => GestureDetector(
-            // onTap: () => Navigator.push(
-            //   context,
-            //   CupertinoPageRoute(
-            //     builder: (_) => DailyVerseWidgetSettings(
-            //       showTimer: true,
-            //       showActions: true,
-            //     ),
-            //   ),
-            // ),
+            onTap: _onDailyVerseTap,
             child: GlassCard(
               margin: const EdgeInsets.all(16),
               padding: const EdgeInsets.all(20),
