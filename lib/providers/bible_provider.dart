@@ -124,7 +124,9 @@ class BibleProvider extends ChangeNotifier {
     if (await targetFile.exists()) return;
     try {
       final byteData = await rootBundle.load(assetPath);
-      await targetFile.writeAsBytes(byteData.buffer.asUint8List());
+      await targetFile.writeAsBytes(
+        byteData.buffer.asUint8List(byteData.offsetInBytes, byteData.lengthInBytes),
+      );
     } catch (e) {
       debugPrint('Error copying $fileName: $e');
     }
