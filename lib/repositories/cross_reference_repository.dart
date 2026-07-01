@@ -28,19 +28,34 @@ class CrossReferenceRepository {
       }
     }
     final dir = await _getDir();
+    if (!await dir.exists()) await dir.create(recursive: true);
     final file = File('${dir.path}/$_localName');
-    if (!await file.exists()) {
-      final byteData = await rootBundle.load(_assetPath);
-      await file.writeAsBytes(byteData.buffer.asUint8List());
+
+    if (await file.exists()) {
+      try {
+        _db = sqlite3.sqlite3.open(file.path);
+        _db!.select('SELECT 1');
+        return;
+      } catch (_) {
+        _db?.close();
+        _db = null;
+        await file.delete();
+      }
     }
+
+    final byteData = await rootBundle.load(_assetPath);
+    await file.writeAsBytes(
+      byteData.buffer.asUint8List(byteData.offsetInBytes, byteData.lengthInBytes),
+    );
     _db = sqlite3.sqlite3.open(file.path);
   }
 
   Future<CrossReference?> getForVerse(
     int bookId,
     int chapter,
-    int verse,
-  ) async {
+    int verse, {
+    String versionId = 'KJV.sqlite',
+  }) async {
     await _ensureDb();
     final results = _db!.select(
       '''SELECT target_book_id, target_chapter, target_verse, target_verse_end
@@ -63,7 +78,7 @@ class CrossReferenceRepository {
       targets.add(ref);
     }
     final texts = await Future.wait(
-      targets.map((t) => getVerseText(t.bookId, t.chapter, t.verse)),
+      targets.map((t) => getVerseText(t.bookId, t.chapter, t.verse, versionId: versionId)),
     );
     for (int i = 0; i < targets.length; i++) {
       targets[i] = ParsedReference(

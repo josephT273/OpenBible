@@ -1,6 +1,7 @@
 import 'dart:ui' as ui;
 
 import 'package:flutter/cupertino.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter/rendering.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 import 'package:openbible/database/app_database.dart';
@@ -15,6 +16,7 @@ import 'package:openbible/theme/font_settings_provider.dart';
 import 'package:openbible/theme/tokens.dart';
 import 'package:openbible/utils/app_routes.dart';
 import 'package:openbible/utils/bible_class.dart';
+import 'package:openbible/utils/book_names.dart';
 import 'package:openbible/utils/services.dart';
 import 'package:openbible/widgets/glass_bottom_sheet.dart';
 import 'package:openbible/widgets/glass_navigation_bar.dart';
@@ -331,10 +333,22 @@ class _BibleScreenState extends State<BibleScreen> with WidgetsBindingObserver {
     );
   }
 
+  Future<int> _resolveBookId(int bookId) async {
+    if (bookId > 0) return bookId;
+    final books = await getBooksList(currentVersionId);
+    for (final entry in books.entries) {
+      final id = entry.value['id'] as int?;
+      if (id != null && id > 0) return id;
+    }
+    return 1;
+  }
+
   Future<void> _loadRefCounts(int bookId, int chapter) async {
+    final resolvedId = await _resolveBookId(bookId);
+    if (mounted && resolvedId != bookId) setState(() => currentBookKey = resolvedId);
     final repo = CrossReferenceRepository();
     try {
-      final counts = await repo.getCountsForChapter(bookId, chapter);
+      final counts = await repo.getCountsForChapter(resolvedId, chapter);
       if (mounted) {
         setState(() {
           _verseRefCounts
@@ -342,9 +356,24 @@ class _BibleScreenState extends State<BibleScreen> with WidgetsBindingObserver {
             ..addAll(counts);
         });
       }
-    } catch (_) {
-      // cross-references unavailable silently
+    } catch (e) {
+      debugPrint('Cross-reference load failed: $e');
     }
+  }
+
+  Future<Map<String, String>> _resolveBookNames(List<ParsedReference> targets) async {
+    final books = await getBooksList(currentVersionId);
+    final idToName = <String, String>{};
+    for (final entry in books.entries) {
+      final id = entry.value['id'];
+      if (id != null) idToName[id.toString()] = entry.key;
+    }
+    final result = <String, String>{};
+    for (final ref in targets) {
+      result[ref.bookId.toString()] =
+          idToName[ref.bookId.toString()] ?? getBookName(ref.bookId);
+    }
+    return result;
   }
 
   void _showRefBottomSheet(
@@ -360,6 +389,7 @@ class _BibleScreenState extends State<BibleScreen> with WidgetsBindingObserver {
       currentBookKey,
       selectedChapter + 1,
       int.parse(verseNum.split(RegExp(r'[^0-9]')).first),
+      versionId: currentVersionId,
     );
 
     GlassBottomSheet.show(
@@ -406,67 +436,78 @@ class _BibleScreenState extends State<BibleScreen> with WidgetsBindingObserver {
               ),
             );
           }
-          return ListView.builder(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
-            itemCount: targets.length,
-            itemBuilder: (context, i) {
-              final ref = targets[i];
-              return GestureDetector(
-                onTap: () {
-                  Navigator.pop(context);
-                  context.read<BibleProvider>().triggerNavigation(
-                    ref.bookId,
-                    ref.chapter,
-                    '${ref.verse}',
+          return FutureBuilder<Map<String, String>>(
+            future: _resolveBookNames(targets),
+            builder: (context, namesSnapshot) {
+              final bookNames = namesSnapshot.data ?? {};
+              return ListView.builder(
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
+                itemCount: targets.length,
+                itemBuilder: (context, i) {
+                  final ref = targets[i];
+                  final name = bookNames[ref.bookId.toString()] ??
+                      getBookName(ref.bookId);
+                  final display = ref.verseEnd != null
+                      ? '$name ${ref.chapter}:${ref.verse}-${ref.verseEnd}'
+                      : '$name ${ref.chapter}:${ref.verse}';
+                  return GestureDetector(
+                    onTap: () {
+                      Navigator.pop(context);
+                      context.read<BibleProvider>().triggerNavigation(
+                        ref.bookId,
+                        ref.chapter,
+                        '${ref.verse}',
+                      );
+                    },
+                    child: Container(
+                      padding: const EdgeInsets.all(12),
+                      margin: const EdgeInsets.symmetric(vertical: 4),
+                      decoration: BoxDecoration(
+                        color: primary.withValues(alpha: 0.05),
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Icon(
+                            CupertinoIcons.link,
+                            size: 16,
+                            color: primary,
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  display,
+                                  style: TextStyle(
+                                    fontSize: 15,
+                                    fontWeight: FontWeight.w600,
+                                    color: label,
+                                    decoration: TextDecoration.none,
+                                  ),
+                                ),
+                                if (ref.text != null && ref.text!.isNotEmpty) ...[
+                                  const SizedBox(height: 4),
+                                  Text(
+                                    ref.text!,
+                                    style: TextStyle(
+                                      fontSize: 13,
+                                      color: secondaryLabel,
+                                      height: 1.4,
+                                      decoration: TextDecoration.none,
+                                    ),
+                                  ),
+                                ],
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
                   );
                 },
-                child: Container(
-                  padding: const EdgeInsets.all(12),
-                  margin: const EdgeInsets.symmetric(vertical: 4),
-                  decoration: BoxDecoration(
-                    color: primary.withValues(alpha: 0.05),
-                    borderRadius: BorderRadius.circular(10),
-                  ),
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Icon(
-                        CupertinoIcons.link,
-                        size: 16,
-                        color: primary,
-                      ),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              ref.display,
-                              style: TextStyle(
-                                fontSize: 15,
-                                fontWeight: FontWeight.w600,
-                                color: label,
-                                decoration: TextDecoration.none,
-                              ),
-                            ),
-                            if (ref.text != null && ref.text!.isNotEmpty) ...[
-                              const SizedBox(height: 4),
-                              Text(
-                                ref.text!,
-                                style: TextStyle(
-                                  fontSize: 13,
-                                  color: secondaryLabel,
-                                  height: 1.4,
-                                  decoration: TextDecoration.none,
-                                ),
-                              ),
-                            ],
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
               );
             },
           );
@@ -480,8 +521,10 @@ class _BibleScreenState extends State<BibleScreen> with WidgetsBindingObserver {
     Color baseColor,
     Color strongColor,
     double fontSize,
-    String? fontFamily,
-  ) {
+    String? fontFamily, {
+    int refCount = 0,
+    VoidCallback? onRefTap,
+  }) {
     final spans = <InlineSpan>[];
     final pattern = RegExp(r'\{([HG]\d+)\}');
     int last = 0;
@@ -545,6 +588,22 @@ class _BibleScreenState extends State<BibleScreen> with WidgetsBindingObserver {
             height: 1.7,
             decoration: TextDecoration.none,
           ),
+        ),
+      );
+    }
+    if (refCount > 0) {
+      spans.add(
+        TextSpan(
+          text: '  ref:$refCount',
+          style: TextStyle(
+            color: baseColor,
+            fontSize: fontSize * 0.7,
+            fontWeight: FontWeight.w600,
+            decoration: TextDecoration.none,
+          ),
+          recognizer: (onRefTap != null)
+              ? (TapGestureRecognizer()..onTap = onRefTap)
+              : null,
         ),
       );
     }
@@ -988,11 +1047,8 @@ class _BibleScreenState extends State<BibleScreen> with WidgetsBindingObserver {
                                                     .resolveFrom(context),
                                                 effectiveFontSize,
                                                 fontSettings.getFontFamily(),
-                                              ),
-                                            ),
-                                            if (refCount > 0)
-                                              GestureDetector(
-                                                onTap: () =>
+                                                refCount: refCount,
+                                                onRefTap: () =>
                                                     _showRefBottomSheet(
                                                   index,
                                                   verseText.verse,
@@ -1001,41 +1057,8 @@ class _BibleScreenState extends State<BibleScreen> with WidgetsBindingObserver {
                                                   label,
                                                   secondaryLabel,
                                                 ),
-                                                child: Padding(
-                                                  padding:
-                                                      const EdgeInsets.only(
-                                                    top: 4,
-                                                  ),
-                                                  child: Container(
-                                                    padding: const EdgeInsets
-                                                        .symmetric(
-                                                      horizontal: 8,
-                                                      vertical: 3,
-                                                    ),
-                                                    decoration: BoxDecoration(
-                                                      color: primary.withValues(
-                                                          alpha: 0.12),
-                                                      borderRadius:
-                                                          BorderRadius.circular(
-                                                              5),
-                                                    ),
-                                                    child: Text(
-                                                      'ref:$refCount',
-                                                      style: TextStyle(
-                                                        color: primary,
-                                                        fontSize:
-                                                            effectiveFontSize *
-                                                                0.7,
-                                                        fontWeight:
-                                                            AppFontWeight
-                                                                .semibold,
-                                                        decoration:
-                                                            TextDecoration.none,
-                                                      ),
-                                                    ),
-                                                  ),
-                                                ),
                                               ),
+                                            ),
                                           ],
                                         ),
                                       ),
@@ -1464,6 +1487,7 @@ class _BibleScreenState extends State<BibleScreen> with WidgetsBindingObserver {
     });
 
     bibleFuture = loadBibleBook(bookKey, versionId).then((b) {
+      _loadRefCounts(bookKey, chapter + 1);
       if (b.title.isNotEmpty) {
         _saveRecentVerse(b.title, chapter + 1, versionId);
       }
