@@ -58,10 +58,15 @@ void main() async {
   final resourceService = ResourceService();
   await resourceService.copyAssets();
 
+  final appThemeProvider = AppThemeProvider();
+  appThemeProvider.addListener(() {
+    HomeWidgetUpdater.updateTheme(appThemeProvider.colors);
+  });
+
   runApp(
     MultiProvider(
       providers: [
-        ChangeNotifierProvider(create: (_) => AppThemeProvider()),
+        ChangeNotifierProvider.value(value: appThemeProvider),
         ChangeNotifierProvider(create: (_) => FontSettingsProvider()),
         ChangeNotifierProvider(create: (_) => ReadingModeProvider()),
         ChangeNotifierProvider(
