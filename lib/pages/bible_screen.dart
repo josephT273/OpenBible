@@ -37,7 +37,16 @@ class _BibleScreenState extends State<BibleScreen> with WidgetsBindingObserver {
   int selectedChapter = 0;
   bool _initialized = false;
 
+  bool _splitMode = false;
+  bool _isVertical = false;
+  String _versionB = '';
+  Future<BibleBook>? _futureB;
+  double _flexA = 1;
+  double _flexB = 1;
+
   final ScrollController _scrollController = ScrollController();
+  final ScrollController _splitScrollA = ScrollController();
+  final ScrollController _splitScrollB = ScrollController();
   bool _isVisible = true;
   List<VerseBookmark> _bookmarks = [];
   late AppDatabase _db;
@@ -627,6 +636,8 @@ class _BibleScreenState extends State<BibleScreen> with WidgetsBindingObserver {
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     _scrollController.dispose();
+    _splitScrollA.dispose();
+    _splitScrollB.dispose();
     super.dispose();
   }
 
@@ -786,16 +797,11 @@ class _BibleScreenState extends State<BibleScreen> with WidgetsBindingObserver {
                     children: [
                       CupertinoButton(
                         padding: EdgeInsets.zero,
-                        onPressed: () => Navigator.pushNamed(
-                          context,
-                          AppRoutes.split,
-                          arguments: {
-                            'bookId': currentBookKey,
-                            'chapter': selectedChapter + 1,
-                          },
-                        ),
+                        onPressed: _toggleSplitMode,
                         child: Icon(
-                          CupertinoIcons.square_split_2x1,
+                          _splitMode
+                              ? CupertinoIcons.square_split_1x2
+                              : CupertinoIcons.square_split_2x1,
                           size: AppIconSize.medium,
                           color: primary,
                         ),
@@ -831,31 +837,33 @@ class _BibleScreenState extends State<BibleScreen> with WidgetsBindingObserver {
                   ),
                 ),
           child: SafeArea(
-            child: Stack(
-              children: [
-                Positioned.fill(
-                  child: Column(
+            child: _splitMode
+                ? _buildSplitLayout(book, chapter, primary, label, secondaryLabel)
+                : Stack(
                     children: [
-                      Expanded(
-                        child: GestureDetector(
-                          onScaleStart: (_) =>
-                              _pinchStartSize = fontSettings.fontSize,
-                          onScaleUpdate: (details) {
-                            if (details.pointerCount >= 2) {
-                              final newSize =
-                                  (_pinchStartSize *
-                                          (1.0 + (details.scale - 1.0) * 0.5))
-                                      .clamp(
-                                        FontSettingsProvider.minFontSize,
-                                        FontSettingsProvider.maxFontSize,
-                                      );
-                              fontSettings.setFontSizePreview(newSize);
-                            }
-                          },
-                          onScaleEnd: (_) {
-                            fontSettings.saveFontSize();
-                          },
-                          child: ListView.builder(
+                      Positioned.fill(
+                        child: Column(
+                          children: [
+                            Expanded(
+                              child: GestureDetector(
+                                onScaleStart: (_) =>
+                                    _pinchStartSize = fontSettings.fontSize,
+                                onScaleUpdate: (details) {
+                                  if (details.pointerCount >= 2) {
+                                    final newSize =
+                                        (_pinchStartSize *
+                                                (1.0 + (details.scale - 1.0) * 0.5))
+                                            .clamp(
+                                              FontSettingsProvider.minFontSize,
+                                              FontSettingsProvider.maxFontSize,
+                                            );
+                                    fontSettings.setFontSizePreview(newSize);
+                                  }
+                                },
+                                onScaleEnd: (_) {
+                                  fontSettings.saveFontSize();
+                                },
+                                child: ListView.builder(
                             controller: _scrollController,
                             padding: EdgeInsets.only(
                               bottom:
@@ -1194,6 +1202,221 @@ class _BibleScreenState extends State<BibleScreen> with WidgetsBindingObserver {
     );
   }
 
+  Widget _buildSplitLayout(BibleBook book, BibleChapter chapter, Color primary, Color label, Color secondaryLabel) {
+    return Column(
+      children: [
+        Expanded(
+          child: Stack(
+            children: [
+              _isVertical
+                  ? Column(
+                      children: [
+                        Expanded(flex: (_flexA * 1000).toInt(), child: _buildSplitPane(true, primary, label, secondaryLabel, scrollController: _splitScrollA)),
+                        _buildSplitDivider(true),
+                        Expanded(flex: (_flexB * 1000).toInt(), child: _buildSplitPane(false, primary, label, secondaryLabel, scrollController: _splitScrollB)),
+                      ],
+                    )
+                  : Row(
+                      children: [
+                        Expanded(flex: (_flexA * 1000).toInt(), child: _buildSplitPane(true, primary, label, secondaryLabel, scrollController: _splitScrollA)),
+                        _buildSplitDivider(false),
+                        Expanded(flex: (_flexB * 1000).toInt(), child: _buildSplitPane(false, primary, label, secondaryLabel, scrollController: _splitScrollB)),
+                      ],
+                    ),
+              Positioned(
+                top: 4,
+                left: 0,
+                right: 0,
+                child: Center(
+                  child: GestureDetector(
+                    onTap: () => setState(() => _isVertical = !_isVertical),
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
+                      decoration: BoxDecoration(
+                        color: context.appThemeColors.surface.withValues(alpha: 0.85),
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(
+                          color: context.appThemeColors.divider.withValues(alpha: 0.3),
+                        ),
+                      ),
+                      child: Icon(
+                        _isVertical
+                            ? CupertinoIcons.square_split_2x1
+                            : CupertinoIcons.square_split_1x2,
+                        size: AppIconSize.small + 2,
+                        color: primary,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+        _buildNavBar(book, chapter),
+      ],
+    );
+  }
+
+  Widget _buildSplitDivider(bool vertical) {
+    final divider = context.appThemeColors.divider;
+    final handle = context.appThemeColors.navBarInactive;
+
+    if (vertical) {
+      return GestureDetector(
+        behavior: HitTestBehavior.translucent,
+        onVerticalDragUpdate: (d) {
+          setState(() {
+            _flexA += d.delta.dy * 0.01;
+            _flexB -= d.delta.dy * 0.01;
+            _flexA = _flexA.clamp(0.3, 3);
+            _flexB = _flexB.clamp(0.3, 3);
+          });
+        },
+        child: Container(
+          height: 10,
+          color: divider.withValues(alpha: 0.2),
+          child: Center(
+            child: Container(
+              width: 40,
+              height: 3,
+              decoration: BoxDecoration(
+                color: handle,
+                borderRadius: BorderRadius.circular(2),
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+
+    return GestureDetector(
+      behavior: HitTestBehavior.translucent,
+      onHorizontalDragUpdate: (d) {
+        setState(() {
+          _flexA += d.delta.dx * 0.01;
+          _flexB -= d.delta.dx * 0.01;
+          _flexA = _flexA.clamp(0.3, 3);
+          _flexB = _flexB.clamp(0.3, 3);
+        });
+      },
+      child: Container(
+        width: 10,
+        color: divider.withValues(alpha: 0.2),
+        child: Center(
+          child: Container(
+            width: 3,
+            height: 40,
+            decoration: BoxDecoration(
+              color: handle,
+              borderRadius: BorderRadius.circular(2),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildSplitPane(bool isA, Color primary, Color label, Color secondaryLabel, {ScrollController? scrollController}) {
+    final future = isA ? bibleFuture : _futureB;
+    final version = isA ? currentVersionId : _versionB;
+    final versionLabel = version.replaceAll('.sqlite', '').toUpperCase();
+
+    return Column(
+      children: [
+        Align(
+          alignment: Alignment.centerRight,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(0, 2, 4, 0),
+            child: GestureDetector(
+              onTap: () => _pickVersion(isA),
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
+                decoration: BoxDecoration(
+                  color: primary.withValues(alpha: 0.1),
+                  borderRadius: BorderRadius.circular(4),
+                ),
+                child: Text(
+                  versionLabel,
+                  style: TextStyle(
+                    fontSize: AppFontSize.caption - 2,
+                    fontWeight: AppFontWeight.semibold,
+                    color: primary,
+                    decoration: TextDecoration.none,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+        Expanded(
+          child: FutureBuilder<BibleBook>(
+            future: future,
+            builder: (_, snap) {
+              if (snap.connectionState == ConnectionState.waiting) {
+                return const Center(child: CupertinoActivityIndicator());
+              }
+              final book = snap.data;
+              if (book == null || book.chapters.isEmpty) {
+                return const SizedBox.shrink();
+              }
+              final chap = book.chapters[selectedChapter.clamp(0, book.chapters.length - 1)];
+              return ListView.builder(
+                controller: scrollController,
+                padding: const EdgeInsets.fromLTRB(
+                  AppSpacing.sm,
+                  0,
+                  AppSpacing.sm,
+                  AppSpacing.xxl,
+                ),
+                itemCount: chap.verses.length,
+                itemBuilder: (_, i) {
+                  final v = chap.verses[i];
+                  return Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 2),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
+                          decoration: BoxDecoration(
+                            color: primary.withValues(alpha: 0.08),
+                            borderRadius: BorderRadius.circular(4),
+                          ),
+                          child: Text(
+                            v.verse,
+                            style: TextStyle(
+                              fontSize: AppFontSize.caption - 1,
+                              fontWeight: AppFontWeight.bold,
+                              color: primary,
+                              decoration: TextDecoration.none,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: AppSpacing.xs),
+                        Expanded(
+                          child: Text(
+                            v.text.replaceAll(RegExp(r'\{[HG]\d+\}'), ''),
+                            style: TextStyle(
+                              fontSize: AppFontSize.caption + 1,
+                              color: label,
+                              height: 1.5,
+                              decoration: TextDecoration.none,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  );
+                },
+              );
+            },
+          ),
+        ),
+      ],
+    );
+  }
+
   Widget _buildBottomBar(BibleBook book, BibleChapter chapter) {
     if (_multiSelectMode) {
       return _buildSelectionBar(book, chapter);
@@ -1472,6 +1695,96 @@ class _BibleScreenState extends State<BibleScreen> with WidgetsBindingObserver {
     });
   }
 
+  void _toggleSplitMode() {
+    if (_splitMode) {
+      _splitScrollA.removeListener(_syncSplitScrollA);
+      setState(() => _splitMode = false);
+    } else {
+      _enterSplitMode();
+    }
+  }
+
+  void _enterSplitMode() {
+    final provider = context.read<BibleProvider>();
+    final b = provider.getDefaultSplitB();
+    _splitScrollA.addListener(_syncSplitScrollA);
+    setState(() {
+      _splitMode = true;
+      _versionB = b.file;
+      _futureB = loadBibleBook(currentBookKey, _versionB);
+    });
+  }
+
+  void _syncSplitScrollA() {
+    if (!_splitScrollB.hasClients) return;
+    final maxA = _splitScrollA.position.maxScrollExtent;
+    final maxB = _splitScrollB.position.maxScrollExtent;
+    if (maxA > 0 && maxB > 0) {
+      _splitScrollB.jumpTo((_splitScrollA.offset / maxA) * maxB);
+    }
+  }
+
+  void _pickVersion(bool isA) {
+    final provider = context.read<BibleProvider>();
+    final primary = CupertinoTheme.of(context).primaryColor;
+    final colors = Provider.of<AppThemeProvider>(context, listen: false).colors;
+    final label = colors.textPrimary;
+    final secondaryLabel = colors.textSecondary;
+
+    GlassBottomSheet.show(
+      context,
+      title: 'Select Version',
+      maxHeight: 300,
+      child: ListView(
+        shrinkWrap: true,
+        children: provider.versions.map((v) {
+          final current = isA ? currentVersionId : _versionB;
+          final isSelected = v.file == current;
+          return GestureDetector(
+            onTap: () {
+              Navigator.pop(context);
+              setState(() {
+                if (isA) {
+                  currentVersionId = v.file;
+                  bibleFuture = loadBibleBook(currentBookKey, currentVersionId);
+                } else {
+                  _versionB = v.file;
+                  _futureB = loadBibleBook(currentBookKey, _versionB);
+                }
+              });
+            },
+            child: Container(
+              padding: const EdgeInsets.symmetric(
+                horizontal: AppSpacing.lg,
+                vertical: AppSpacing.md + 2,
+              ),
+              child: Row(
+                children: [
+                  Icon(
+                    isSelected
+                        ? CupertinoIcons.checkmark_circle_fill
+                        : CupertinoIcons.circle,
+                    color: isSelected ? primary : secondaryLabel,
+                    size: AppIconSize.medium,
+                  ),
+                  const SizedBox(width: AppSpacing.md),
+                  Text(
+                    v.name,
+                    style: TextStyle(
+                      fontSize: AppFontSize.body + 1,
+                      color: label,
+                      decoration: TextDecoration.none,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          );
+        }).toList(),
+      ),
+    );
+  }
+
   void _setBibleState({
     required int bookKey,
     required int chapter,
@@ -1493,6 +1806,10 @@ class _BibleScreenState extends State<BibleScreen> with WidgetsBindingObserver {
       }
       return b;
     });
+
+    if (_splitMode) {
+      _futureB = loadBibleBook(bookKey, _versionB);
+    }
 
     if (persist) {
       saveBibleState(bookKey, chapter + 1, versionId);
