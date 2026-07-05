@@ -706,27 +706,12 @@ class _BibleScreenState extends State<BibleScreen> with WidgetsBindingObserver {
           backgroundColor: context.appThemeColors.background,
           navigationBar: isReadingMode
               ? GlassNavigationBar(
-                  middle: GestureDetector(
-                    onTap: () async {
-                      final result = await Navigator.pushNamed(
-                        context,
-                        AppRoutes.books,
-                      );
-                      if (result != null && result is Map) {
-                        _setBibleState(
-                          bookKey: result["bookFile"] as int,
-                          chapter: (result["chapter"] as int) - 1,
-                          versionId: result["versionId"] as String,
-                        );
-                      }
-                    },
-                    child: Text(
-                      "${book.title}  ·  ${selectedChapter + 1}",
-                      style: TextStyle(
-                        fontWeight: AppFontWeight.semibold,
-                        color: label,
-                        decoration: TextDecoration.none,
-                      ),
+                  middle: Text(
+                    "${book.title}  ·  ${selectedChapter + 1}",
+                    style: TextStyle(
+                      fontWeight: AppFontWeight.semibold,
+                      color: label,
+                      decoration: TextDecoration.none,
                     ),
                   ),
                   trailing: CupertinoButton(
@@ -740,56 +725,12 @@ class _BibleScreenState extends State<BibleScreen> with WidgetsBindingObserver {
                   ),
                 )
               : GlassNavigationBar(
-                  leading: CupertinoButton(
-                    padding: EdgeInsets.zero,
-                    onPressed: () async {
-                      final result = await Navigator.pushNamed(
-                        context,
-                        AppRoutes.books,
-                        arguments: {
-                          "bookFile": currentBookKey,
-                          "chapter": selectedChapter + 1,
-                          "versionId": currentVersionId,
-                        },
-                      );
-                      if (result != null && result is Map) {
-                        final bookKey = result["bookFile"] as int;
-                        final chap = result["chapter"] as int;
-                        final versionId = result["versionId"] as String;
-                        _setBibleState(
-                          bookKey: bookKey,
-                          chapter: chap - 1,
-                          versionId: versionId,
-                        );
-                      }
-                    },
-                    child: Icon(
-                      CupertinoIcons.book,
-                      size: AppIconSize.medium + 2,
-                      color: primary,
-                    ),
-                  ),
-                  middle: GestureDetector(
-                    onTap: () async {
-                      final result = await Navigator.pushNamed(
-                        context,
-                        AppRoutes.books,
-                      );
-                      if (result != null && result is Map) {
-                        _setBibleState(
-                          bookKey: result["bookFile"] as int,
-                          chapter: (result["chapter"] as int) - 1,
-                          versionId: result["versionId"] as String,
-                        );
-                      }
-                    },
-                    child: Text(
-                      "${book.title}  ·  ${selectedChapter + 1}",
-                      style: TextStyle(
-                        fontWeight: AppFontWeight.semibold,
-                        color: label,
-                        decoration: TextDecoration.none,
-                      ),
+                  middle: Text(
+                    "${book.title}  ·  ${selectedChapter + 1}",
+                    style: TextStyle(
+                      fontWeight: AppFontWeight.semibold,
+                      color: label,
+                      decoration: TextDecoration.none,
                     ),
                   ),
                   trailing: Row(
@@ -838,7 +779,7 @@ class _BibleScreenState extends State<BibleScreen> with WidgetsBindingObserver {
                 ),
           child: SafeArea(
             child: _splitMode
-                ? _buildSplitLayout(book, chapter, primary, label, secondaryLabel)
+                ? _buildSplitLayout(book, chapter, primary, label, secondaryLabel, effectiveFontSize, fontSettings.getFontFamily() ?? '')
                 : Stack(
                     children: [
                       Positioned.fill(
@@ -1202,7 +1143,7 @@ class _BibleScreenState extends State<BibleScreen> with WidgetsBindingObserver {
     );
   }
 
-  Widget _buildSplitLayout(BibleBook book, BibleChapter chapter, Color primary, Color label, Color secondaryLabel) {
+  Widget _buildSplitLayout(BibleBook book, BibleChapter chapter, Color primary, Color label, Color secondaryLabel, double effectiveFontSize, String fontFamily) {
     return Column(
       children: [
         Expanded(
@@ -1211,16 +1152,16 @@ class _BibleScreenState extends State<BibleScreen> with WidgetsBindingObserver {
               _isVertical
                   ? Column(
                       children: [
-                        Expanded(flex: (_flexA * 1000).toInt(), child: _buildSplitPane(true, primary, label, secondaryLabel, scrollController: _splitScrollA)),
+                        Expanded(flex: (_flexA * 1000).toInt(), child: _buildSplitPane(true, primary, label, secondaryLabel, effectiveFontSize, fontFamily, scrollController: _splitScrollA)),
                         _buildSplitDivider(true),
-                        Expanded(flex: (_flexB * 1000).toInt(), child: _buildSplitPane(false, primary, label, secondaryLabel, scrollController: _splitScrollB)),
+                        Expanded(flex: (_flexB * 1000).toInt(), child: _buildSplitPane(false, primary, label, secondaryLabel, effectiveFontSize, fontFamily, scrollController: _splitScrollB)),
                       ],
                     )
                   : Row(
                       children: [
-                        Expanded(flex: (_flexA * 1000).toInt(), child: _buildSplitPane(true, primary, label, secondaryLabel, scrollController: _splitScrollA)),
+                        Expanded(flex: (_flexA * 1000).toInt(), child: _buildSplitPane(true, primary, label, secondaryLabel, effectiveFontSize, fontFamily, scrollController: _splitScrollA)),
                         _buildSplitDivider(false),
-                        Expanded(flex: (_flexB * 1000).toInt(), child: _buildSplitPane(false, primary, label, secondaryLabel, scrollController: _splitScrollB)),
+                        Expanded(flex: (_flexB * 1000).toInt(), child: _buildSplitPane(false, primary, label, secondaryLabel, effectiveFontSize, fontFamily, scrollController: _splitScrollB)),
                       ],
                     ),
               Positioned(
@@ -1317,7 +1258,7 @@ class _BibleScreenState extends State<BibleScreen> with WidgetsBindingObserver {
     );
   }
 
-  Widget _buildSplitPane(bool isA, Color primary, Color label, Color secondaryLabel, {ScrollController? scrollController}) {
+  Widget _buildSplitPane(bool isA, Color primary, Color label, Color secondaryLabel, double effectiveFontSize, String fontFamily, {ScrollController? scrollController}) {
     final future = isA ? bibleFuture : _futureB;
     final version = isA ? currentVersionId : _versionB;
     final versionLabel = version.replaceAll('.sqlite', '').toUpperCase();
@@ -1339,10 +1280,11 @@ class _BibleScreenState extends State<BibleScreen> with WidgetsBindingObserver {
                 child: Text(
                   versionLabel,
                   style: TextStyle(
-                    fontSize: AppFontSize.caption - 2,
+                    fontSize: effectiveFontSize * 0.7,
                     fontWeight: AppFontWeight.semibold,
                     color: primary,
                     decoration: TextDecoration.none,
+                    fontFamily: fontFamily.isNotEmpty ? fontFamily : null,
                   ),
                 ),
               ),
@@ -1383,27 +1325,29 @@ class _BibleScreenState extends State<BibleScreen> with WidgetsBindingObserver {
                             color: primary.withValues(alpha: 0.08),
                             borderRadius: BorderRadius.circular(4),
                           ),
-                          child: Text(
-                            v.verse,
-                            style: TextStyle(
-                              fontSize: AppFontSize.caption - 1,
-                              fontWeight: AppFontWeight.bold,
-                              color: primary,
-                              decoration: TextDecoration.none,
+                            child: Text(
+                              v.verse,
+                              style: TextStyle(
+                                fontSize: effectiveFontSize * 0.75,
+                                fontWeight: AppFontWeight.bold,
+                                color: primary,
+                                decoration: TextDecoration.none,
+                                fontFamily: fontFamily.isNotEmpty ? fontFamily : null,
+                              ),
                             ),
                           ),
-                        ),
-                        const SizedBox(width: AppSpacing.xs),
-                        Expanded(
-                          child: Text(
-                            v.text.replaceAll(RegExp(r'\{[HG]\d+\}'), ''),
-                            style: TextStyle(
-                              fontSize: AppFontSize.caption + 1,
-                              color: label,
-                              height: 1.5,
-                              decoration: TextDecoration.none,
+                          const SizedBox(width: AppSpacing.xs),
+                          Expanded(
+                            child: Text(
+                              v.text.replaceAll(RegExp(r'\{[HG]\d+\}'), ''),
+                              style: TextStyle(
+                                fontSize: effectiveFontSize,
+                                color: label,
+                                height: 1.5,
+                                decoration: TextDecoration.none,
+                                fontFamily: fontFamily.isNotEmpty ? fontFamily : null,
+                              ),
                             ),
-                          ),
                         ),
                       ],
                     ),
@@ -1502,13 +1446,10 @@ class _BibleScreenState extends State<BibleScreen> with WidgetsBindingObserver {
                             AppRoutes.books,
                           );
                           if (result != null && result is Map) {
-                            final bk = result["bookFile"] as int;
-                            final chap = result["chapter"] as int;
-                            final vId = result["versionId"] as String;
                             _setBibleState(
-                              bookKey: bk,
-                              chapter: chap - 1,
-                              versionId: vId,
+                              bookKey: result["bookFile"] as int,
+                              chapter: (result["chapter"] as int) - 1,
+                              versionId: result["versionId"] as String,
                             );
                           }
                         },
