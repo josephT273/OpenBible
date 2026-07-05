@@ -14,7 +14,6 @@ import 'package:openbible/pages/reading_plan_detail_screen.dart';
 import 'package:openbible/pages/reading_plan_setup_screen.dart';
 import 'package:openbible/pages/share_image_screen.dart';
 import 'package:openbible/pages/splash_screen.dart';
-import 'package:openbible/pages/split_screen.dart';
 import 'package:openbible/pages/strong_detail_page.dart';
 import 'package:openbible/pages/theme_gallery_screen.dart';
 import 'package:openbible/pages/verse_comparison_screen.dart';
@@ -57,14 +56,6 @@ class AppRoutes {
         return CupertinoPageRoute(builder: (_) => const ChooseBookScreen());
       case manager:
         return CupertinoPageRoute(builder: (_) => const BibleManagerScreen());
-      case split:
-        final args = settings.arguments as Map?;
-        return CupertinoPageRoute(
-          builder: (_) => SplitScreenReader(
-            initialBook: args?['bookId'] as int?,
-            initialChapter: args?['chapter'] as int?,
-          ),
-        );
       case readingPlans:
         return CupertinoPageRoute(builder: (_) => const ReadingPlanDashboard());
       case readingPlanNew:
