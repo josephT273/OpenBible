@@ -1,5 +1,5 @@
 import 'dart:async';
-import 'package:flutter/material.dart';
+import 'package:flutter/widgets.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 
 class AppStreakProvider extends ChangeNotifier with WidgetsBindingObserver {
@@ -16,6 +16,7 @@ class AppStreakProvider extends ChangeNotifier with WidgetsBindingObserver {
     WidgetsBinding.instance.addObserver(this);
     await _migrateLegacyStreak();
     await _loadStreak();
+    _startUsageTimer();
   }
 
   Future<void> _migrateLegacyStreak() async {
