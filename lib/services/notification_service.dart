@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_timezone/flutter_timezone.dart';
@@ -10,6 +11,11 @@ import 'package:timezone/timezone.dart' as tz;
 
 class NotificationService {
   NotificationService._();
+
+  static final StreamController<String> _tapPayloadController =
+      StreamController<String>.broadcast();
+  static Stream<String> get onNotificationTapped =>
+      _tapPayloadController.stream;
 
   static final NotificationService _instance = NotificationService._();
   static NotificationService get instance => _instance;
@@ -143,7 +149,12 @@ class NotificationService {
     return timezoneMap[minutes] ?? 'UTC';
   }
 
-  void _onNotificationResponse(NotificationResponse response) {}
+  void _onNotificationResponse(NotificationResponse response) {
+    final payload = response.payload;
+    if (payload != null && payload.isNotEmpty) {
+      _tapPayloadController.add(payload);
+    }
+  }
 
   // ─── Settings ───────────────────────────────────────────────────────────────
 
