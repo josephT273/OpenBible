@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:ui' as ui;
 import 'package:flutter/cupertino.dart';
 import 'package:hive_flutter/hive_flutter.dart';
@@ -7,8 +8,10 @@ import 'package:openbible/pages/notes_screen.dart';
 import 'package:openbible/pages/search_screen.dart';
 import 'package:openbible/pages/settings_screen.dart';
 import 'package:openbible/providers/bible_provider.dart';
+import 'package:openbible/services/notification_service.dart';
 import 'package:openbible/theme/app_theme.dart';
 import 'package:openbible/theme/tokens.dart';
+import 'package:openbible/utils/app_routes.dart';
 import 'package:openbible/widgets/floating_tab_bar.dart';
 import 'package:openbible/widgets/glass_card.dart';
 import 'package:provider/provider.dart';
@@ -23,6 +26,7 @@ class HomePage extends StatefulWidget {
 class HomePageState extends State<HomePage> {
   int _currentIndex = 0;
   bool _isBetaTester = false;
+  StreamSubscription<String>? _notificationSub;
 
   static HomePageState? of(BuildContext context) =>
       context.findAncestorStateOfType<HomePageState>();
@@ -34,6 +38,16 @@ class HomePageState extends State<HomePage> {
   void initState() {
     super.initState();
     _loadBetaMode();
+    _notificationSub = NotificationService.onNotificationTapped.listen((payload) {
+      if (!mounted) return;
+      if (payload == 'daily_verse') {
+        goToTab(0);
+      } else if (payload.startsWith('plan:')) {
+        goToTab(0);
+        Navigator.pushNamed(context, AppRoutes.readingPlans);
+      }
+    });
+
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _bibleListener = () {
         if (!mounted) return;
@@ -50,6 +64,7 @@ class HomePageState extends State<HomePage> {
 
   @override
   void dispose() {
+    _notificationSub?.cancel();
     if (_bibleListener != null) {
       try {
         context.read<BibleProvider>().removeListener(_bibleListener!);
