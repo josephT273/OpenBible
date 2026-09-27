@@ -55,15 +55,28 @@ class BibleProvider extends ChangeNotifier {
     _switchToBibleTab = false;
   }
 
+  BibleVersion _fallbackVersion() {
+    return BibleVersion(
+      id: 'kjv',
+      name: 'King James Version',
+      description: 'King James Version',
+      language: 'en',
+      file: 'KJV.sqlite',
+      coverImage: '',
+    );
+  }
+
   BibleVersion getDefaultSplitA() {
-    return _currentVersion ?? _versions.first;
+    if (_currentVersion != null) return _currentVersion!;
+    if (_versions.isNotEmpty) return _versions.first;
+    return _fallbackVersion();
   }
 
   BibleVersion getDefaultSplitB() {
+    if (_versions.isEmpty) return _fallbackVersion();
     if (_versions.length == 1) return _versions.first;
 
     final current = _currentVersion ?? _versions.first;
-
     final others = _versions.where((v) => v.id != current.id).toList();
 
     return others.isNotEmpty ? others.first : _versions.first;
