@@ -29,9 +29,9 @@ class _LectionaryPageState extends State<LectionaryPage> {
 
   void _loadToday() {
     final now = DateTime.now();
-    final dayOfYear = int.tryParse(now.format('DDD')) ?? now.day;
+    final dayOfYear = now.difference(DateTime(now.year, 1, 1)).inDays + 1;
     final provider = context.read<LectionaryProvider>();
-    provider.loadEotcReadings(1, now.day);
+    provider.loadEotcReadings(now.month, now.day);
     provider.loadMekaneToday(dayOfYear);
   }
 
@@ -393,8 +393,3 @@ class _LectionaryPageState extends State<LectionaryPage> {
   }
 }
 
-extension on DateTime {
-  String format(String pattern) {
-    return pattern.replaceAll('DDD', '$day');
-  }
-}
