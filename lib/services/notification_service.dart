@@ -188,18 +188,25 @@ class NotificationService {
 
   // ─── Time Conversion ────────────────────────────────────────────────────────
 
-  tz.TZDateTime convertUserTimeToZonedTime(int hour, int minute) {
+  tz.TZDateTime convertUserTimeToZonedTime(int hour, int minute, [int dayOffset = 0]) {
     final now = tz.TZDateTime.now(tz.local);
     var scheduled = tz.TZDateTime(
       tz.local,
       now.year,
       now.month,
-      now.day,
+      now.day + dayOffset,
       hour,
       minute,
     );
-    if (scheduled.isBefore(now)) {
-      scheduled = scheduled.add(const Duration(days: 1));
+    if (dayOffset == 0 && scheduled.isBefore(now)) {
+      scheduled = tz.TZDateTime(
+        tz.local,
+        now.year,
+        now.month,
+        now.day + 1,
+        hour,
+        minute,
+      );
     }
     return scheduled;
   }
@@ -212,9 +219,9 @@ class NotificationService {
 
   // ─── Daily Verse Text ───────────────────────────────────────────────────────
 
-  Future<String> _loadDailyVerseText() async {
+  Future<String> _loadDailyVerseText([DateTime? date]) async {
     try {
-      final verse = await loadDailyVerseFromDatabase();
+      final verse = await loadDailyVerseFromDatabase(date);
       if (verse != null &&
           verse['text'] != null &&
           (verse['text'] as String).isNotEmpty) {
@@ -314,15 +321,10 @@ class NotificationService {
       return;
     }
 
-    final verseText = await _loadDailyVerseText();
     final time = await getNotificationTime();
-    final scheduledDate = convertUserTimeToZonedTime(time.hour, time.minute);
 
     debugPrint("Local timezone: ${tz.local.name}");
-
     debugPrint("Current: ${tz.TZDateTime.now(tz.local)}");
-
-    debugPrint("Scheduled: $scheduledDate");
 
     final androidDetails = AndroidNotificationDetails(
       _dailyVerseChannelId,
@@ -344,18 +346,27 @@ class NotificationService {
       macOS: macosDetails,
     );
 
-    final scheduled = await _scheduleWithFallback(
-      id: _dailyVerseNotificationId,
-      title: 'Daily Bible Verse',
-      body: verseText,
-      scheduledDate: scheduledDate,
-      details: details,
-      payload: 'daily_verse',
-    );
-    if (scheduled) {
+    bool anyScheduled = false;
+    for (int i = 0; i < 7; i++) {
+      final targetDate = DateTime.now().add(Duration(days: i));
+      final verseText = await _loadDailyVerseText(targetDate);
+      final scheduledDate = convertUserTimeToZonedTime(time.hour, time.minute, i);
+
+      final scheduled = await _scheduleWithFallback(
+        id: _dailyVerseNotificationId + i,
+        title: 'Daily Bible Verse',
+        body: verseText,
+        scheduledDate: scheduledDate,
+        details: details,
+        payload: 'daily_verse',
+      );
+      if (scheduled) anyScheduled = true;
+    }
+
+    if (anyScheduled) {
       final box = await _getSettingsBox();
       await box.put(_scheduledKey, true);
-      debugPrint('Daily verse notification scheduled at '
+      debugPrint('Daily verse notifications scheduled for next 7 days at '
           '${time.hour.toString().padLeft(2, '0')}:${time.minute.toString().padLeft(2, '0')}');
     } else {
       debugPrint('Failed to schedule daily verse notification');
@@ -364,7 +375,9 @@ class NotificationService {
 
   Future<void> cancelDailyVerseNotification() async {
     try {
-      await _plugin.cancel(_dailyVerseNotificationId);
+      for (int i = 0; i < 7; i++) {
+        await _plugin.cancel(_dailyVerseNotificationId + i);
+      }
       final box = await _getSettingsBox();
       await box.put(_scheduledKey, false);
     } catch (e) {

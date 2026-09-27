@@ -2,8 +2,8 @@ import 'dart:convert';
 import 'package:hive_flutter/hive_flutter.dart';
 import 'package:openbible/utils/bible_loader.dart';
 
-Future<Map<String, dynamic>?> loadDailyVerseFromDatabase() async {
-  final reference = await _getDailyVerseReference();
+Future<Map<String, dynamic>?> loadDailyVerseFromDatabase([DateTime? date]) async {
+  final reference = await _getDailyVerseReference(date);
   if (reference == null) return null;
 
   final verseData = await _getVersesFromActiveBible(
@@ -28,7 +28,7 @@ Future<Map<String, dynamic>?> loadDailyVerseFromDatabase() async {
   };
 }
 
-Future<Map<String, dynamic>?> _getDailyVerseReference() async {
+Future<Map<String, dynamic>?> _getDailyVerseReference([DateTime? date]) async {
   final loader = BibleLoader();
   const dailyDbName = 'daily_verses.sqlite';
 
@@ -44,7 +44,7 @@ Future<Map<String, dynamic>?> _getDailyVerseReference() async {
     final total = int.tryParse(countResult.first['count'].toString()) ?? 0;
     if (total <= 0) return null;
 
-    final today = DateTime.now();
+    final today = date ?? DateTime.now();
     final dayOfYear = today.difference(DateTime(today.year, 1, 1)).inDays + 1;
     final index = dayOfYear % total;
 
@@ -85,7 +85,8 @@ Future<Map<String, dynamic>?> _getVersesFromActiveBible(
   List<int> verseList,
 ) async {
   final settingsBox = await Hive.openBox('settings');
-  String? lastVersion = settingsBox.get('lastVersion') as String?;
+  String? lastVersion = settingsBox.get('currentVersion') as String? ??
+      settingsBox.get('lastVersion') as String?;
   if (lastVersion == null || lastVersion.isEmpty) {
     lastVersion = 'KJV';
   }
