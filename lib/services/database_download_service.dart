@@ -101,10 +101,13 @@ class DatabaseDownloadService {
     final response = await http.Client().send(request);
 
     if (response.statusCode == 200 || response.statusCode == 206) {
+      final isPartial = response.statusCode == 206;
       final totalBytes = asset.size;
-      int downloadedBytes = existingBytes;
+      int downloadedBytes = isPartial ? existingBytes : 0;
 
-      final sink = partFile.openWrite(mode: FileMode.writeOnlyAppend);
+      final sink = partFile.openWrite(
+        mode: isPartial ? FileMode.writeOnlyAppend : FileMode.writeOnly,
+      );
 
       try {
         await for (final chunk in response.stream) {
