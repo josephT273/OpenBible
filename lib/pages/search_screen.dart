@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/cupertino.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 import 'package:openbible/home_page.dart';
@@ -25,6 +26,8 @@ class SearchScreen extends StatefulWidget {
 class _SearchScreenState extends State<SearchScreen> {
   List<Map<String, dynamic>> _filtered = [];
   final TextEditingController _controller = TextEditingController();
+  Timer? _debounceTimer;
+  int _searchSequence = 0;
   bool _loading = false;
   _Filter _filter = _Filter.all;
   String? _currentBook;
@@ -38,6 +41,13 @@ class _SearchScreenState extends State<SearchScreen> {
     super.initState();
     _loadCurrentBook();
     _loadBooks();
+  }
+
+  @override
+  void dispose() {
+    _debounceTimer?.cancel();
+    _controller.dispose();
+    super.dispose();
   }
 
   Future<void> _loadBooks() async {
@@ -161,6 +171,20 @@ class _SearchScreenState extends State<SearchScreen> {
     if (_controller.text.isNotEmpty) _search(_controller.text);
   }
 
+  void _onSearchChanged(String query) {
+    _debounceTimer?.cancel();
+    if (query.trim().isEmpty) {
+      setState(() {
+        _filtered = [];
+        _loading = false;
+      });
+      return;
+    }
+    _debounceTimer = Timer(const Duration(milliseconds: 300), () {
+      _search(query);
+    });
+  }
+
   void _search(String query) async {
     if (query.isEmpty) {
       setState(() {
@@ -169,6 +193,7 @@ class _SearchScreenState extends State<SearchScreen> {
       });
       return;
     }
+    final seq = ++_searchSequence;
     setState(() => _loading = true);
     final provider = context.read<BibleProvider>();
     final versionFile = provider.currentVersion?.file ?? 'KJV.sqlite';
@@ -208,7 +233,7 @@ class _SearchScreenState extends State<SearchScreen> {
       bookName: bookName,
       bookIds: bookIds,
     );
-    if (!mounted) return;
+    if (!mounted || seq != _searchSequence) return;
     setState(() {
       _filtered = results;
       _loading = false;
@@ -253,7 +278,7 @@ class _SearchScreenState extends State<SearchScreen> {
           child: GlassSearchBar(
             controller: _controller,
             placeholder: "Search...",
-            onChanged: _search,
+            onChanged: _onSearchChanged,
           ),
         ),
       ),
@@ -316,6 +341,8 @@ class _SearchScreenState extends State<SearchScreen> {
                             subtitle: _filterLabel(),
                           ))
                   : ListView.builder(
+                      keyboardDismissBehavior:
+                          ScrollViewKeyboardDismissBehavior.onDrag,
                       padding: const EdgeInsets.fromLTRB(
                         AppSpacing.md,
                         AppSpacing.sm,
