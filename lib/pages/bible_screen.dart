@@ -311,7 +311,7 @@ class _BibleScreenState extends State<BibleScreen> with WidgetsBindingObserver {
         alignment: 0.0,
         duration: Duration.zero,
       );
-    } else if (_verseKeys.isNotEmpty) {
+    } else if (_verseKeys.isNotEmpty && _scrollController.hasClients) {
       final maxScroll = _scrollController.position.maxScrollExtent;
       final estimate = (maxScroll / _verseKeys.length) * zeroBased;
       _scrollController.jumpTo(estimate.clamp(0, maxScroll));
@@ -703,7 +703,17 @@ class _BibleScreenState extends State<BibleScreen> with WidgetsBindingObserver {
           );
         }
 
-        final chapter = book.chapters[selectedChapter];
+        final clampedChapter = book.chapters.isEmpty
+            ? 0
+            : selectedChapter.clamp(0, book.chapters.length - 1);
+        final chapter = book.chapters.isNotEmpty
+            ? book.chapters[clampedChapter]
+            : null;
+        if (chapter == null) {
+          return const CupertinoPageScaffold(
+            child: Center(child: CupertinoActivityIndicator()),
+          );
+        }
         final effectiveFontSize = isReadingMode
             ? (fontSettings.fontSize * 1.15).clamp(
                 FontSettingsProvider.minFontSize,
@@ -716,7 +726,7 @@ class _BibleScreenState extends State<BibleScreen> with WidgetsBindingObserver {
           navigationBar: isReadingMode
               ? GlassNavigationBar(
                   middle: Text(
-                    "${book.title}  ·  ${selectedChapter + 1}",
+                    "${book.title}  ·  ${clampedChapter + 1}",
                     style: TextStyle(
                       fontWeight: AppFontWeight.semibold,
                       color: label,
@@ -735,7 +745,7 @@ class _BibleScreenState extends State<BibleScreen> with WidgetsBindingObserver {
                 )
               : GlassNavigationBar(
                   middle: Text(
-                    "${book.title}  ·  ${selectedChapter + 1}",
+                    "${book.title}  ·  ${clampedChapter + 1}",
                     style: TextStyle(
                       fontWeight: AppFontWeight.semibold,
                       color: label,
