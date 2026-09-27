@@ -53,6 +53,10 @@ class _NoteEditScreenState extends State<NoteEditScreen> {
         "id": noteId,
         "localId": localId,
         "verse": verse,
+        "verseReference": widget.note?.verseReference,
+        "book": widget.note?.book,
+        "chapter": widget.note?.chapter,
+        "verseNumber": widget.note?.verseNumber,
       });
     }
   }

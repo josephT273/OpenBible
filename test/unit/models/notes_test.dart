@@ -104,6 +104,17 @@ void main() {
         expect(json['id'], 99);
       });
 
+      test('includes localId when present', () {
+        final n = Note(
+          localId: 101,
+          title: 'Test',
+          content: 'Content',
+          date: testDate,
+        );
+        final json = n.toJson();
+        expect(json['localId'], 101);
+      });
+
       test('handles isBookmark true', () {
         final n = Note(
           title: 'Test',
