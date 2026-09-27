@@ -727,6 +727,17 @@ class _ShareImageScreenState extends State<ShareImageScreen>
       );
       await file.writeAsBytes(byteData.buffer.asUint8List());
 
+      final hasAccess = await Gal.hasAccess();
+      if (!hasAccess) {
+        final granted = await Gal.requestAccess();
+        if (!granted) {
+          if (mounted) {
+            Fluttertoast.showToast(msg: 'Permission denied to save image');
+          }
+          return;
+        }
+      }
+
       await Gal.putImage(file.path);
       if (mounted) {
         Fluttertoast.showToast(msg: 'Saved to gallery');
