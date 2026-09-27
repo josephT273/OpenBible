@@ -19,7 +19,7 @@ class ResourceService {
 
   final Map<String, sqlite3.Database> _dbs = {};
 
-  Future<Directory> _getResourceDir() async {
+  static Future<Directory> getResourceDir() async {
     if (Platform.isAndroid || Platform.isIOS) {
       final docDir = await getApplicationDocumentsDirectory();
       final dir = Directory(p.join(docDir.path, 'resources'));
@@ -32,8 +32,30 @@ class ResourceService {
         '.';
     final dir = Directory(p.join(home, '.openbible', 'resources'));
     if (!await dir.exists()) await dir.create(recursive: true);
+
+    // Desktop backward-compatibility check:
+    // If files were previously downloaded to app documents directory, migrate them.
+    try {
+      final docDir = await getApplicationDocumentsDirectory();
+      final oldDir = Directory(p.join(docDir.path, 'resources'));
+      if (await oldDir.exists() && oldDir.path != dir.path) {
+        await for (final entity in oldDir.list()) {
+          if (entity is File) {
+            final targetFile = File(p.join(dir.path, p.basename(entity.path)));
+            if (!await targetFile.exists()) {
+              await entity.copy(targetFile.path);
+            }
+          }
+        }
+      }
+    } catch (_) {
+      // Ignore migration errors; fallback to dir
+    }
+
     return dir;
   }
+
+  Future<Directory> _getResourceDir() => getResourceDir();
 
   /// Kept for backward compatibility.
   /// Reference databases are now downloaded via DatabaseDownloadService.

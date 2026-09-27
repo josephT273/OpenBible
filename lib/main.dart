@@ -27,7 +27,6 @@ void main() async {
 
   final registry = DatabaseRegistryService();
   await registry.init();
-  registry.markInstalled('cross_references.sqlite');
 
   await NoteDatabase().init();
 

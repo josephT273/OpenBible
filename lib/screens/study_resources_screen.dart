@@ -5,12 +5,12 @@ import 'package:openbible/services/database_download_service.dart';
 import 'package:openbible/services/database_registry_service.dart';
 import 'package:openbible/services/database_release_service.dart';
 import 'package:openbible/services/database_verification_service.dart';
+import 'package:openbible/services/resource_service.dart';
 import 'package:openbible/theme/app_theme.dart';
 import 'package:openbible/theme/tokens.dart';
 import 'package:openbible/widgets/glass_dialog.dart';
 import 'package:openbible/widgets/glass_navigation_bar.dart';
 import 'package:path/path.dart' as p;
-import 'package:path_provider/path_provider.dart';
 
 class StudyResourcesScreen extends StatefulWidget {
   const StudyResourcesScreen({super.key});
@@ -39,9 +39,7 @@ class _StudyResourcesScreenState extends State<StudyResourcesScreen> {
   }
 
   Future<String> _getResourceDir() async {
-    final docDir = await getApplicationDocumentsDirectory();
-    final dir = Directory(p.join(docDir.path, 'resources'));
-    if (!await dir.exists()) await dir.create(recursive: true);
+    final dir = await ResourceService.getResourceDir();
     return dir.path;
   }
 
@@ -53,9 +51,17 @@ class _StudyResourcesScreenState extends State<StudyResourcesScreen> {
 
     try {
       final databases = await _releaseService.fetchAvailableDatabases();
+      final resourceDir = await _getResourceDir();
       _installed = {};
       for (final db in databases) {
-        _installed[db.name] = _registry.isInstalled(db.name);
+        final fileExists = await File(p.join(resourceDir, db.name)).exists();
+        final registered = _registry.isInstalled(db.name);
+        if (registered && !fileExists) {
+          _registry.markRemoved(db.name);
+          _installed[db.name] = false;
+        } else {
+          _installed[db.name] = registered && fileExists;
+        }
       }
 
       if (mounted) {
