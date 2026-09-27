@@ -465,9 +465,13 @@ class ReadingPlanProvider extends ChangeNotifier {
         completedDates.add(DateTime(e.date.year, e.date.month, e.date.day));
         bookChapters.putIfAbsent(e.book, () => {}).add(e.chapter);
       }
+      final missedDatesInPlan = <DateTime>{};
       for (final e in entries) {
-        if (e.status == EntryStatus.missed) missedDays++;
+        if (e.status == EntryStatus.missed) {
+          missedDatesInPlan.add(DateTime(e.date.year, e.date.month, e.date.day));
+        }
       }
+      missedDays += missedDatesInPlan.length;
 
       if (entries.isNotEmpty &&
           completedInPlan.length == entries.length) {
@@ -475,11 +479,17 @@ class ReadingPlanProvider extends ChangeNotifier {
       }
     }
 
+    final bookEntries = <String, List<ScheduleEntry>>{};
     for (final plan in _plans) {
-      for (final e in _entries[plan.id] ?? []) {
-        if (e.status == EntryStatus.completed) {
-          booksCompletedSet.add(e.book);
-        }
+      for (final e in _entries[plan.id] ?? <ScheduleEntry>[]) {
+        bookEntries.putIfAbsent(e.book, () => []).add(e);
+      }
+    }
+    for (final entry in bookEntries.entries) {
+      final list = entry.value;
+      if (list.isNotEmpty &&
+          list.every((e) => e.status == EntryStatus.completed)) {
+        booksCompletedSet.add(entry.key);
       }
     }
 
