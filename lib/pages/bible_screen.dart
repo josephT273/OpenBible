@@ -95,11 +95,20 @@ class _BibleScreenState extends State<BibleScreen> with WidgetsBindingObserver {
     final pending = provider.pendingNavigation;
     if (pending != null && mounted) {
       provider.clearPendingNavigation();
-      _navigateToVerse(
-        pending['bookId'] as int,
-        pending['chapter'] as int,
-        pending['verse'] as String?,
-      );
+      final bookId = pending['bookId'] as int?;
+      final bookName = pending['book'] as String?;
+      final chapter = pending['chapter'] as int;
+      final verse = pending['verse'] as String?;
+
+      if (bookId != null) {
+        _navigateToVerse(bookId, chapter, verse);
+      } else if (bookName != null) {
+        getBookId(bookName, currentVersionId).then((resolvedId) {
+          if (mounted) {
+            _navigateToVerse(resolvedId ?? 0, chapter, verse);
+          }
+        });
+      }
     }
     final newVersion = provider.currentVersion?.file ?? "KJV";
     if (newVersion != currentVersionId && mounted) {

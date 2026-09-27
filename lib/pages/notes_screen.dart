@@ -1,13 +1,16 @@
 import 'package:flutter/cupertino.dart';
+import 'package:hive_flutter/hive_flutter.dart';
 import 'package:openbible/database/app_database.dart';
 import 'package:openbible/database/note_database.dart';
 import 'package:openbible/models/notes.dart';
 import 'package:openbible/models/verse_bookmark.dart';
+import 'package:openbible/providers/bible_provider.dart';
 import 'package:openbible/theme/app_theme.dart';
 import 'package:openbible/theme/tokens.dart';
 import 'package:openbible/utils/app_routes.dart';
 import 'package:openbible/widgets/glass_card.dart';
 import 'package:openbible/widgets/glass_navigation_bar.dart';
+import 'package:provider/provider.dart';
 
 class NotesScreen extends StatefulWidget {
   const NotesScreen({super.key});
@@ -91,6 +94,20 @@ class _NotesScreenState extends State<NotesScreen> {
   Future<void> _deleteBookmark(VerseBookmark bookmark) async {
     await AppDatabase.instance.deleteBookmark(bookmark);
     await _loadData();
+  }
+
+  Future<void> _navigateToVerse(VerseBookmark bookmark) async {
+    final box = await Hive.openBox('settings');
+    await box.put('lastBook', bookmark.book);
+    await box.put('lastChapter', bookmark.chapter);
+    await box.put('lastVerse', bookmark.verse.toString());
+    if (mounted) {
+      context.read<BibleProvider>().navigateToVerse(
+            book: bookmark.book,
+            chapter: bookmark.chapter,
+            verse: bookmark.verse.toString(),
+          );
+    }
   }
 
   String _formatDate(DateTime date) {
@@ -390,6 +407,7 @@ class _NotesScreenState extends State<NotesScreen> {
     Color secondaryLabel,
   ) {
     return GlassCard(
+      onTap: () => _navigateToVerse(bookmark),
       padding: AppSpacing.cardPadding,
       shadows: [
         BoxShadow(
