@@ -45,10 +45,25 @@ class NoteDatabase {
       await _db.addDeletedNote(drift_db.DeletedNote(id: 0, noteId: remoteId));
       deletedNoteIds.add(remoteId);
     }
-    final noteToDelete = notes.firstWhere(
-      (n) => n.id == remoteId && n.localId == localId,
-    );
-    await _db.deleteNote(noteToDelete);
+    final noteToDelete = notes.where((n) {
+      if (localId != null && n.localId == localId) return true;
+      if (remoteId != null && n.id == remoteId) return true;
+      return false;
+    }).firstOrNull;
+
+    if (noteToDelete != null) {
+      await _db.deleteNote(noteToDelete);
+    } else if (localId != null) {
+      await _db.deleteNote(
+        note_model.Note(
+          localId: localId,
+          id: remoteId,
+          title: '',
+          content: '',
+          date: DateTime.now(),
+        ),
+      );
+    }
     await loadNotes();
   }
 

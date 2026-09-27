@@ -52,6 +52,9 @@ class Note implements Insertable<Note> {
     if (id != null) {
       json['id'] = id;
     }
+    if (localId != null) {
+      json['localId'] = localId;
+    }
     return json;
   }
 
