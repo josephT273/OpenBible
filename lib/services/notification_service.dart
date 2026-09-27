@@ -388,7 +388,6 @@ class NotificationService {
     // Cancel any existing notification for this plan before scheduling
     await _plugin.cancel(id);
 
-    final verseText = await _loadDailyVerseText();
     final scheduledDate = convertUserTimeToZonedTime(
       plan.reminderHour,
       plan.reminderMinute,
@@ -417,9 +416,10 @@ class NotificationService {
     final scheduled = await _scheduleWithFallback(
       id: id,
       title: 'Reading Plan: ${plan.name}',
-      body: verseText,
+      body: "Time for today's reading in ${plan.name}",
       scheduledDate: scheduledDate,
       details: details,
+      payload: 'plan:${plan.id}',
     );
     if (!scheduled) {
       debugPrint('Failed to schedule notification for plan: ${plan.name}');
