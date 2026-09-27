@@ -218,9 +218,13 @@ class _ReadingPlanSetupScreenState extends State<ReadingPlanSetupScreen> {
     final existing = widget.existingPlan;
 
     if (existing != null) {
-      // Update existing plan reminder settings
-      await provider.updatePlanReminder(
+      await provider.updatePlan(
         planId: existing.id,
+        name: _nameController.text.trim(),
+        type: _selectedType,
+        startDate: _startDate,
+        endDate: _endDate,
+        books: _selectedBooks.toList(),
         reminderEnabled: _reminderEnabled,
         reminderHour: _reminderHour,
         reminderMinute: _reminderMinute,

@@ -552,6 +552,62 @@ class ReadingPlanProvider extends ChangeNotifier {
     notifyListeners();
   }
 
+  Future<void> updatePlan({
+    required String planId,
+    required String name,
+    required ScheduleType type,
+    required DateTime startDate,
+    required DateTime endDate,
+    required List<String> books,
+    required bool reminderEnabled,
+    required int reminderHour,
+    required int reminderMinute,
+  }) async {
+    final index = _plans.indexWhere((p) => p.id == planId);
+    if (index == -1) return;
+
+    final old = _plans[index];
+    final scheduleChanged = old.books.join(',') != books.join(',') ||
+        old.startDate != startDate ||
+        old.endDate != endDate ||
+        old.type != type;
+
+    final updated = ReadingPlan(
+      id: old.id,
+      name: name,
+      type: type,
+      startDate: startDate,
+      endDate: endDate,
+      books: books,
+      createdAt: old.createdAt,
+      reminderEnabled: reminderEnabled,
+      reminderHour: reminderHour,
+      reminderMinute: reminderMinute,
+    );
+
+    _plans[index] = updated;
+
+    if (scheduleChanged) {
+      final entries = await _generateEntries(updated);
+      _entries[planId] = entries;
+      await _saveEntries(planId);
+    }
+
+    final box = await Hive.openBox('reading_plans');
+    await box.put('plans', _plans.map((p) => p.toJson()).toList());
+    _markStatsDirty();
+    notifyListeners();
+
+    final ns = NotificationService.instance;
+    if (reminderEnabled) {
+      await ns.scheduleReadingPlanNotification(updated);
+    } else {
+      await ns.cancelNotification(
+        NotificationService.notificationIdForPlan(planId),
+      );
+    }
+  }
+
   Future<void> updatePlanReminder({
     required String planId,
     required bool reminderEnabled,
