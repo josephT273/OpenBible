@@ -45,20 +45,21 @@ class ReadingHeatmapWidget extends StatelessWidget {
       return primary.withValues(alpha: 0.85);
     }
 
-    final firstWeekday = startOfYear.weekday;
-    final offset = firstWeekday - 1;
+    final firstWeekday = startOfYear.weekday; // 1 (Mon) .. 7 (Sun)
+    final startOffset = firstWeekday - 1; // 0 (Mon) .. 6 (Sun)
 
-    final grid = <int, List<int?>>{};
-    for (int d = 0; d < 7; d++) {
-      grid[d] = <int?>[];
-      for (int i = 0; i < offset; i++) {
-        grid[d]!.add(null);
-      }
+    final grid = <int, List<int?>>{
+      for (int d = 0; d < 7; d++) d: <int?>[],
+    };
+
+    // Pad only the days before Jan 1 in the first week column
+    for (int d = 0; d < startOffset; d++) {
+      grid[d]!.add(null);
     }
 
     for (int i = 0; i < daysInYear; i++) {
       final date = startOfYear.add(Duration(days: i));
-      final dow = date.weekday == 7 ? 0 : date.weekday;
+      final dow = date.weekday - 1; // 0 = Mon .. 6 = Sun
       final key = date.toIso8601String().substring(0, 10);
       grid[dow]!.add(recordMap[key]);
     }
@@ -76,7 +77,7 @@ class ReadingHeatmapWidget extends StatelessWidget {
       final first = DateTime(now.year, m, 1);
       if (first.isAfter(endOfYear)) break;
       final doy = first.difference(startOfYear).inDays;
-      final col = (offset + doy) ~/ 7;
+      final col = (startOffset + doy) ~/ 7;
       monthCols.putIfAbsent(col, () => _monthNames[m]);
     }
 
