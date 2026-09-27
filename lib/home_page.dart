@@ -28,6 +28,14 @@ class HomePageState extends State<HomePage> {
   bool _isBetaTester = false;
   StreamSubscription<String>? _notificationSub;
 
+  static const List<Widget> _pages = [
+    HomeScreen(),
+    BibleScreen(),
+    SearchScreen(),
+    NotesScreen(),
+    SettingsScreen(),
+  ];
+
   static HomePageState? of(BuildContext context) =>
       context.findAncestorStateOfType<HomePageState>();
 
@@ -80,20 +88,10 @@ class HomePageState extends State<HomePage> {
   }
 
   Widget _buildPage() {
-    switch (_currentIndex) {
-      case 0:
-        return HomeScreen();
-      case 1:
-        return const BibleScreen();
-      case 2:
-        return const SearchScreen();
-      case 3:
-        return const NotesScreen();
-      case 4:
-        return const SettingsScreen();
-      default:
-        return HomeScreen();
-    }
+    return IndexedStack(
+      index: _currentIndex,
+      children: _pages,
+    );
   }
 
   @override
@@ -254,31 +252,26 @@ class HomePageState extends State<HomePage> {
     }
 
     return CupertinoPageScaffold(
-      child: Stack(
+      child: Column(
         children: [
-          SizedBox.expand(child: _buildPage()),
-          Positioned(
-            left: 0,
-            right: 0,
-            bottom: 0,
-            child: FloatingTabBar(
-              currentIndex: _currentIndex,
-              onTab: (i) => setState(() => _currentIndex = i),
-              items: [
-                FloatingTabItem(icon: CupertinoIcons.house_fill, label: 'Home'),
-                FloatingTabItem(icon: CupertinoIcons.book_fill, label: 'Bible'),
-                FloatingTabItem(icon: CupertinoIcons.search, label: 'Search'),
-                FloatingTabItem(
-                  icon: CupertinoIcons.doc_text_fill,
-                  label: 'Notes',
-                ),
-                FloatingTabItem(
-                  icon: CupertinoIcons.settings,
-                  label: 'Settings',
-                  badge: _isBetaTester ? 'B' : null,
-                ),
-              ],
-            ),
+          Expanded(child: _buildPage()),
+          FloatingTabBar(
+            currentIndex: _currentIndex,
+            onTab: (i) => setState(() => _currentIndex = i),
+            items: [
+              FloatingTabItem(icon: CupertinoIcons.house_fill, label: 'Home'),
+              FloatingTabItem(icon: CupertinoIcons.book_fill, label: 'Bible'),
+              FloatingTabItem(icon: CupertinoIcons.search, label: 'Search'),
+              FloatingTabItem(
+                icon: CupertinoIcons.doc_text_fill,
+                label: 'Notes',
+              ),
+              FloatingTabItem(
+                icon: CupertinoIcons.settings,
+                label: 'Settings',
+                badge: _isBetaTester ? 'B' : null,
+              ),
+            ],
           ),
         ],
       ),
