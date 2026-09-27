@@ -939,6 +939,7 @@ class _FeedbackSheetContentState extends State<_FeedbackSheetContent> {
   int _rating = 0;
   bool _sending = false;
   bool _sent = false;
+  String? _error;
 
   @override
   void dispose() {
@@ -962,7 +963,10 @@ class _FeedbackSheetContentState extends State<_FeedbackSheetContent> {
     final message = _messageController.text.trim();
     if (message.isEmpty) return;
 
-    setState(() => _sending = true);
+    setState(() {
+      _sending = true;
+      _error = null;
+    });
 
     try {
       final body = <String, String>{
@@ -980,10 +984,16 @@ class _FeedbackSheetContentState extends State<_FeedbackSheetContent> {
       );
 
       if (mounted) {
-        setState(() => _sent = response.statusCode == 200);
+        if (response.statusCode == 200) {
+          setState(() => _sent = true);
+        } else {
+          setState(() => _error = "Server returned error (${response.statusCode}).");
+        }
       }
     } catch (_) {
-      if (mounted) setState(() => _sent = true);
+      if (mounted) {
+        setState(() => _error = "Could not connect. Please check your connection.");
+      }
     } finally {
       if (mounted) setState(() => _sending = false);
     }
@@ -1076,6 +1086,18 @@ class _FeedbackSheetContentState extends State<_FeedbackSheetContent> {
                 fontSize: 16, decoration: TextDecoration.none),
           ),
           const SizedBox(height: 16),
+          if (_error != null) ...[
+            Text(
+              _error!,
+              style: const TextStyle(
+                color: CupertinoColors.destructiveRed,
+                fontSize: 13,
+                decoration: TextDecoration.none,
+              ),
+              textAlign: TextAlign.center,
+            ),
+            const SizedBox(height: 12),
+          ],
           CupertinoButton.filled(
             onPressed: _sending ? null : _submit,
             child: _sending
