@@ -36,6 +36,20 @@ class BibleProvider extends ChangeNotifier {
     notifyListeners();
   }
 
+  void navigateToVerse({
+    required String book,
+    required int chapter,
+    String? verse,
+  }) {
+    _pendingNavigation = {
+      'book': book,
+      'chapter': chapter,
+      'verse': verse,
+    };
+    _switchToBibleTab = true;
+    notifyListeners();
+  }
+
   void clearPendingNavigation() {
     _pendingNavigation = null;
     _switchToBibleTab = false;
