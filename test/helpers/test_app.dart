@@ -1,4 +1,4 @@
-import 'package:flutter/cupertino.dart';
+import 'package:flutter/material.dart';
 import 'package:openbible/theme/app_theme.dart';
 import 'package:provider/provider.dart';
 
@@ -10,11 +10,7 @@ class MockAppThemeProvider extends ChangeNotifier implements AppThemeProvider {
   AppThemeColors get colors => kThemePresets[AppThemeType.classicDark]!;
 
   @override
-  CupertinoThemeData get themeData => CupertinoThemeData(
-        brightness: Brightness.dark,
-        primaryColor: CupertinoColors.systemBlue,
-        scaffoldBackgroundColor: CupertinoColors.black,
-      );
+  ThemeData get themeData => buildThemeData(colors);
 
   @override
   void setTheme(AppThemeType type) {}
@@ -24,11 +20,13 @@ Widget buildTestApp(
   Widget child, {
   List<ChangeNotifierProvider> overrides = const [],
 }) {
-  return CupertinoApp(
+  final mockTheme = MockAppThemeProvider();
+  return MaterialApp(
+    theme: mockTheme.themeData,
     home: MultiProvider(
       providers: [
         ChangeNotifierProvider<AppThemeProvider>.value(
-          value: MockAppThemeProvider(),
+          value: mockTheme,
         ),
         ...overrides,
       ],

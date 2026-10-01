@@ -1,4 +1,4 @@
-import 'package:flutter/cupertino.dart';
+import 'package:flutter/material.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 import 'package:openbible/theme/app_theme_data.dart';
 import 'package:openbible/theme/app_theme_type.dart';
@@ -10,7 +10,7 @@ class AppThemeProvider extends ChangeNotifier {
 
   AppThemeType get type => _type;
   AppThemeColors get colors => kThemePresets[_type]!;
-  CupertinoThemeData get themeData => buildThemeData(colors);
+  ThemeData get themeData => buildThemeData(colors);
 
   AppThemeProvider() {
     _init();

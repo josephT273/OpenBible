@@ -1,19 +1,21 @@
 import 'dart:io';
-import 'package:flutter/cupertino.dart';
+import 'package:flutter/material.dart';
 import 'package:openbible/models/database_asset.dart';
 import 'package:openbible/services/database_download_service.dart';
 import 'package:openbible/services/database_registry_service.dart';
 import 'package:openbible/services/database_release_service.dart';
 import 'package:openbible/services/database_verification_service.dart';
+import 'package:openbible/services/data_transfer_service.dart';
 import 'package:openbible/services/resource_service.dart';
 import 'package:openbible/theme/app_theme.dart';
 import 'package:openbible/theme/tokens.dart';
-import 'package:openbible/widgets/glass_dialog.dart';
-import 'package:openbible/widgets/glass_navigation_bar.dart';
+import 'package:openbible/widgets/app_dialog.dart';
+import 'package:openbible/widgets/app_top_bar.dart';
 import 'package:path/path.dart' as p;
 
 class StudyResourcesScreen extends StatefulWidget {
-  const StudyResourcesScreen({super.key});
+  final bool embedded;
+  const StudyResourcesScreen({super.key, this.embedded = false});
 
   @override
   State<StudyResourcesScreen> createState() => _StudyResourcesScreenState();
@@ -150,18 +152,18 @@ class _StudyResourcesScreenState extends State<StudyResourcesScreen> {
   }
 
   Future<void> _delete(DatabaseAsset asset) async {
-    final confirm = await GlassDialog.show<bool>(
+    final confirm = await AppDialog.show<bool>(
       context,
       title: Text('Delete ${_displayName(asset.name)}'),
       content: const Text(
         'Are you sure you want to delete this study resource?',
       ),
       actions: [
-        GlassDialogAction(
+        AppDialogAction(
           onPressed: () => Navigator.pop(context, false),
           child: const Text('Cancel'),
         ),
-        GlassDialogAction(
+        AppDialogAction(
           isDestructiveAction: true,
           onPressed: () => Navigator.pop(context, true),
           child: const Text('Delete'),
@@ -183,54 +185,55 @@ class _StudyResourcesScreenState extends State<StudyResourcesScreen> {
     }
   }
 
+  Future<void> _shareResource(DatabaseAsset asset) async {
+    final dir = await _getResourceDir();
+    final file = File(p.join(dir, asset.name));
+    if (await file.exists()) {
+      await DataTransferService().shareFile(
+        file,
+        title: _displayName(asset.name),
+      );
+    } else {
+      _showError('Resource file not found on disk.');
+    }
+  }
+
+  Future<void> _importResource() async {
+    try {
+      final file = await DataTransferService().pickFileToImport();
+      if (file == null || !mounted) return;
+      final detection = await DataTransferService().inspectFile(file);
+      final msg = await DataTransferService().executeImport(file, detection);
+      await _fetchResources();
+      _showToast(msg);
+    } catch (e) {
+      _showError('Import failed: $e');
+    }
+  }
+
   String _displayName(String name) {
     return DatabaseReleaseService.displayNames[name] ?? name;
   }
 
   void _showToast(String message) {
-    final overlay = Overlay.of(context);
-    final entry = OverlayEntry(
-      builder: (_) => Positioned(
-        bottom: 80,
-        left: 0,
-        right: 0,
-        child: Center(
-          child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-            decoration: BoxDecoration(
-              color: context.appThemeColors.surface,
-              borderRadius: BorderRadius.circular(20),
-              boxShadow: [
-                BoxShadow(
-                  color: CupertinoColors.black.withValues(alpha: 0.15),
-                  blurRadius: 8,
-                ),
-              ],
-            ),
-            child: Text(
-              message,
-              style: TextStyle(
-                color: context.appThemeColors.textPrimary,
-                fontSize: 14,
-                decoration: TextDecoration.none,
-              ),
-            ),
-          ),
-        ),
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(message),
+        behavior: SnackBarBehavior.floating,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
       ),
     );
-    overlay.insert(entry);
-    Future.delayed(const Duration(seconds: 2), entry.remove);
   }
 
   void _showError(String message) {
     if (!mounted) return;
-    GlassDialog.show(
+    AppDialog.show(
       context,
       title: const Text('Error'),
       content: Text(message),
       actions: [
-        GlassDialogAction(
+        AppDialogAction(
           onPressed: () => Navigator.pop(context),
           child: const Text('OK'),
         ),
@@ -240,19 +243,15 @@ class _StudyResourcesScreenState extends State<StudyResourcesScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final primary = CupertinoTheme.of(context).primaryColor;
+    final primary = Theme.of(context).colorScheme.primary;
     final label = context.appThemeColors.textPrimary;
     final secondaryLabel = context.appThemeColors.textSecondary;
     final fillColor = context.appThemeColors.surface;
 
-    return CupertinoPageScaffold(
-      navigationBar: GlassNavigationBar(
-        middle: const Text('Study Resources'),
-      ),
-      child: SafeArea(
-        child: _isLoading
-            ? const Center(child: CupertinoActivityIndicator())
-            : _error != null
+    final content = SafeArea(
+      child: _isLoading
+          ? const Center(child: CircularProgressIndicator())
+          : _error != null
                 ? Center(
                     child: Padding(
                       padding: const EdgeInsets.all(AppSpacing.xl),
@@ -260,8 +259,8 @@ class _StudyResourcesScreenState extends State<StudyResourcesScreen> {
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           Icon(
-                            CupertinoIcons.exclamationmark_circle,
-                            color: CupertinoColors.destructiveRed,
+                            Icons.error_outline_rounded,
+                            color: Theme.of(context).colorScheme.error,
                             size: 48,
                           ),
                           const SizedBox(height: AppSpacing.lg),
@@ -270,11 +269,10 @@ class _StudyResourcesScreenState extends State<StudyResourcesScreen> {
                             textAlign: TextAlign.center,
                             style: TextStyle(
                               color: secondaryLabel,
-                              decoration: TextDecoration.none,
                             ),
                           ),
                           const SizedBox(height: AppSpacing.lg),
-                          CupertinoButton.filled(
+                          FilledButton(
                             onPressed: _fetchResources,
                             child: const Text('Retry'),
                           ),
@@ -298,7 +296,7 @@ class _StudyResourcesScreenState extends State<StudyResourcesScreen> {
                         decoration: BoxDecoration(
                           border: Border(
                             bottom: BorderSide(
-                              color: context.appThemeColors.divider,
+                              color: context.appThemeColors.divider.withValues(alpha: 0.3),
                               width: 0.5,
                             ),
                           ),
@@ -311,15 +309,15 @@ class _StudyResourcesScreenState extends State<StudyResourcesScreen> {
                               decoration: BoxDecoration(
                                 shape: BoxShape.circle,
                                 color: installed
-                                    ? CupertinoColors.systemGreen
+                                    ? Colors.green
                                     : fillColor,
                               ),
                               child: Icon(
                                 installed
-                                    ? CupertinoIcons.book_fill
-                                    : CupertinoIcons.cloud_download,
+                                    ? Icons.menu_book_rounded
+                                    : Icons.cloud_download_outlined,
                                 color: installed
-                                    ? CupertinoColors.white
+                                    ? Colors.white
                                     : secondaryLabel,
                                 size: 20,
                               ),
@@ -337,7 +335,6 @@ class _StudyResourcesScreenState extends State<StudyResourcesScreen> {
                                           ? FontWeight.bold
                                           : FontWeight.normal,
                                       color: label,
-                                      decoration: TextDecoration.none,
                                     ),
                                   ),
                                   Text(
@@ -345,21 +342,17 @@ class _StudyResourcesScreenState extends State<StudyResourcesScreen> {
                                     style: TextStyle(
                                       fontSize: 13,
                                       color: secondaryLabel,
-                                      decoration: TextDecoration.none,
                                     ),
                                   ),
                                   if (downloading && progress != null) ...[
                                     const SizedBox(height: 8),
                                     ClipRRect(
                                       borderRadius: BorderRadius.circular(4),
-                                      child: Container(
-                                        height: 4,
-                                        color: fillColor,
-                                        child: FractionallySizedBox(
-                                          alignment: Alignment.centerLeft,
-                                          widthFactor: progress.clamp(0.0, 1.0),
-                                          child: Container(color: primary),
-                                        ),
+                                      child: LinearProgressIndicator(
+                                        value: progress.clamp(0.0, 1.0),
+                                        backgroundColor: fillColor,
+                                        valueColor: AlwaysStoppedAnimation<Color>(primary),
+                                        minHeight: 4,
                                       ),
                                     ),
                                     const SizedBox(height: 4),
@@ -368,7 +361,6 @@ class _StudyResourcesScreenState extends State<StudyResourcesScreen> {
                                       style: TextStyle(
                                         fontSize: 12,
                                         color: secondaryLabel,
-                                        decoration: TextDecoration.none,
                                       ),
                                     ),
                                   ],
@@ -376,23 +368,40 @@ class _StudyResourcesScreenState extends State<StudyResourcesScreen> {
                               ),
                             ),
                             if (downloading)
-                              const CupertinoActivityIndicator()
+                              const SizedBox(
+                                width: 24,
+                                height: 24,
+                                child: CircularProgressIndicator(strokeWidth: 2),
+                              )
                             else if (installed)
-                              CupertinoButton(
-                                padding: EdgeInsets.zero,
-                                onPressed: () => _delete(asset),
-                                child: const Icon(
-                                  CupertinoIcons.delete,
-                                  color: CupertinoColors.destructiveRed,
-                                  size: 22,
-                                ),
+                              Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  IconButton(
+                                    tooltip: 'Share with friends',
+                                    onPressed: () => _shareResource(asset),
+                                    icon: Icon(
+                                      Icons.share_outlined,
+                                      color: primary,
+                                      size: 20,
+                                    ),
+                                  ),
+                                  IconButton(
+                                    tooltip: 'Delete resource',
+                                    onPressed: () => _delete(asset),
+                                    icon: const Icon(
+                                      Icons.delete_outline_rounded,
+                                      color: Colors.red,
+                                      size: 20,
+                                    ),
+                                  ),
+                                ],
                               )
                             else
-                              CupertinoButton(
-                                padding: EdgeInsets.zero,
+                              IconButton(
                                 onPressed: () => _download(asset),
-                                child: Icon(
-                                  CupertinoIcons.cloud_download,
+                                icon: Icon(
+                                  Icons.cloud_download_outlined,
                                   color: primary,
                                   size: 22,
                                 ),
@@ -402,7 +411,24 @@ class _StudyResourcesScreenState extends State<StudyResourcesScreen> {
                       );
                     },
                   ),
+      );
+
+    if (widget.embedded) {
+      return content;
+    }
+
+    return Scaffold(
+      appBar: AppTopBar(
+        titleText: 'Study Resources',
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.file_upload_outlined),
+            tooltip: 'Import Resource',
+            onPressed: _importResource,
+          ),
+        ],
       ),
+      body: content,
     );
   }
 }

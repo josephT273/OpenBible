@@ -1,6 +1,6 @@
 import 'dart:async';
-import 'dart:ui' as ui;
-import 'package:flutter/cupertino.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 import 'package:openbible/pages/bible_screen.dart';
 import 'package:openbible/pages/home_screen.dart';
@@ -9,11 +9,9 @@ import 'package:openbible/pages/search_screen.dart';
 import 'package:openbible/pages/settings_screen.dart';
 import 'package:openbible/providers/bible_provider.dart';
 import 'package:openbible/services/notification_service.dart';
+import 'package:openbible/services/walkthrough_service.dart';
 import 'package:openbible/theme/app_theme.dart';
-import 'package:openbible/theme/tokens.dart';
 import 'package:openbible/utils/app_routes.dart';
-import 'package:openbible/widgets/floating_tab_bar.dart';
-import 'package:openbible/widgets/glass_card.dart';
 import 'package:provider/provider.dart';
 
 class HomePage extends StatefulWidget {
@@ -25,28 +23,95 @@ class HomePage extends StatefulWidget {
 
 class HomePageState extends State<HomePage> {
   int _currentIndex = 0;
+  int get currentIndex => _currentIndex;
   bool _isBetaTester = false;
   StreamSubscription<String>? _notificationSub;
+  VoidCallback? _bibleListener;
+  Timer? _tabTourTimer;
 
-  static const List<Widget> _pages = [
-    HomeScreen(),
-    BibleScreen(),
-    SearchScreen(),
-    NotesScreen(),
-    SettingsScreen(),
+  final GlobalKey<HomeScreenState> _homeKey = GlobalKey<HomeScreenState>();
+  final GlobalKey<BibleScreenState> _bibleKey = GlobalKey<BibleScreenState>();
+
+  late final List<Widget> _pages = [
+    HomeScreen(key: _homeKey),
+    BibleScreen(key: _bibleKey),
+    const SearchScreen(),
+    const NotesScreen(),
+    const SettingsScreen(),
   ];
 
   static HomePageState? of(BuildContext context) =>
       context.findAncestorStateOfType<HomePageState>();
 
-  void goToTab(int index) => setState(() => _currentIndex = index);
-  void goToBible() => setState(() => _currentIndex = 1);
+  void goToTab(int index) {
+    if (_currentIndex == index) return;
+    WalkthroughService.dismissActive();
+    _tabTourTimer?.cancel();
+    setState(() => _currentIndex = index);
+    _scheduleTabTour(index);
+  }
+
+  void goToBible() => goToTab(1);
+
+  void _scheduleTabTour(
+    int index, {
+    Duration delay = const Duration(milliseconds: 900),
+  }) {
+    _tabTourTimer?.cancel();
+    if (index != 0 && index != 1) return;
+
+    final tourId =
+        index == 0 ? WalkthroughService.tourHome : WalkthroughService.tourBible;
+
+    WalkthroughService.isCompleted(tourId).then((completed) {
+      if (completed || !mounted || _currentIndex != index) return;
+
+      _tabTourTimer = Timer(delay, () {
+        if (!mounted || _currentIndex != index) return;
+        if (WalkthroughService.isRunning) return;
+
+        final route = ModalRoute.of(context);
+        if (route != null && !route.isCurrent) return;
+
+        if (index == 0) {
+          _homeKey.currentState?.startTour(force: false);
+        } else if (index == 1) {
+          _bibleKey.currentState?.startTour(force: false);
+        }
+      });
+    });
+  }
+
+  /// Replays a specific walkthrough tour by switching to the matching tab
+  /// and launching the spotlight overlay.
+  void replayTour(String tourId) {
+    WalkthroughService.dismissActive();
+    _tabTourTimer?.cancel();
+    if (tourId == WalkthroughService.tourHome) {
+      if (_currentIndex != 0) {
+        setState(() => _currentIndex = 0);
+      }
+      Future.delayed(const Duration(milliseconds: 350), () {
+        if (!mounted || _currentIndex != 0) return;
+        _homeKey.currentState?.startTour(force: true);
+      });
+    } else if (tourId == WalkthroughService.tourBible) {
+      if (_currentIndex != 1) {
+        setState(() => _currentIndex = 1);
+      }
+      Future.delayed(const Duration(milliseconds: 350), () {
+        if (!mounted || _currentIndex != 1) return;
+        _bibleKey.currentState?.startTour(force: true);
+      });
+    }
+  }
 
   @override
   void initState() {
     super.initState();
     _loadBetaMode();
-    _notificationSub = NotificationService.onNotificationTapped.listen((payload) {
+    _notificationSub =
+        NotificationService.onNotificationTapped.listen((payload) {
       if (!mounted) return;
       if (payload == 'daily_verse') {
         goToTab(0);
@@ -61,17 +126,19 @@ class HomePageState extends State<HomePage> {
         if (!mounted) return;
         final bp = context.read<BibleProvider>();
         if (bp.switchToBibleTab && _currentIndex != 1) {
-          setState(() => _currentIndex = 1);
+          goToTab(1);
         }
       };
       context.read<BibleProvider>().addListener(_bibleListener!);
+
+      // Schedule initial Home tour after the screen has fully started and settled
+      _scheduleTabTour(0, delay: const Duration(milliseconds: 1500));
     });
   }
 
-  VoidCallback? _bibleListener;
-
   @override
   void dispose() {
+    _tabTourTimer?.cancel();
     _notificationSub?.cancel();
     if (_bibleListener != null) {
       try {
@@ -97,181 +164,195 @@ class HomePageState extends State<HomePage> {
   @override
   Widget build(BuildContext context) {
     Provider.of<AppThemeProvider>(context);
-
-    final primary = CupertinoTheme.of(context).primaryColor;
-    final surface = CupertinoTheme.of(context).scaffoldBackgroundColor;
-    final secondaryLabel = context.appThemeColors.textSecondary;
-    final isWide = MediaQuery.of(context).size.width >= 600;
+    final width = MediaQuery.of(context).size.width;
+    final isWide = width >= 600;
+    final isDesktop = width >= 1024;
+    final colorScheme = Theme.of(context).colorScheme;
 
     if (isWide) {
-      final borderCol = context.appThemeColors.divider.withValues(alpha: GlassTokens.borderOpacity);
-
-      return CupertinoPageScaffold(
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
+      return Scaffold(
+        body: Row(
           children: [
-            ClipRect(
-              child: BackdropFilter(
-                filter: ui.ImageFilter.blur(sigmaX: GlassTokens.blurSigma, sigmaY: GlassTokens.blurSigma),
-                child: Container(
-                  width: 200,
-                  color: surface.withValues(alpha: GlassTokens.opacity),
-                  child: SafeArea(
-                    right: false,
-                    bottom: false,
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const SizedBox(height: AppSpacing.lg),
-                        Consumer<BibleProvider>(
-                          builder: (_, provider, _) => GlassCard(
-                            margin: const EdgeInsets.symmetric(
-                              horizontal: AppSpacing.md,
-                              vertical: AppSpacing.sm,
-                            ),
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: AppSpacing.md,
-                              vertical: AppSpacing.sm,
-                            ),
-                            borderRadius: AppRadius.sm,
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Icon(
-                                  CupertinoIcons.book,
-                                  size: AppIconSize.small + 4,
-                                  color: primary,
-                                ),
-                                const SizedBox(width: AppSpacing.sm),
-                                Text(
-                                  provider.currentVersion?.id ?? 'Version',
-                                  style: TextStyle(
-                                    fontWeight: AppFontWeight.bold,
-                                    color: context.appThemeColors.textPrimary,
-                                    decoration: TextDecoration.none,
-                                    fontSize: AppFontSize.caption + 2,
-                                  ),
-                                ),
-                                if (_isBetaTester) ...[
-                                  const SizedBox(width: AppSpacing.xs + 2),
-                                  Container(
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 4,
-                                      vertical: 2,
-                                    ),
-                                    decoration: BoxDecoration(
-                                      color: CupertinoColors.systemYellow,
-                                      borderRadius: AppRadius.xsBr,
-                                    ),
-                                    child: const Text(
-                                      "BETA",
-                                      style: TextStyle(
-                                        fontSize: 10,
-                                        fontWeight: FontWeight.bold,
-                                      ),
-                                    ),
-                                  ),
-                                ],
-                              ],
-                            ),
+            NavigationRail(
+              selectedIndex: _currentIndex,
+              onDestinationSelected: (i) {
+                HapticFeedback.selectionClick();
+                goToTab(i);
+              },
+              extended: isDesktop,
+              minWidth: 72,
+              minExtendedWidth: 200,
+              leading: Consumer<BibleProvider>(
+                builder: (_, provider, _) => Container(
+                  margin: const EdgeInsets.symmetric(vertical: 12),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 8,
+                  ),
+                  decoration: BoxDecoration(
+                    color: colorScheme.primaryContainer,
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        Icons.menu_book_rounded,
+                        size: 20,
+                        color: colorScheme.primary,
+                      ),
+                      if (isDesktop) ...[
+                        const SizedBox(width: 8),
+                        Text(
+                          provider.currentVersion?.id ?? 'Version',
+                          style: TextStyle(
+                            fontWeight: FontWeight.bold,
+                            color: colorScheme.primary,
+                            fontSize: 13,
                           ),
                         ),
-                        const SizedBox(height: AppSpacing.sm),
-                        ...List.generate(5, (i) {
-                          final labels = [
-                            'Home',
-                            'Bible',
-                            'Search',
-                            'Notes',
-                            'Settings',
-                          ];
-                          final icons = [
-                            CupertinoIcons.house_fill,
-                            CupertinoIcons.book_fill,
-                            CupertinoIcons.search,
-                            CupertinoIcons.doc_text_fill,
-                            CupertinoIcons.settings,
-                          ];
-                          final isSelected = _currentIndex == i;
-                          return GestureDetector(
-                            onTap: () => setState(() => _currentIndex = i),
-                            child: Container(
-                              width: double.infinity,
-                              margin: const EdgeInsets.symmetric(
-                                horizontal: AppSpacing.sm,
-                                vertical: 2,
-                              ),
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: AppSpacing.md,
-                                vertical: AppSpacing.sm + 2,
-                              ),
-                              decoration: BoxDecoration(
-                                color: isSelected
-                                    ? primary.withValues(alpha: 0.15)
-                                    : null,
-                                borderRadius: AppRadius.smBr,
-                                border: isSelected
-                                    ? Border.all(color: borderCol, width: 0.5)
-                                    : null,
-                              ),
-                              child: Row(
-                                children: [
-                                  Icon(
-                                    icons[i],
-                                    size: AppIconSize.small + 4,
-                                    color: isSelected ? primary : secondaryLabel,
-                                  ),
-                                  const SizedBox(width: AppSpacing.md),
-                                  Text(
-                                    labels[i],
-                                    style: TextStyle(
-                                      color: isSelected ? primary : secondaryLabel,
-                                      fontWeight: isSelected
-                                          ? AppFontWeight.semibold
-                                          : AppFontWeight.regular,
-                                      fontSize: AppFontSize.body,
-                                      decoration: TextDecoration.none,
-                                    ),
-                                  ),
-                                ],
+                        if (_isBetaTester) ...[
+                          const SizedBox(width: 6),
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 5,
+                              vertical: 2,
+                            ),
+                            decoration: BoxDecoration(
+                              color: Colors.amber,
+                              borderRadius: BorderRadius.circular(4),
+                            ),
+                            child: const Text(
+                              'BETA',
+                              style: TextStyle(
+                                fontSize: 9,
+                                fontWeight: FontWeight.bold,
+                                color: Colors.black,
                               ),
                             ),
-                          );
-                        }),
+                          ),
+                        ],
                       ],
-                    ),
+                    ],
                   ),
                 ),
               ),
+              destinations: [
+                const NavigationRailDestination(
+                  icon: Icon(Icons.home_outlined),
+                  selectedIcon: Icon(Icons.home_rounded),
+                  label: Text('Home'),
+                ),
+                const NavigationRailDestination(
+                  icon: Icon(Icons.auto_stories_outlined),
+                  selectedIcon: Icon(Icons.auto_stories_rounded),
+                  label: Text('Bible'),
+                ),
+                const NavigationRailDestination(
+                  icon: Icon(Icons.search_rounded),
+                  selectedIcon: Icon(Icons.search_rounded),
+                  label: Text('Search'),
+                ),
+                const NavigationRailDestination(
+                  icon: Icon(Icons.edit_note_rounded),
+                  selectedIcon: Icon(Icons.edit_note_rounded),
+                  label: Text('Notes'),
+                ),
+                NavigationRailDestination(
+                  icon: _isBetaTester
+                      ? const Badge(
+                          label: Text(
+                            'B',
+                            style: TextStyle(
+                              fontSize: 10,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                          child: Icon(Icons.settings_outlined),
+                        )
+                      : const Icon(Icons.settings_outlined),
+                  selectedIcon: _isBetaTester
+                      ? const Badge(
+                          label: Text(
+                            'B',
+                            style: TextStyle(
+                              fontSize: 10,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                          child: Icon(Icons.settings_rounded),
+                        )
+                      : const Icon(Icons.settings_rounded),
+                  label: const Text('Settings'),
+                ),
+              ],
             ),
-            Container(width: 0.5, color: borderCol),
+            VerticalDivider(
+              width: 1,
+              thickness: 1,
+              color: colorScheme.outlineVariant,
+            ),
             Expanded(child: _buildPage()),
           ],
         ),
       );
     }
 
-    return CupertinoPageScaffold(
-      child: Column(
-        children: [
-          Expanded(child: _buildPage()),
-          FloatingTabBar(
-            currentIndex: _currentIndex,
-            onTab: (i) => setState(() => _currentIndex = i),
-            items: [
-              FloatingTabItem(icon: CupertinoIcons.house_fill, label: 'Home'),
-              FloatingTabItem(icon: CupertinoIcons.book_fill, label: 'Bible'),
-              FloatingTabItem(icon: CupertinoIcons.search, label: 'Search'),
-              FloatingTabItem(
-                icon: CupertinoIcons.doc_text_fill,
-                label: 'Notes',
-              ),
-              FloatingTabItem(
-                icon: CupertinoIcons.settings,
-                label: 'Settings',
-                badge: _isBetaTester ? 'B' : null,
-              ),
-            ],
+    return Scaffold(
+      body: _buildPage(),
+      bottomNavigationBar: NavigationBar(
+        selectedIndex: _currentIndex,
+        onDestinationSelected: (i) {
+          HapticFeedback.selectionClick();
+          goToTab(i);
+        },
+        destinations: [
+          const NavigationDestination(
+            icon: Icon(Icons.home_outlined),
+            selectedIcon: Icon(Icons.home_rounded),
+            label: 'Home',
+          ),
+          const NavigationDestination(
+            icon: Icon(Icons.auto_stories_outlined),
+            selectedIcon: Icon(Icons.auto_stories_rounded),
+            label: 'Bible',
+          ),
+          const NavigationDestination(
+            icon: Icon(Icons.search_rounded),
+            selectedIcon: Icon(Icons.search_rounded),
+            label: 'Search',
+          ),
+          const NavigationDestination(
+            icon: Icon(Icons.edit_note_rounded),
+            selectedIcon: Icon(Icons.edit_note_rounded),
+            label: 'Notes',
+          ),
+          NavigationDestination(
+            icon: _isBetaTester
+                ? const Badge(
+                    label: Text(
+                      'B',
+                      style: TextStyle(
+                        fontSize: 10,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                    child: Icon(Icons.settings_outlined),
+                  )
+                : const Icon(Icons.settings_outlined),
+            selectedIcon: _isBetaTester
+                ? const Badge(
+                    label: Text(
+                      'B',
+                      style: TextStyle(
+                        fontSize: 10,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                    child: Icon(Icons.settings_rounded),
+                  )
+                : const Icon(Icons.settings_rounded),
+            label: 'Settings',
           ),
         ],
       ),

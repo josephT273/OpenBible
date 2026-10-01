@@ -1,4 +1,4 @@
-import 'package:flutter/cupertino.dart';
+import 'package:flutter/material.dart';
 
 // ─── Spacing Scale ──────────────────────────────────────────────────────────
 class AppSpacing {
@@ -34,44 +34,8 @@ class AppRadius {
   static BorderRadius get mdBr => BorderRadius.circular(md);
   static BorderRadius get lgBr => BorderRadius.circular(lg);
   static BorderRadius get xlBr => BorderRadius.circular(xl);
+  static BorderRadius get fullBr => BorderRadius.circular(full);
 }
-
-// ─── Glassmorphism Design Tokens ────────────────────────────────────────────
-class GlassRadius {
-  GlassRadius._();
-
-  static const double small = 12;
-  static const double medium = 16;
-  static const double large = 24;
-  static const double xl = 32;
-
-  static BorderRadius get smallBr => BorderRadius.circular(small);
-  static BorderRadius get mediumBr => BorderRadius.circular(medium);
-  static BorderRadius get largeBr => BorderRadius.circular(large);
-  static BorderRadius get xlBr => BorderRadius.circular(xl);
-}
-
-class GlassTokens {
-  GlassTokens._();
-
-  // Glass Surface Specifications
-  static const double blurSigma = 25.0; // range 20-40
-  static const double opacity = 0.70; // range 0.65-0.85
-  static const double borderOpacity = 0.3;
-  static const double shadowOpacity = 0.12;
-
-  // Glass shadows
-  static List<BoxShadow> shadows(Color? baseColor) {
-    return [
-      BoxShadow(
-        color: (baseColor ?? CupertinoColors.black).withValues(alpha: shadowOpacity),
-        blurRadius: 16,
-        offset: const Offset(0, 4),
-      ),
-    ];
-  }
-}
-
 
 // ─── Shadow / Elevation ─────────────────────────────────────────────────────
 class AppShadows {
@@ -79,7 +43,7 @@ class AppShadows {
 
   static List<BoxShadow> sm(Color? color) => [
     BoxShadow(
-      color: (color ?? CupertinoColors.black).withValues(alpha: 0.08),
+      color: (color ?? Colors.black).withValues(alpha: 0.08),
       blurRadius: 4,
       offset: const Offset(0, 1),
     ),
@@ -87,7 +51,7 @@ class AppShadows {
 
   static List<BoxShadow> md(Color? color) => [
     BoxShadow(
-      color: (color ?? CupertinoColors.black).withValues(alpha: 0.1),
+      color: (color ?? Colors.black).withValues(alpha: 0.1),
       blurRadius: 8,
       offset: const Offset(0, 2),
     ),
@@ -95,7 +59,7 @@ class AppShadows {
 
   static List<BoxShadow> lg(Color? color) => [
     BoxShadow(
-      color: (color ?? CupertinoColors.black).withValues(alpha: 0.15),
+      color: (color ?? Colors.black).withValues(alpha: 0.15),
       blurRadius: 16,
       offset: const Offset(0, 4),
     ),
@@ -103,7 +67,7 @@ class AppShadows {
 
   static List<BoxShadow> xl(Color? color) => [
     BoxShadow(
-      color: (color ?? CupertinoColors.black).withValues(alpha: 0.2),
+      color: (color ?? Colors.black).withValues(alpha: 0.2),
       blurRadius: 20,
       offset: const Offset(0, 8),
     ),

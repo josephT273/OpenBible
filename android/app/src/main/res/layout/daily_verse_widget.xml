@@ -1,64 +1,185 @@
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<?xml version="1.0" encoding="utf-8"?>
+<RelativeLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/widget_root"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:focusable="true"
-    android:orientation="vertical"
-    android:padding="18dp"
-    android:background="@drawable/widget_background"
-    android:clickable="true">
+    android:clickable="true"
+    android:focusable="true">
 
-    <!-- Header row: icon + title -->
+    <!-- Card Background with 24dp rounded corners and subtle border -->
+    <ImageView
+        android:id="@+id/widget_background_image"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:src="@drawable/widget_background"
+        android:scaleType="fitXY"
+        android:importantForAccessibility="no" />
+
+    <!-- Main Content Container with comfortable padding -->
     <LinearLayout
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:orientation="horizontal"
-        android:gravity="center_vertical">
+        android:layout_height="match_parent"
+        android:orientation="vertical"
+        android:paddingStart="16dp"
+        android:paddingEnd="16dp"
+        android:paddingTop="14dp"
+        android:paddingBottom="14dp">
 
-        <TextView
-            android:id="@+id/widget_header_title"
-            android:layout_width="0dp"
+        <!-- Top Header Row: Icon + "DAILY VERSE" + App badge + Decorative Quote -->
+        <LinearLayout
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:gravity="center_vertical">
+
+            <ImageView
+                android:id="@+id/widget_header_icon"
+                android:layout_width="16dp"
+                android:layout_height="16dp"
+                android:layout_marginEnd="7dp"
+                android:src="@drawable/ic_widget_bible"
+                android:importantForAccessibility="no" />
+
+            <TextView
+                android:id="@+id/widget_header_title"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/daily_verse"
+                android:textSize="11sp"
+                android:textStyle="bold"
+                android:letterSpacing="0.06"
+                android:textColor="#FFAFC7F0" />
+
+            <TextView
+                android:id="@+id/widget_header_bullet"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="6dp"
+                android:layout_marginEnd="6dp"
+                android:text="·"
+                android:textSize="12sp"
+                android:textColor="#66FFFFFF" />
+
+            <TextView
+                android:id="@+id/widget_header_app_name"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="@string/app_name"
+                android:textSize="11sp"
+                android:textColor="#80FFFFFF" />
+
+            <ImageView
+                android:id="@+id/widget_quote_icon"
+                android:layout_width="22dp"
+                android:layout_height="22dp"
+                android:src="@drawable/ic_widget_quote"
+                android:importantForAccessibility="no" />
+
+        </LinearLayout>
+
+        <!-- Subtle Accent Line -->
+        <ImageView
+            android:id="@+id/widget_divider"
+            android:layout_width="28dp"
+            android:layout_height="2dp"
+            android:layout_marginTop="7dp"
+            android:layout_marginBottom="7dp"
+            android:src="@drawable/widget_read_chip_background"
+            android:importantForAccessibility="no" />
+
+        <!-- Verse Text (Main reading content, maximized space) -->
+        <TextView
+            android:id="@+id/widget_verse_text"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
             android:layout_weight="1"
-            android:text="@string/daily_verse"
-            android:textSize="13sp"
-            android:textStyle="bold" />
+            android:text="@string/sample_verse"
+            android:textSize="14.5sp"
+            android:lineSpacingMultiplier="1.25"
+            android:gravity="center_vertical|start"
+            android:maxLines="5"
+            android:ellipsize="end"
+            android:textColor="#FFEDEDED" />
+
+        <!-- Footer Row: Reference Pill + "Open" action chip -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:gravity="center_vertical"
+            android:layout_marginTop="8dp">
+
+            <!-- Reference Pill Container with rounded background -->
+            <FrameLayout
+                android:id="@+id/widget_pill_container"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content">
+
+                <ImageView
+                    android:id="@+id/widget_pill_bg"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:src="@drawable/verse_reference_background"
+                    android:scaleType="fitXY"
+                    android:importantForAccessibility="no" />
+
+                <TextView
+                    android:id="@+id/widget_verse_reference"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:paddingStart="12dp"
+                    android:paddingEnd="12dp"
+                    android:paddingTop="5dp"
+                    android:paddingBottom="5dp"
+                    android:text="@string/sample_chapter"
+                    android:textSize="12sp"
+                    android:textStyle="bold"
+                    android:textColor="#FFAFC7F0" />
+
+            </FrameLayout>
+
+            <!-- Spacer -->
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="1dp"
+                android:layout_weight="1"
+                android:orientation="horizontal" />
+
+            <!-- Read in app chip -->
+            <LinearLayout
+                android:id="@+id/widget_read_chip"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal"
+                android:gravity="center_vertical"
+                android:background="@drawable/widget_read_chip_background"
+                android:paddingStart="9dp"
+                android:paddingEnd="9dp"
+                android:paddingTop="5dp"
+                android:paddingBottom="5dp">
+
+                <TextView
+                    android:id="@+id/widget_read_label"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/widget_read_action"
+                    android:textSize="11.5sp"
+                    android:textStyle="bold"
+                    android:textColor="#99FFFFFF" />
+
+                <ImageView
+                    android:id="@+id/widget_read_arrow"
+                    android:layout_width="12dp"
+                    android:layout_height="12dp"
+                    android:layout_marginStart="4dp"
+                    android:src="@drawable/ic_widget_arrow"
+                    android:importantForAccessibility="no" />
+
+            </LinearLayout>
+
+        </LinearLayout>
 
     </LinearLayout>
 
-    <!-- Divider -->
-    <ImageView
-        android:id="@+id/widget_divider"
-        android:layout_width="match_parent"
-        android:layout_height="1dp"
-        android:layout_marginTop="10dp"
-        android:layout_marginBottom="10dp"
-        android:importantForAccessibility="no" />
-
-    <!-- Verse text -->
-    <TextView
-        android:id="@+id/widget_verse_text"
-        android:layout_width="match_parent"
-        android:layout_height="0dp"
-        android:layout_weight="1"
-        android:text="@string/sample_verse"
-        android:textSize="14sp"
-        android:lineSpacingMultiplier="1.4"
-        android:gravity="center"
-        android:maxLines="4"
-        android:ellipsize="end" />
-
-    <!-- Reference pill -->
-    <TextView
-        android:id="@+id/widget_verse_reference"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="10dp"
-        android:paddingStart="12dp"
-        android:paddingEnd="12dp"
-        android:paddingTop="5dp"
-        android:paddingBottom="5dp"
-        android:text="@string/sample_chapter"
-        android:textSize="12sp" />
-
-</LinearLayout>
+</RelativeLayout>

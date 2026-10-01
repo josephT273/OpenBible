@@ -1,8 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">OpenBible</string>
-    <string name="daily_verse_widget_description">Daily Bible verse with current time</string>
-    <string name="daily_verse">Daily Verse</string>
-    <string name="sample_verse">For God so loved the world that he gave his one and only Son...</string>
+    <string name="daily_verse_widget_description">Daily Bible verse widget for your home screen</string>
+    <string name="daily_verse">DAILY VERSE</string>
+    <string name="sample_verse">For God so loved the world that he gave his one and only Son, that whoever believes in him shall not perish but have eternal life.</string>
     <string name="sample_chapter">John 3:16</string>
+    <string name="widget_read_action">Open</string>
 </resources>

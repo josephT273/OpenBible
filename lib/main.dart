@@ -1,4 +1,4 @@
-import 'package:flutter/cupertino.dart';
+import 'package:flutter/material.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 import 'package:openbible/database/note_database.dart';
 import 'package:openbible/pages/home_screen.dart';
@@ -97,12 +97,15 @@ class _MainPageState extends State<MainPage> {
   Widget build(BuildContext context) {
     final themeProvider = Provider.of<AppThemeProvider>(context);
 
-    return CupertinoApp(
+    return MaterialApp(
       navigatorKey: navigatorKey,
       title: 'OpenBible',
       theme: themeProvider.themeData,
       debugShowCheckedModeBanner: false,
       initialRoute: AppRoutes.splash,
+      onGenerateInitialRoutes: (initialRoute) => [
+        AppRoutes.onGenerateRoute(RouteSettings(name: initialRoute)),
+      ],
       onGenerateRoute: AppRoutes.onGenerateRoute,
     );
   }

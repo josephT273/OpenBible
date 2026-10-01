@@ -1,4 +1,4 @@
-import 'package:flutter/cupertino.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:openbible/utils/app_routes.dart';
 
@@ -59,6 +59,22 @@ void main() {
     test('themeGallery route is correct', () {
       expect(AppRoutes.themeGallery, '/theme-gallery');
     });
+
+    test('fontSettings route is correct', () {
+      expect(AppRoutes.fontSettings, '/settings/fonts');
+    });
+
+    test('resourcesHub route is correct', () {
+      expect(AppRoutes.resourcesHub, '/resources');
+    });
+
+    test('about route is correct', () {
+      expect(AppRoutes.about, '/about');
+    });
+
+    test('backup route is correct', () {
+      expect(AppRoutes.backup, '/backup');
+    });
   });
 
   group('onGenerateRoute', () {
@@ -66,56 +82,84 @@ void main() {
       final route = AppRoutes.onGenerateRoute(
         const RouteSettings(name: '/splash'),
       );
-      expect(route, isA<CupertinoPageRoute>());
+      expect(route, isA<MaterialPageRoute>());
     });
 
     test('home returns HomePage route', () {
       final route = AppRoutes.onGenerateRoute(
         const RouteSettings(name: '/'),
       );
-      expect(route, isA<CupertinoPageRoute>());
+      expect(route, isA<MaterialPageRoute>());
     });
 
     test('default returns HomePage for unknown route', () {
       final route = AppRoutes.onGenerateRoute(
         const RouteSettings(name: '/unknown'),
       );
-      expect(route, isA<CupertinoPageRoute>());
+      expect(route, isA<MaterialPageRoute>());
     });
 
     test('manager returns BibleManagerScreen route', () {
       final route = AppRoutes.onGenerateRoute(
         const RouteSettings(name: '/manager'),
       );
-      expect(route, isA<CupertinoPageRoute>());
+      expect(route, isA<MaterialPageRoute>());
     });
 
     test('books returns ChooseBookScreen route', () {
       final route = AppRoutes.onGenerateRoute(
         const RouteSettings(name: '/books'),
       );
-      expect(route, isA<CupertinoPageRoute>());
+      expect(route, isA<MaterialPageRoute>());
     });
 
     test('readingPlans returns ReadingPlanDashboard route', () {
       final route = AppRoutes.onGenerateRoute(
         const RouteSettings(name: '/reading-plans'),
       );
-      expect(route, isA<CupertinoPageRoute>());
+      expect(route, isA<MaterialPageRoute>());
     });
 
     test('bookmarks returns BookmarksScreen route', () {
       final route = AppRoutes.onGenerateRoute(
         const RouteSettings(name: '/bookmarks'),
       );
-      expect(route, isA<CupertinoPageRoute>());
+      expect(route, isA<MaterialPageRoute>());
     });
 
     test('themeGallery returns ThemeGalleryScreen route', () {
       final route = AppRoutes.onGenerateRoute(
         const RouteSettings(name: '/theme-gallery'),
       );
-      expect(route, isA<CupertinoPageRoute>());
+      expect(route, isA<MaterialPageRoute>());
+    });
+
+    test('fontSettings returns FontSettingsScreen route', () {
+      final route = AppRoutes.onGenerateRoute(
+        const RouteSettings(name: '/settings/fonts'),
+      );
+      expect(route, isA<MaterialPageRoute>());
+    });
+
+    test('resourcesHub returns BibleResourcesScreen route', () {
+      final route = AppRoutes.onGenerateRoute(
+        const RouteSettings(name: '/resources'),
+      );
+      expect(route, isA<MaterialPageRoute>());
+    });
+
+    test('about returns AboutScreen route', () {
+      final route = AppRoutes.onGenerateRoute(
+        const RouteSettings(name: '/about'),
+      );
+      expect(route, isA<MaterialPageRoute>());
+    });
+
+    test('backup returns BackupAndStorageScreen route', () {
+      final route = AppRoutes.onGenerateRoute(
+        const RouteSettings(name: '/backup'),
+      );
+      expect(route, isA<MaterialPageRoute>());
     });
   });
 }

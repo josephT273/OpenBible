@@ -1,13 +1,12 @@
-import 'package:flutter/cupertino.dart';
+import 'package:flutter/material.dart';
 import 'package:openbible/models/reading_plan.dart';
 import 'package:openbible/providers/reading_plan_provider.dart';
 import 'package:openbible/services/notification_service.dart';
 import 'package:openbible/theme/app_theme.dart';
 import 'package:openbible/utils/app_routes.dart';
-import 'package:openbible/widgets/glass_bottom_sheet.dart';
-import 'package:openbible/widgets/glass_card.dart';
-import 'package:openbible/widgets/glass_dialog.dart';
-import 'package:openbible/widgets/glass_navigation_bar.dart';
+import 'package:openbible/widgets/app_card.dart';
+import 'package:openbible/widgets/app_dialog.dart';
+import 'package:openbible/widgets/app_top_bar.dart';
 import 'package:provider/provider.dart';
 
 class NotificationSettingsPage extends StatefulWidget {
@@ -64,7 +63,7 @@ class _NotificationSettingsPageState extends State<NotificationSettingsPage> {
   }
 
   void _showPermissionRationale() {
-    GlassDialog.show(
+    AppDialog.show(
       context,
       title: const Text('Permission Required'),
       content: const Text(
@@ -72,7 +71,7 @@ class _NotificationSettingsPageState extends State<NotificationSettingsPage> {
         'Please enable it in Settings.',
       ),
       actions: [
-        GlassDialogAction(
+        AppDialogAction(
           onPressed: () => Navigator.pop(context),
           child: const Text('OK'),
         ),
@@ -83,37 +82,11 @@ class _NotificationSettingsPageState extends State<NotificationSettingsPage> {
   Future<void> _showTimePicker() async {
     final service = NotificationService.instance;
 
-    final picked = await GlassBottomSheet.show<({int hour, int minute})>(
-      context,
-      title: 'Select Time',
-      child: SizedBox(
-        height: 216,
-        child: CupertinoDatePicker(
-          mode: CupertinoDatePickerMode.time,
-          initialDateTime: DateTime(
-            2026,
-            1,
-            1,
-            _notificationHour,
-            _notificationMinute,
-          ),
-          onDateTimeChanged: (dt) {
-            _notificationHour = dt.hour;
-            _notificationMinute = dt.minute;
-          },
-        ),
-      ),
-      bottom: CupertinoButton(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-        onPressed: () {
-          Navigator.pop(context, (
-            hour: _notificationHour,
-            minute: _notificationMinute,
-          ));
-        },
-        child: const Text('Done'),
-      ),
+    final picked = await showTimePicker(
+      context: context,
+      initialTime: TimeOfDay(hour: _notificationHour, minute: _notificationMinute),
     );
+
     if (picked != null) {
       _notificationHour = picked.hour;
       _notificationMinute = picked.minute;
@@ -140,9 +113,10 @@ class _NotificationSettingsPageState extends State<NotificationSettingsPage> {
   }
 
   Widget _buildSectionCard({required List<Widget> children}) {
-    return GlassCard(
+    return AppCard(
       margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
       padding: EdgeInsets.zero,
+      borderRadius: 16,
       child: Column(children: children),
     );
   }
@@ -154,19 +128,19 @@ class _NotificationSettingsPageState extends State<NotificationSettingsPage> {
     Widget? trailing,
     VoidCallback? onTap,
   }) {
-    final primary = CupertinoTheme.of(context).primaryColor;
+    final primary = Theme.of(context).colorScheme.primary;
     final label = context.appThemeColors.textPrimary;
     final secondaryLabel = context.appThemeColors.textSecondary;
 
-    return GestureDetector(
+    return InkWell(
       onTap: onTap,
-      behavior: HitTestBehavior.opaque,
+      borderRadius: BorderRadius.circular(16),
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
         child: Row(
           children: [
             Icon(icon, color: primary, size: 22),
-            const SizedBox(width: 12),
+            const SizedBox(width: 14),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -175,27 +149,28 @@ class _NotificationSettingsPageState extends State<NotificationSettingsPage> {
                     title,
                     style: TextStyle(
                       fontSize: 16,
+                      fontWeight: FontWeight.w500,
                       color: label,
-                      decoration: TextDecoration.none,
                     ),
                   ),
-                  if (subtitle != null)
+                  if (subtitle != null) ...[
+                    const SizedBox(height: 2),
                     Text(
                       subtitle,
                       style: TextStyle(
                         fontSize: 13,
                         color: secondaryLabel,
-                        decoration: TextDecoration.none,
                       ),
                     ),
+                  ],
                 ],
               ),
             ),
             ?trailing,
             if (onTap != null && trailing == null)
               Icon(
-                CupertinoIcons.chevron_right,
-                size: 16,
+                Icons.chevron_right_rounded,
+                size: 20,
                 color: secondaryLabel,
               ),
           ],
@@ -206,19 +181,11 @@ class _NotificationSettingsPageState extends State<NotificationSettingsPage> {
 
   @override
   Widget build(BuildContext context) {
-    final label = context.appThemeColors.textPrimary;
-
-    return CupertinoPageScaffold(
-      backgroundColor: context.appThemeColors.surface,
-      navigationBar: GlassNavigationBar(
-        leading: CupertinoButton(
-          padding: EdgeInsets.zero,
-          child: const Icon(CupertinoIcons.back),
-          onPressed: () => Navigator.pop(context),
-        ),
-        middle: const Text('Notifications'),
+    return Scaffold(
+      appBar: const AppTopBar(
+        titleText: 'Notifications',
       ),
-      child: SafeArea(
+      body: SafeArea(
         child: LayoutBuilder(
           builder: (_, constraints) {
             if (constraints.maxWidth > 600) {
@@ -233,16 +200,6 @@ class _NotificationSettingsPageState extends State<NotificationSettingsPage> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(
-                          'Notifications',
-                          style: TextStyle(
-                            fontSize: 34,
-                            fontWeight: FontWeight.bold,
-                            color: label,
-                            decoration: TextDecoration.none,
-                          ),
-                        ),
-                        const SizedBox(height: 24),
                         _buildDailyVerseSection(),
                         const SizedBox(height: 16),
                         _buildReadingPlanSection(),
@@ -269,31 +226,28 @@ class _NotificationSettingsPageState extends State<NotificationSettingsPage> {
   }
 
   Widget _buildDailyVerseSection() {
-    final primary = CupertinoTheme.of(context).primaryColor;
-
     return _buildSectionCard(
       children: [
         _buildRow(
-          icon: CupertinoIcons.bell_fill,
+          icon: Icons.notifications_active_outlined,
           title: 'Daily Verse',
           subtitle: 'Receive a daily Bible verse notification',
-          trailing: CupertinoSwitch(
+          trailing: Switch(
             value: _dailyVerseEnabled,
             onChanged: _onDailyVerseToggled,
-            activeTrackColor: primary,
           ),
         ),
-        Container(height: 0.5, color: context.appThemeColors.divider),
+        Divider(height: 1, color: context.appThemeColors.divider.withValues(alpha: 0.3)),
         _buildRow(
-          icon: CupertinoIcons.clock,
+          icon: Icons.schedule_rounded,
           title: 'Notification Time',
           subtitle:
               '${_notificationHour.toString().padLeft(2, '0')}:${_notificationMinute.toString().padLeft(2, '0')}',
           onTap: _dailyVerseEnabled ? _showTimePicker : null,
         ),
-        Container(height: 0.5, color: context.appThemeColors.divider),
+        Divider(height: 1, color: context.appThemeColors.divider.withValues(alpha: 0.3)),
         _buildRow(
-          icon: CupertinoIcons.bell,
+          icon: Icons.send_outlined,
           title: 'Test Notification',
           subtitle: 'Send a test notification now',
           onTap: _dailyVerseEnabled ? _testNotification : null,
@@ -314,7 +268,7 @@ class _NotificationSettingsPageState extends State<NotificationSettingsPage> {
         return _buildSectionCard(
           children: [
             _buildRow(
-              icon: CupertinoIcons.book_fill,
+              icon: Icons.menu_book_rounded,
               title: 'Reading Plan Reminders',
               subtitle: plansWithReminders.isEmpty
                   ? 'No reminders set'
@@ -331,7 +285,7 @@ class _NotificationSettingsPageState extends State<NotificationSettingsPage> {
                 child: Column(
                   children: [
                     Icon(
-                      CupertinoIcons.bell_slash,
+                      Icons.notifications_off_outlined,
                       size: 40,
                       color: secondaryLabel.withValues(alpha: 0.5),
                     ),
@@ -342,7 +296,6 @@ class _NotificationSettingsPageState extends State<NotificationSettingsPage> {
                       style: TextStyle(
                         fontSize: 14,
                         color: secondaryLabel,
-                        decoration: TextDecoration.none,
                       ),
                     ),
                   ],
@@ -350,7 +303,7 @@ class _NotificationSettingsPageState extends State<NotificationSettingsPage> {
               ),
             for (int i = 0; i < plansWithReminders.length; i++) ...[
               if (i > 0)
-                Container(height: 0.5, color: context.appThemeColors.divider),
+                Divider(height: 1, color: context.appThemeColors.divider.withValues(alpha: 0.3)),
               _buildPlanReminderRow(plansWithReminders[i]),
             ],
           ],
@@ -360,22 +313,21 @@ class _NotificationSettingsPageState extends State<NotificationSettingsPage> {
   }
 
   Widget _buildPlanReminderRow(ReadingPlan plan) {
-    final primary = CupertinoTheme.of(context).primaryColor;
+    final primary = Theme.of(context).colorScheme.primary;
     final label = context.appThemeColors.textPrimary;
     final secondaryLabel = context.appThemeColors.textSecondary;
 
     final timeStr =
         '${plan.reminderHour.toString().padLeft(2, '0')}:${plan.reminderMinute.toString().padLeft(2, '0')}';
 
-    return GestureDetector(
+    return InkWell(
       onTap: () => _navigateToPlanDetail(plan),
-      behavior: HitTestBehavior.opaque,
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
         child: Row(
           children: [
-            Icon(CupertinoIcons.book, color: primary, size: 22),
-            const SizedBox(width: 12),
+            Icon(Icons.book_outlined, color: primary, size: 22),
+            const SizedBox(width: 14),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -384,8 +336,8 @@ class _NotificationSettingsPageState extends State<NotificationSettingsPage> {
                     plan.name,
                     style: TextStyle(
                       fontSize: 16,
+                      fontWeight: FontWeight.w500,
                       color: label,
-                      decoration: TextDecoration.none,
                     ),
                   ),
                   Text(
@@ -393,13 +345,12 @@ class _NotificationSettingsPageState extends State<NotificationSettingsPage> {
                     style: TextStyle(
                       fontSize: 13,
                       color: secondaryLabel,
-                      decoration: TextDecoration.none,
                     ),
                   ),
                 ],
               ),
             ),
-            Icon(CupertinoIcons.chevron_right, size: 16, color: secondaryLabel),
+            Icon(Icons.chevron_right_rounded, size: 20, color: secondaryLabel),
           ],
         ),
       ),

@@ -52,8 +52,8 @@ public class DailyVerseWidgetProvider extends AppWidgetProvider {
         String defaultPrimary = "#FFAFC7F0";
         String defaultTextPrimary = "#FFEDEDED";
         String defaultTextSecondary = "#FF8F9BB0";
-        String defaultBackground = "#FF121212";
-        String defaultDivider = "#FF38383A";
+        String defaultBackground = "#FF1A1C1E";
+        String defaultDivider = "#33FFFFFF";
 
         int primaryColor = parseColor(prefs.getString("widget_theme_primary", defaultPrimary));
         int textPrimaryColor = parseColor(prefs.getString("widget_theme_text_primary", defaultTextPrimary));
@@ -61,16 +61,29 @@ public class DailyVerseWidgetProvider extends AppWidgetProvider {
         int backgroundColor = parseColor(prefs.getString("widget_theme_background", defaultBackground));
         int dividerColor = parseColor(prefs.getString("widget_theme_divider", defaultDivider));
 
+        // Texts
         views.setTextColor(R.id.widget_header_title, primaryColor);
+        views.setTextColor(R.id.widget_header_bullet, (textSecondaryColor & 0x00FFFFFF) | 0x66000000);
+        views.setTextColor(R.id.widget_header_app_name, (textSecondaryColor & 0x00FFFFFF) | 0x99000000);
         views.setTextColor(R.id.widget_verse_text, textPrimaryColor);
         views.setTextColor(R.id.widget_verse_reference, primaryColor);
+        views.setTextColor(R.id.widget_read_label, (textSecondaryColor & 0x00FFFFFF) | 0xCC000000);
 
-        views.setInt(R.id.widget_root, "setBackgroundColor", backgroundColor);
-        views.setInt(R.id.widget_divider, "setBackgroundColor", dividerColor);
+        // Background card tint (preserves 24dp rounded corners)
+        views.setInt(R.id.widget_background_image, "setColorFilter", backgroundColor);
+
+        // Accent line
+        views.setInt(R.id.widget_divider, "setColorFilter", primaryColor);
+
+        // Icons tinting
+        views.setInt(R.id.widget_header_icon, "setColorFilter", primaryColor);
+        int quoteColor = (primaryColor & 0x00FFFFFF) | 0x38000000;
+        views.setInt(R.id.widget_quote_icon, "setColorFilter", quoteColor);
+        views.setInt(R.id.widget_read_arrow, "setColorFilter", textSecondaryColor);
 
         // Semi-transparent pill background using primary color
-        int pillBackground = (primaryColor & 0x00FFFFFF) | 0x1A000000;
-        views.setInt(R.id.widget_verse_reference, "setBackgroundColor", pillBackground);
+        int pillBackground = (primaryColor & 0x00FFFFFF) | 0x24000000;
+        views.setInt(R.id.widget_pill_bg, "setColorFilter", pillBackground);
     }
 
     private static int parseColor(String hex) {

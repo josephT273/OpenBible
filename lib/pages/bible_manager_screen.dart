@@ -1,16 +1,18 @@
 import 'dart:convert';
-import 'package:flutter/cupertino.dart';
+import 'dart:io';
 import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:flutter/material.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 import 'package:http/http.dart' as http;
 import 'package:flutter_html/flutter_html.dart';
 import 'package:provider/provider.dart';
 import 'package:openbible/providers/bible_provider.dart';
+import 'package:openbible/services/data_transfer_service.dart';
 import 'package:openbible/theme/app_theme.dart';
 import 'package:openbible/theme/tokens.dart';
-import 'package:openbible/widgets/glass_bottom_sheet.dart';
-import 'package:openbible/widgets/glass_dialog.dart';
-import 'package:openbible/widgets/glass_navigation_bar.dart';
+import 'package:openbible/widgets/app_bottom_sheet.dart';
+import 'package:openbible/widgets/app_dialog.dart';
+import 'package:openbible/widgets/app_top_bar.dart';
 
 export 'package:openbible/utils/bible_models.dart';
 
@@ -48,7 +50,8 @@ class BibleManifestItem {
 }
 
 class BibleManagerScreen extends StatefulWidget {
-  const BibleManagerScreen({super.key});
+  final bool embedded;
+  const BibleManagerScreen({super.key, this.embedded = false});
 
   @override
   State<BibleManagerScreen> createState() => _BibleManagerScreenState();
@@ -96,41 +99,17 @@ class _BibleManagerScreenState extends State<BibleManagerScreen> {
   }
 
   void _showToast(String message, {bool isError = false}) {
-    final overlay = Overlay.of(context);
-    final entry = OverlayEntry(
-      builder: (_) => Positioned(
-        bottom: 80,
-        left: 0,
-        right: 0,
-        child: Center(
-          child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-            decoration: BoxDecoration(
-              color: context.appThemeColors.surface,
-              borderRadius: BorderRadius.circular(20),
-              boxShadow: [
-                BoxShadow(
-                  color: CupertinoColors.black.withValues(alpha: 0.15),
-                  blurRadius: 8,
-                ),
-              ],
-            ),
-            child: Text(
-              message,
-              style: TextStyle(
-                color: isError
-                    ? CupertinoColors.destructiveRed
-                    : context.appThemeColors.textPrimary,
-                fontSize: 14,
-                decoration: TextDecoration.none,
-              ),
-            ),
-          ),
-        ),
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(message),
+        backgroundColor: isError
+            ? Theme.of(context).colorScheme.error
+            : Theme.of(context).colorScheme.surfaceContainerHighest,
+        behavior: SnackBarBehavior.floating,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
       ),
     );
-    overlay.insert(entry);
-    Future.delayed(const Duration(seconds: 2), entry.remove);
   }
 
   Future<void> _fetchManifest() async {
@@ -238,16 +217,16 @@ class _BibleManagerScreenState extends State<BibleManagerScreen> {
   }
 
   Future<void> _deleteBible(BibleManifestItem bible) async {
-    final confirm = await GlassDialog.show<bool>(
+    final confirm = await AppDialog.show<bool>(
       context,
       title: const Text('Delete Bible'),
       content: Text('Are you sure you want to delete ${bible.name}?'),
       actions: [
-        GlassDialogAction(
+        AppDialogAction(
           onPressed: () => Navigator.pop(context, false),
           child: const Text('Cancel'),
         ),
-        GlassDialogAction(
+        AppDialogAction(
           isDestructiveAction: true,
           onPressed: () => Navigator.pop(context, true),
           child: const Text('Delete'),
@@ -270,6 +249,36 @@ class _BibleManagerScreenState extends State<BibleManagerScreen> {
     }
   }
 
+  Future<void> _shareBible(BibleManifestItem bible) async {
+    try {
+      final dir = await loader.getBibleDirPublic();
+      final file = File('${dir.path}/${bible.file}');
+      if (await file.exists()) {
+        await DataTransferService().shareFile(file, title: bible.name);
+      } else {
+        _showToast('Bible file not found on disk', isError: true);
+      }
+    } catch (e) {
+      if (mounted) _showToast('Failed to share: $e', isError: true);
+    }
+  }
+
+  Future<void> _importBible() async {
+    try {
+      final file = await DataTransferService().pickFileToImport();
+      if (file == null || !mounted) return;
+      final detection = await DataTransferService().inspectFile(file);
+      final msg = await DataTransferService().executeImport(file, detection);
+      await _checkDownloadedBibles();
+      if (mounted) {
+        await Provider.of<BibleProvider>(context, listen: false).loadVersions();
+        _showToast(msg);
+      }
+    } catch (e) {
+      if (mounted) _showToast('Import failed: $e', isError: true);
+    }
+  }
+
   void _openBible(BibleManifestItem bible) {
     if (downloadStatus[bible.file] == true) {
       Provider.of<BibleProvider>(
@@ -285,7 +294,7 @@ class _BibleManagerScreenState extends State<BibleManagerScreen> {
   void _showBibleDetails(BibleManifestItem bible) {
     final secondaryLabel = Provider.of<AppThemeProvider>(context, listen: false).colors.textSecondary;
 
-    GlassBottomSheet.show(
+    AppBottomSheet.show(
       context,
       title: bible.name,
       child: Column(
@@ -314,7 +323,7 @@ class _BibleManagerScreenState extends State<BibleManagerScreen> {
           const SizedBox(height: 16),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
-            child: CupertinoButton.filled(
+            child: FilledButton(
               onPressed: () {
                 Navigator.pop(context);
                 _downloadBible(bible);
@@ -331,7 +340,7 @@ class _BibleManagerScreenState extends State<BibleManagerScreen> {
     if (_isOnline) {
       return Container(
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-        color: CupertinoColors.systemGreen.withValues(alpha: 0.15),
+        color: Colors.green.withValues(alpha: 0.15),
         child: Row(
           children: [
             Container(
@@ -339,16 +348,16 @@ class _BibleManagerScreenState extends State<BibleManagerScreen> {
               height: 8,
               decoration: const BoxDecoration(
                 shape: BoxShape.circle,
-                color: CupertinoColors.systemGreen,
+                color: Colors.green,
               ),
             ),
             const SizedBox(width: 8),
-            Text(
+            const Text(
               'Connected',
               style: TextStyle(
                 fontSize: 13,
-                color: CupertinoColors.systemGreen,
-                decoration: TextDecoration.none,
+                color: Colors.green,
+                fontWeight: FontWeight.w500,
               ),
             ),
           ],
@@ -357,7 +366,7 @@ class _BibleManagerScreenState extends State<BibleManagerScreen> {
     }
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-      color: CupertinoColors.systemRed.withValues(alpha: 0.15),
+      color: Colors.red.withValues(alpha: 0.15),
       child: Row(
         children: [
           Container(
@@ -365,17 +374,17 @@ class _BibleManagerScreenState extends State<BibleManagerScreen> {
             height: 8,
             decoration: const BoxDecoration(
               shape: BoxShape.circle,
-              color: CupertinoColors.systemRed,
+              color: Colors.red,
             ),
           ),
           const SizedBox(width: 8),
           Expanded(
             child: Text(
               _usingCachedData ? 'Offline — showing cached data' : 'Connect to internet',
-              style: TextStyle(
+              style: const TextStyle(
                 fontSize: 13,
-                color: CupertinoColors.systemRed,
-                decoration: TextDecoration.none,
+                color: Colors.red,
+                fontWeight: FontWeight.w500,
               ),
             ),
           ),
@@ -386,38 +395,61 @@ class _BibleManagerScreenState extends State<BibleManagerScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final primary = CupertinoTheme.of(context).primaryColor;
+    final primary = Theme.of(context).colorScheme.primary;
     final label = context.appThemeColors.textPrimary;
     final secondaryLabel = context.appThemeColors.textSecondary;
     final fillColor = context.appThemeColors.surface;
 
-    return CupertinoPageScaffold(
-      navigationBar: GlassNavigationBar(
-        middle: CupertinoTextField(
-          controller: _searchController,
-          placeholder: 'Search by name or language...',
-          decoration: null,
-          onChanged: _filterBibles,
-          style: TextStyle(color: label, decoration: TextDecoration.none),
+    final searchField = Padding(
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+      child: TextField(
+        controller: _searchController,
+        onChanged: _filterBibles,
+        decoration: InputDecoration(
+          hintText: 'Search by name or language...',
+          prefixIcon: const Icon(Icons.search, size: 20),
+          suffixIcon: _searchController.text.isNotEmpty
+              ? IconButton(
+                  icon: const Icon(Icons.clear, size: 18),
+                  onPressed: () {
+                    _searchController.clear();
+                    _filterBibles('');
+                  },
+                )
+              : null,
+          filled: true,
+          fillColor: Theme.of(context)
+              .colorScheme
+              .surfaceContainerHighest
+              .withValues(alpha: 0.5),
+          contentPadding:
+              const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+          border: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(12),
+            borderSide: BorderSide.none,
+          ),
         ),
+        style: TextStyle(color: label, fontSize: 15),
       ),
-      child: SafeArea(
-        child: Column(
-          children: [
-            _buildConnectivityBanner(),
+    );
+
+    final content = Column(
+      children: [
+        if (widget.embedded) searchField,
+        _buildConnectivityBanner(),
             if (kIsWeb)
               Container(
                 padding: const EdgeInsets.symmetric(
                   horizontal: 16,
                   vertical: 10,
                 ),
-                color: CupertinoColors.systemYellow.withValues(alpha: 0.15),
+                color: Colors.amber.withValues(alpha: 0.15),
                 child: Row(
                   children: [
                     const Icon(
-                      CupertinoIcons.info_circle,
+                      Icons.info_outline_rounded,
                       size: 16,
-                      color: CupertinoColors.systemOrange,
+                      color: Colors.amber,
                     ),
                     const SizedBox(width: 8),
                     Expanded(
@@ -426,7 +458,6 @@ class _BibleManagerScreenState extends State<BibleManagerScreen> {
                         style: TextStyle(
                           fontSize: 13,
                           color: secondaryLabel,
-                          decoration: TextDecoration.none,
                         ),
                       ),
                     ),
@@ -435,7 +466,7 @@ class _BibleManagerScreenState extends State<BibleManagerScreen> {
               ),
             Expanded(
               child: isLoadingManifest
-                  ? const Center(child: CupertinoActivityIndicator())
+                  ? const Center(child: CircularProgressIndicator())
                   : ListView.builder(
                       itemCount: filteredBibles.length,
                       itemBuilder: (context, index) {
@@ -445,7 +476,7 @@ class _BibleManagerScreenState extends State<BibleManagerScreen> {
                         final progress = downloadProgress[bible.file];
                         final isDownloading = progress != null;
 
-                        return GestureDetector(
+                        return InkWell(
                           onTap: isDownloading ? null : () => _openBible(bible),
                           child: Container(
                             padding: const EdgeInsets.symmetric(
@@ -468,15 +499,15 @@ class _BibleManagerScreenState extends State<BibleManagerScreen> {
                                   decoration: BoxDecoration(
                                     shape: BoxShape.circle,
                                     color: isDownloaded
-                                        ? CupertinoColors.systemGreen
+                                        ? Colors.green
                                         : fillColor,
                                   ),
                                   child: Icon(
                                     isDownloaded
-                                        ? CupertinoIcons.book_fill
-                                        : CupertinoIcons.globe,
+                                        ? Icons.book_rounded
+                                        : Icons.language_rounded,
                                     color: isDownloaded
-                                        ? CupertinoColors.white
+                                        ? Colors.white
                                         : secondaryLabel,
                                     size: 20,
                                   ),
@@ -514,14 +545,11 @@ class _BibleManagerScreenState extends State<BibleManagerScreen> {
                                           borderRadius: BorderRadius.circular(
                                             4,
                                           ),
-                                          child: Container(
-                                            height: 4,
-                                            color: fillColor,
-                                            child: FractionallySizedBox(
-                                              alignment: Alignment.centerLeft,
-                                              widthFactor: progress,
-                                              child: Container(color: primary),
-                                            ),
+                                          child: LinearProgressIndicator(
+                                            value: progress,
+                                            backgroundColor: fillColor,
+                                            valueColor: AlwaysStoppedAnimation<Color>(primary),
+                                            minHeight: 4,
                                           ),
                                         ),
                                         const SizedBox(height: 4),
@@ -540,23 +568,40 @@ class _BibleManagerScreenState extends State<BibleManagerScreen> {
                                 // Trailing action — hidden on web
                                 if (!kIsWeb)
                                   if (isDownloading)
-                                    const CupertinoActivityIndicator()
+                                    const SizedBox(
+                                      width: 24,
+                                      height: 24,
+                                      child: CircularProgressIndicator(strokeWidth: 2),
+                                    )
                                   else if (isDownloaded)
-                                    CupertinoButton(
-                                      padding: EdgeInsets.zero,
-                                      onPressed: () => _deleteBible(bible),
-                                      child: const Icon(
-                                        CupertinoIcons.delete,
-                                        color: CupertinoColors.destructiveRed,
-                                        size: 22,
-                                      ),
+                                    Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        IconButton(
+                                          tooltip: 'Share with friends',
+                                          onPressed: () => _shareBible(bible),
+                                          icon: Icon(
+                                            Icons.share_outlined,
+                                            color: primary,
+                                            size: 20,
+                                          ),
+                                        ),
+                                        IconButton(
+                                          tooltip: 'Delete Bible',
+                                          onPressed: () => _deleteBible(bible),
+                                          icon: const Icon(
+                                            Icons.delete_outline_rounded,
+                                            color: Colors.red,
+                                            size: 20,
+                                          ),
+                                        ),
+                                      ],
                                     )
                                   else
-                                    CupertinoButton(
-                                      padding: EdgeInsets.zero,
+                                    IconButton(
                                       onPressed: () => _downloadBible(bible),
-                                      child: Icon(
-                                        CupertinoIcons.cloud_download,
+                                      icon: Icon(
+                                        Icons.cloud_download_outlined,
                                         color: primary,
                                         size: 22,
                                       ),
@@ -569,7 +614,34 @@ class _BibleManagerScreenState extends State<BibleManagerScreen> {
                     ),
             ),
           ],
+        );
+
+    if (widget.embedded) {
+      return content;
+    }
+
+    return Scaffold(
+      appBar: AppTopBar(
+        title: TextField(
+          controller: _searchController,
+          onChanged: _filterBibles,
+          decoration: const InputDecoration(
+            hintText: 'Search by name or language...',
+            border: InputBorder.none,
+          ),
+          style: TextStyle(color: label, fontSize: 16),
         ),
+        actions: [
+          if (!kIsWeb)
+            IconButton(
+              icon: const Icon(Icons.file_upload_outlined),
+              tooltip: 'Import Bible (.sqlite)',
+              onPressed: _importBible,
+            ),
+        ],
+      ),
+      body: SafeArea(
+        child: content,
       ),
     );
   }

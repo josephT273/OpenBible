@@ -1,4 +1,4 @@
-import 'package:flutter/cupertino.dart';
+import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:openbible/models/strongs.dart';
 import 'package:openbible/providers/bible_provider.dart';
@@ -7,8 +7,8 @@ import 'package:openbible/theme/app_theme.dart';
 import 'package:openbible/theme/tokens.dart';
 import 'package:openbible/utils/app_routes.dart';
 import 'package:openbible/utils/book_names.dart';
-import 'package:openbible/widgets/glass_card.dart';
-import 'package:openbible/widgets/glass_navigation_bar.dart';
+import 'package:openbible/widgets/app_card.dart';
+import 'package:openbible/widgets/app_top_bar.dart';
 
 class StrongDetailPage extends StatefulWidget {
   final String strongsId;
@@ -30,28 +30,18 @@ class _StrongDetailPageState extends State<StrongDetailPage> {
 
   @override
   Widget build(BuildContext context) {
-    final primary = CupertinoTheme.of(context).primaryColor;
+    final primary = Theme.of(context).colorScheme.primary;
     final label = context.appThemeColors.textPrimary;
     final secondaryLabel = context.appThemeColors.textSecondary;
 
-    return CupertinoPageScaffold(
-      backgroundColor: context.appThemeColors.surface,
-      navigationBar: GlassNavigationBar(
-        middle: Text(
-          widget.strongsId,
-          style: TextStyle(
-            fontWeight: AppFontWeight.semibold,
-            color: label,
-            decoration: TextDecoration.none,
-          ),
-        ),
-      ),
-      child: SafeArea(
+    return Scaffold(
+      appBar: AppTopBar(titleText: widget.strongsId),
+      body: SafeArea(
         bottom: false,
         child: Consumer<StrongProvider>(
           builder: (context, provider, _) {
             if (provider.isLoading) {
-              return const Center(child: CupertinoActivityIndicator());
+              return const Center(child: CircularProgressIndicator());
             }
 
             final entry = provider.selectedEntry;
@@ -63,14 +53,11 @@ class _StrongDetailPageState extends State<StrongDetailPage> {
                     Text(
                       provider.error ?? 'Entry not found',
                       textAlign: TextAlign.center,
-                      style: TextStyle(
-                        color: secondaryLabel,
-                        decoration: TextDecoration.none,
-                      ),
+                      style: TextStyle(color: secondaryLabel),
                     ),
                     if (provider.error != null) ...[
                       const SizedBox(height: AppSpacing.lg),
-                      CupertinoButton.filled(
+                      FilledButton(
                         child: const Text('Open Study Resources'),
                         onPressed: () => Navigator.pushNamed(
                           context,
@@ -114,14 +101,12 @@ class _StrongDetailPageState extends State<StrongDetailPage> {
     );
   }
 
-  Widget _buildHeader(
-    StrongsEntry entry,
-    Color primary,
-    Color label,
-  ) {
+  Widget _buildHeader(StrongsEntry entry, Color primary, Color label) {
     final lang = entry.isHebrew ? 'Hebrew' : 'Greek';
     final langCode = entry.isHebrew ? 'H' : 'G';
-    return GlassCard(
+    return AppCard(
+      padding: const EdgeInsets.all(16),
+      borderRadius: 16,
       child: Row(
         children: [
           Container(
@@ -129,14 +114,14 @@ class _StrongDetailPageState extends State<StrongDetailPage> {
             height: 56,
             decoration: BoxDecoration(
               color: primary.withValues(alpha: 0.1),
-              borderRadius: AppRadius.mdBr,
+              borderRadius: BorderRadius.circular(12),
             ),
             child: Center(
               child: Text(
                 langCode,
                 style: TextStyle(
-                  fontSize: AppFontSize.headline + 4,
-                  fontWeight: AppFontWeight.bold,
+                  fontSize: 24,
+                  fontWeight: FontWeight.bold,
                   color: primary,
                   decoration: TextDecoration.none,
                 ),
@@ -151,8 +136,8 @@ class _StrongDetailPageState extends State<StrongDetailPage> {
                 Text(
                   entry.id,
                   style: TextStyle(
-                    fontSize: AppFontSize.headline + 2,
-                    fontWeight: AppFontWeight.bold,
+                    fontSize: 22,
+                    fontWeight: FontWeight.bold,
                     color: label,
                     decoration: TextDecoration.none,
                   ),
@@ -161,8 +146,9 @@ class _StrongDetailPageState extends State<StrongDetailPage> {
                 Text(
                   lang,
                   style: TextStyle(
-                    fontSize: AppFontSize.body,
+                    fontSize: 14,
                     color: primary,
+                    fontWeight: FontWeight.w500,
                     decoration: TextDecoration.none,
                   ),
                 ),
@@ -180,7 +166,9 @@ class _StrongDetailPageState extends State<StrongDetailPage> {
     Color label,
     Color secondaryLabel,
   ) {
-    return GlassCard(
+    return AppCard(
+      padding: const EdgeInsets.all(16),
+      borderRadius: 16,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -216,8 +204,8 @@ class _StrongDetailPageState extends State<StrongDetailPage> {
         Text(
           title,
           style: TextStyle(
-            fontSize: AppFontSize.caption,
-            fontWeight: AppFontWeight.semibold,
+            fontSize: 12,
+            fontWeight: FontWeight.w600,
             color: secondaryLabel,
             decoration: TextDecoration.none,
           ),
@@ -226,7 +214,7 @@ class _StrongDetailPageState extends State<StrongDetailPage> {
         Text(
           value,
           style: TextStyle(
-            fontSize: AppFontSize.bodyLarge,
+            fontSize: 16,
             color: label,
             decoration: TextDecoration.none,
           ),
@@ -240,15 +228,17 @@ class _StrongDetailPageState extends State<StrongDetailPage> {
     Color label,
     Color secondaryLabel,
   ) {
-    return GlassCard(
+    return AppCard(
+      padding: const EdgeInsets.all(16),
+      borderRadius: 16,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
             'Strong\'s Definition',
             style: TextStyle(
-              fontSize: AppFontSize.caption + 1,
-              fontWeight: AppFontWeight.semibold,
+              fontSize: 13,
+              fontWeight: FontWeight.w600,
               color: secondaryLabel,
               decoration: TextDecoration.none,
             ),
@@ -258,7 +248,7 @@ class _StrongDetailPageState extends State<StrongDetailPage> {
             Text(
               entry.strongsDef!,
               style: TextStyle(
-                fontSize: AppFontSize.body,
+                fontSize: 15,
                 color: label,
                 height: 1.5,
                 decoration: TextDecoration.none,
@@ -269,8 +259,8 @@ class _StrongDetailPageState extends State<StrongDetailPage> {
             Text(
               'KJV Translation',
               style: TextStyle(
-                fontSize: AppFontSize.caption + 1,
-                fontWeight: AppFontWeight.semibold,
+                fontSize: 13,
+                fontWeight: FontWeight.w600,
                 color: secondaryLabel,
                 decoration: TextDecoration.none,
               ),
@@ -279,7 +269,7 @@ class _StrongDetailPageState extends State<StrongDetailPage> {
             Text(
               entry.kjvDef!,
               style: TextStyle(
-                fontSize: AppFontSize.body,
+                fontSize: 15,
                 color: label,
                 height: 1.5,
                 decoration: TextDecoration.none,
@@ -297,7 +287,9 @@ class _StrongDetailPageState extends State<StrongDetailPage> {
     Color label,
     Color secondaryLabel,
   ) {
-    return GlassCard(
+    return AppCard(
+      padding: const EdgeInsets.all(16),
+      borderRadius: 16,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -306,8 +298,8 @@ class _StrongDetailPageState extends State<StrongDetailPage> {
               Text(
                 'Occurrences',
                 style: TextStyle(
-                  fontSize: AppFontSize.caption + 1,
-                  fontWeight: AppFontWeight.semibold,
+                  fontSize: 13,
+                  fontWeight: FontWeight.w600,
                   color: secondaryLabel,
                   decoration: TextDecoration.none,
                 ),
@@ -320,13 +312,13 @@ class _StrongDetailPageState extends State<StrongDetailPage> {
                 ),
                 decoration: BoxDecoration(
                   color: primary.withValues(alpha: 0.1),
-                  borderRadius: AppRadius.xsBr,
+                  borderRadius: BorderRadius.circular(4),
                 ),
                 child: Text(
                   '${provider.occurrenceCount}',
                   style: TextStyle(
-                    fontSize: AppFontSize.caption,
-                    fontWeight: AppFontWeight.semibold,
+                    fontSize: 12,
+                    fontWeight: FontWeight.bold,
                     color: primary,
                     decoration: TextDecoration.none,
                   ),
@@ -339,24 +331,28 @@ class _StrongDetailPageState extends State<StrongDetailPage> {
             ...provider.occurrences.take(20).map((occ) {
               final refText = occ.bookId != null
                   ? formatBookChapterVerse(
-                      occ.bookId!, occ.chapter ?? 1, occ.verse ?? 1)
+                      occ.bookId!,
+                      occ.chapter ?? 1,
+                      occ.verse ?? 1,
+                    )
                   : occ.reference;
               return Padding(
                 padding: const EdgeInsets.only(bottom: AppSpacing.xs),
-                child: GestureDetector(
+                child: InkWell(
                   onTap: () {
                     if (occ.bookId != null) {
-                      context
-                          .read<BibleProvider>()
-                          .triggerNavigation(occ.bookId!, occ.chapter ?? 1,
-                              '${occ.verse ?? 1}');
+                      context.read<BibleProvider>().triggerNavigation(
+                        occ.bookId!,
+                        occ.chapter ?? 1,
+                        '${occ.verse ?? 1}',
+                      );
                       Navigator.pop(context);
                     }
                   },
                   child: Text(
                     refText,
                     style: TextStyle(
-                      fontSize: AppFontSize.body,
+                      fontSize: 15,
                       color: primary,
                       decoration: TextDecoration.underline,
                     ),
@@ -379,8 +375,9 @@ class _StrongDetailPageState extends State<StrongDetailPage> {
                   child: Text(
                     '+${provider.occurrences.length - 20} more',
                     style: TextStyle(
-                      fontSize: AppFontSize.caption,
+                      fontSize: 12,
                       color: primary,
+                      fontWeight: FontWeight.bold,
                       decoration: TextDecoration.none,
                     ),
                   ),

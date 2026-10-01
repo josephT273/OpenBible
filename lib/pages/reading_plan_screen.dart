@@ -1,4 +1,4 @@
-import 'package:flutter/cupertino.dart';
+import 'package:flutter/material.dart';
 import 'package:openbible/pages/reading_plan_dashboard.dart';
 
 class ReadingPlanScreen extends StatelessWidget {

@@ -57,6 +57,10 @@ class AppDatabase {
     return _instance!;
   }
 
+  static Future<void> resetInstance() async {
+    _instance = null;
+  }
+
   AppDatabase._();
 
   Box<Map>? _notesBox;

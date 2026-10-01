@@ -1,12 +1,12 @@
-import 'package:flutter/cupertino.dart';
+import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:openbible/providers/commentary_provider.dart';
 import 'package:openbible/theme/app_theme.dart';
 import 'package:openbible/theme/tokens.dart';
 import 'package:openbible/utils/app_routes.dart';
+import 'package:openbible/widgets/app_card.dart';
 import 'package:openbible/widgets/app_empty_state.dart';
-import 'package:openbible/widgets/glass_card.dart';
-import 'package:openbible/widgets/glass_navigation_bar.dart';
+import 'package:openbible/widgets/app_top_bar.dart';
 
 class CommentaryPage extends StatefulWidget {
   final int bookId;
@@ -43,28 +43,18 @@ class _CommentaryPageState extends State<CommentaryPage> {
 
   @override
   Widget build(BuildContext context) {
-    final primary = CupertinoTheme.of(context).primaryColor;
+    final primary = Theme.of(context).colorScheme.primary;
     final label = context.appThemeColors.textPrimary;
     final secondaryLabel = context.appThemeColors.textSecondary;
 
-    return CupertinoPageScaffold(
-      backgroundColor: context.appThemeColors.surface,
-      navigationBar: GlassNavigationBar(
-        middle: Text(
-          'Commentary',
-          style: TextStyle(
-            fontWeight: AppFontWeight.semibold,
-            color: label,
-            decoration: TextDecoration.none,
-          ),
-        ),
-      ),
-      child: SafeArea(
+    return Scaffold(
+      appBar: const AppTopBar(titleText: 'Commentary'),
+      body: SafeArea(
         bottom: false,
         child: Consumer<CommentaryProvider>(
           builder: (context, provider, _) {
             if (provider.isLoading) {
-              return const Center(child: CupertinoActivityIndicator());
+              return const Center(child: CircularProgressIndicator());
             }
 
             if (provider.error != null) {
@@ -75,22 +65,18 @@ class _CommentaryPageState extends State<CommentaryPage> {
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
                       Icon(
-                        CupertinoIcons.exclamationmark_triangle,
-                        size: AppIconSize.hero,
+                        Icons.warning_amber_rounded,
+                        size: 48,
                         color: secondaryLabel,
                       ),
                       const SizedBox(height: AppSpacing.lg),
                       Text(
                         provider.error!,
                         textAlign: TextAlign.center,
-                        style: TextStyle(
-                          fontSize: AppFontSize.body,
-                          color: secondaryLabel,
-                          decoration: TextDecoration.none,
-                        ),
+                        style: TextStyle(fontSize: 16, color: secondaryLabel),
                       ),
                       const SizedBox(height: AppSpacing.lg),
-                      CupertinoButton.filled(
+                      FilledButton(
                         child: const Text('Open Study Resources'),
                         onPressed: () => Navigator.pushNamed(
                           context,
@@ -107,49 +93,56 @@ class _CommentaryPageState extends State<CommentaryPage> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Padding(
-                  padding: const EdgeInsets.fromLTRB(
-                    AppSpacing.lg,
-                    AppSpacing.md,
-                    AppSpacing.lg,
-                    AppSpacing.sm,
-                  ),
-                  child: GlassCard(
-                    padding: const EdgeInsets.all(AppSpacing.md),
+                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+                  child: AppCard(
+                    padding: const EdgeInsets.all(16),
+                    borderRadius: 12,
                     child: Text(
                       widget.verseReference,
                       style: TextStyle(
-                        fontSize: AppFontSize.title,
-                        fontWeight: AppFontWeight.semibold,
+                        fontSize: 18,
+                        fontWeight: FontWeight.w600,
                         color: label,
-                        decoration: TextDecoration.none,
                       ),
                     ),
                   ),
                 ),
                 if (provider.availableSources.length > 1)
                   Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
                     child: SizedBox(
-                      height: 36,
+                      height: 40,
                       child: ListView(
                         scrollDirection: Axis.horizontal,
                         children: [
-                          _sourceChip('All', _selectedSource == null, () {
-                            setState(() => _selectedSource = null);
-                          }),
-                          ...provider.availableSources.map((source) =>
-                            _sourceChip(source, _selectedSource == source, () {
-                              setState(() => _selectedSource = source);
-                            }),
+                          Padding(
+                            padding: const EdgeInsets.only(right: 8),
+                            child: FilterChip(
+                              label: const Text('All'),
+                              selected: _selectedSource == null,
+                              onSelected: (_) =>
+                                  setState(() => _selectedSource = null),
+                            ),
+                          ),
+                          ...provider.availableSources.map(
+                            (source) => Padding(
+                              padding: const EdgeInsets.only(right: 8),
+                              child: FilterChip(
+                                label: Text(source),
+                                selected: _selectedSource == source,
+                                onSelected: (_) =>
+                                    setState(() => _selectedSource = source),
+                              ),
+                            ),
                           ),
                         ],
                       ),
                     ),
                   ),
                 if (provider.entries.isEmpty)
-                  Expanded(
+                  const Expanded(
                     child: AppEmptyState(
-                      icon: CupertinoIcons.doc_text,
+                      icon: Icons.article_outlined,
                       title: 'No Commentary',
                       subtitle: 'No commentary available for this verse',
                     ),
@@ -157,16 +150,14 @@ class _CommentaryPageState extends State<CommentaryPage> {
                 else
                   Expanded(
                     child: ListView.builder(
-                      padding: const EdgeInsets.fromLTRB(
-                        AppSpacing.md,
-                        AppSpacing.sm,
-                        AppSpacing.md,
-                        160,
-                      ),
+                      padding: const EdgeInsets.fromLTRB(16, 8, 16, 160),
                       itemCount: _filteredEntries(provider).length,
                       itemBuilder: (context, index) {
                         final entry = _filteredEntries(provider)[index];
-                        return GlassCard(
+                        return AppCard(
+                          margin: const EdgeInsets.only(bottom: 12),
+                          padding: const EdgeInsets.all(16),
+                          borderRadius: 16,
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
@@ -177,7 +168,7 @@ class _CommentaryPageState extends State<CommentaryPage> {
                                     height: 36,
                                     decoration: BoxDecoration(
                                       color: primary.withValues(alpha: 0.1),
-                                      borderRadius: AppRadius.smBr,
+                                      borderRadius: BorderRadius.circular(8),
                                     ),
                                     child: Center(
                                       child: Text(
@@ -185,15 +176,14 @@ class _CommentaryPageState extends State<CommentaryPage> {
                                             ? entry.fatherCode[0]
                                             : '?',
                                         style: TextStyle(
-                                          fontSize: AppFontSize.body,
-                                          fontWeight: AppFontWeight.bold,
+                                          fontSize: 16,
+                                          fontWeight: FontWeight.bold,
                                           color: primary,
-                                          decoration: TextDecoration.none,
                                         ),
                                       ),
                                     ),
                                   ),
-                                  const SizedBox(width: AppSpacing.md),
+                                  const SizedBox(width: 12),
                                   Expanded(
                                     child: Column(
                                       crossAxisAlignment:
@@ -202,19 +192,17 @@ class _CommentaryPageState extends State<CommentaryPage> {
                                         Text(
                                           entry.fatherName,
                                           style: TextStyle(
-                                            fontSize: AppFontSize.body,
-                                            fontWeight: AppFontWeight.semibold,
+                                            fontSize: 16,
+                                            fontWeight: FontWeight.w600,
                                             color: label,
-                                            decoration: TextDecoration.none,
                                           ),
                                         ),
                                         if (entry.fatherDate != null)
                                           Text(
                                             '~${entry.fatherDate}',
                                             style: TextStyle(
-                                              fontSize: AppFontSize.caption,
+                                              fontSize: 12,
                                               color: secondaryLabel,
-                                              decoration: TextDecoration.none,
                                             ),
                                           ),
                                       ],
@@ -224,33 +212,31 @@ class _CommentaryPageState extends State<CommentaryPage> {
                                       entry.source!.isNotEmpty)
                                     Container(
                                       padding: const EdgeInsets.symmetric(
-                                        horizontal: AppSpacing.sm,
-                                        vertical: 2,
+                                        horizontal: 8,
+                                        vertical: 3,
                                       ),
                                       decoration: BoxDecoration(
                                         color: primary.withValues(alpha: 0.08),
-                                        borderRadius: AppRadius.xsBr,
+                                        borderRadius: BorderRadius.circular(6),
                                       ),
                                       child: Text(
                                         entry.source!,
                                         style: TextStyle(
-                                          fontSize: AppFontSize.micro,
-                                          fontWeight: AppFontWeight.semibold,
+                                          fontSize: 11,
+                                          fontWeight: FontWeight.w600,
                                           color: primary,
-                                          decoration: TextDecoration.none,
                                         ),
                                       ),
                                     ),
                                 ],
                               ),
-                              const SizedBox(height: AppSpacing.md),
+                              const SizedBox(height: 12),
                               Text(
                                 entry.commentaryText,
                                 style: TextStyle(
-                                  fontSize: AppFontSize.body,
+                                  fontSize: 15,
                                   color: label,
                                   height: 1.6,
-                                  decoration: TextDecoration.none,
                                 ),
                               ),
                             ],
@@ -269,43 +255,6 @@ class _CommentaryPageState extends State<CommentaryPage> {
 
   List _filteredEntries(CommentaryProvider provider) {
     if (_selectedSource == null) return provider.entries;
-    return provider.entries
-        .where((e) => e.source == _selectedSource)
-        .toList();
-  }
-
-  Widget _sourceChip(String label, bool isSelected, VoidCallback onTap) {
-    return Padding(
-      padding: const EdgeInsets.only(right: AppSpacing.sm),
-      child: GestureDetector(
-        onTap: onTap,
-        child: Container(
-          padding: const EdgeInsets.symmetric(
-            horizontal: AppSpacing.md,
-            vertical: AppSpacing.xs + 2,
-          ),
-          decoration: BoxDecoration(
-            color: isSelected
-                ? CupertinoTheme.of(context).primaryColor.withValues(alpha: 0.15)
-                : context.appThemeColors.cardBackground.withValues(alpha: 0.5),
-            borderRadius: BorderRadius.circular(AppRadius.full),
-            border: Border.all(
-              color: context.appThemeColors.divider.withValues(alpha: 0.2),
-            ),
-          ),
-          child: Text(
-            label,
-            style: TextStyle(
-              fontSize: AppFontSize.caption + 1,
-              fontWeight: isSelected ? AppFontWeight.semibold : AppFontWeight.regular,
-              color: isSelected
-                  ? CupertinoTheme.of(context).primaryColor
-                  : context.appThemeColors.textPrimary,
-              decoration: TextDecoration.none,
-            ),
-          ),
-        ),
-      ),
-    );
+    return provider.entries.where((e) => e.source == _selectedSource).toList();
   }
 }

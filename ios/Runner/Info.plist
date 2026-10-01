@@ -50,5 +50,43 @@
 		<key>NSPhotoLibraryAddUsageDescription</key>
 		<string>OpenBible saves verse images to your photo library.</string>
 
+		<key>CFBundleDocumentTypes</key>
+		<array>
+			<dict>
+				<key>CFBundleTypeName</key>
+				<string>OpenBible Package</string>
+				<key>CFBundleTypeRole</key>
+				<string>Editor</string>
+				<key>LSHandlerRank</key>
+				<string>Owner</string>
+				<key>LSItemContentTypes</key>
+				<array>
+					<string>org.openbible.package</string>
+				</array>
+			</dict>
+		</array>
+		<key>UTExportedTypeDeclarations</key>
+		<array>
+			<dict>
+				<key>UTTypeIdentifier</key>
+				<string>org.openbible.package</string>
+				<key>UTTypeDescription</key>
+				<string>OpenBible Package</string>
+				<key>UTTypeConformsTo</key>
+				<array>
+					<string>public.data</string>
+					<string>public.archive</string>
+				</array>
+				<key>UTTypeTagSpecification</key>
+				<dict>
+					<key>public.filename-extension</key>
+					<array>
+						<string>openbible</string>
+					</array>
+					<key>public.mime-type</key>
+					<string>application/x-openbible</string>
+				</dict>
+			</dict>
+		</array>
 	</dict>
 </plist>

@@ -133,3 +133,28 @@ Future<Map<String, Map<String, dynamic>>> getBooksList(String versionId) async {
   loader.close();
   return books;
 }
+
+Future<int> getVerseCount(int bookId, int chapter, String versionId) async {
+  final loader = BibleLoader();
+  String dbName = versionId.endsWith('.sqlite')
+      ? versionId
+      : '$versionId.sqlite';
+
+  try {
+    if (!await loader.isBibleDownloaded(dbName)) {
+      loader.close();
+      return 0;
+    }
+    await loader.openBible(dbName);
+    final results = await loader.query(
+      'SELECT COUNT(*) as count FROM verses WHERE book_id = ? AND chapter = ?',
+      [bookId, chapter],
+    );
+    loader.close();
+    if (results.isEmpty) return 0;
+    return (results.first['count'] as int?) ?? 0;
+  } catch (_) {
+    loader.close();
+    return 0;
+  }
+}
