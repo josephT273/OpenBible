@@ -5,6 +5,14 @@ allprojects {
     }
 }
 
+val newBuildDir: Directory = rootProject.layout.buildDirectory.dir("../../build").get()
+rootProject.layout.buildDirectory.value(newBuildDir)
+
+subprojects {
+    val newSubprojectBuildDir: Directory = newBuildDir.dir(project.name)
+    project.layout.buildDirectory.value(newSubprojectBuildDir)
+}
+
 subprojects {
     if (project.path != ":app") {
         project.evaluationDependsOn(":app")
@@ -19,14 +27,6 @@ subprojects {
             force("androidx.compose.remote:remote-creation-android:1.0.0-alpha010")
         }
     }
-}
-
-val newBuildDir: Directory = rootProject.layout.buildDirectory.dir("../../build").get()
-rootProject.layout.buildDirectory.value(newBuildDir)
-
-subprojects {
-    val newSubprojectBuildDir: Directory = newBuildDir.dir(project.name)
-    project.layout.buildDirectory.value(newSubprojectBuildDir)
 }
 
 tasks.register<Delete>("clean") {
