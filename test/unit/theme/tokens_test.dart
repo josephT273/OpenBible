@@ -43,6 +43,7 @@ void main() {
       expect(AppRadius.mdBr, BorderRadius.circular(AppRadius.md));
       expect(AppRadius.lgBr, BorderRadius.circular(AppRadius.lg));
       expect(AppRadius.xlBr, BorderRadius.circular(AppRadius.xl));
+      expect(AppRadius.fullBr, BorderRadius.circular(AppRadius.full));
     });
   });
 
