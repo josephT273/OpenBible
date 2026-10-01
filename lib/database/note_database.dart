@@ -21,6 +21,13 @@ class NoteDatabase {
     _isInitialized = true;
   }
 
+  Future<void> reload() async {
+    _db = drift_db.AppDatabase.instance;
+    await loadNotes();
+    await _loadDeletedIds();
+    _isInitialized = true;
+  }
+
   Future<void> _loadDeletedIds() async {
     final stored = await _db.getDeletedNotes();
     deletedNoteIds = stored.map((row) => row.noteId).toList();
