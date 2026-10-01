@@ -2,10 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:openbible/theme/tokens.dart';
 
 /// Modern Material 3 Bottom Sheet component for OpenBible.
-/// Replaces GlassBottomSheet with M3 bottom sheet styling, drag handle,
-/// top corners (28dp), surfaceContainerLow background, and responsive sizing.
+/// Features clean M3 bottom sheet styling, drag handle, 28dp top corners,
+/// surfaceContainer background, optional subtitle, and smooth scrollable layout.
 class AppBottomSheet extends StatelessWidget {
   final String title;
+  final String? subtitle;
   final Widget child;
   final Widget? bottom;
   final double? maxHeight;
@@ -15,6 +16,7 @@ class AppBottomSheet extends StatelessWidget {
   const AppBottomSheet({
     super.key,
     required this.title,
+    this.subtitle,
     required this.child,
     this.bottom,
     this.maxHeight,
@@ -28,12 +30,18 @@ class AppBottomSheet extends StatelessWidget {
     final colorScheme = theme.colorScheme;
     final mediaQuery = MediaQuery.of(context);
 
-    final effectiveMaxHeight = maxHeight ?? (mediaQuery.size.height * 0.75);
+    final effectiveMaxHeight = maxHeight ?? (mediaQuery.size.height * 0.85);
 
     return Container(
       decoration: BoxDecoration(
-        color: colorScheme.surfaceContainerLow,
+        color: colorScheme.surfaceContainer,
         borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
+        border: Border(
+          top: BorderSide(
+            color: colorScheme.outlineVariant.withValues(alpha: 0.35),
+            width: 1,
+          ),
+        ),
       ),
       child: SafeArea(
         top: false,
@@ -41,21 +49,26 @@ class AppBottomSheet extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            // Drag handle
+            // M3 Drag handle
             Center(
               child: Container(
-                margin: const EdgeInsets.only(top: 12, bottom: 8),
-                width: 32,
+                margin: const EdgeInsets.only(top: 10, bottom: 6),
+                width: 36,
                 height: 4,
                 decoration: BoxDecoration(
-                  color: colorScheme.onSurfaceVariant.withValues(alpha: 0.4),
+                  color: colorScheme.onSurfaceVariant.withValues(alpha: 0.35),
                   borderRadius: BorderRadius.circular(2),
                 ),
               ),
             ),
             // Header
             Padding(
-              padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg, vertical: AppSpacing.xs),
+              padding: const EdgeInsets.fromLTRB(
+                AppSpacing.lg,
+                AppSpacing.xs,
+                AppSpacing.sm,
+                AppSpacing.xs,
+              ),
               child: Row(
                 children: [
                   if (leading != null) ...[
@@ -63,18 +76,41 @@ class AppBottomSheet extends StatelessWidget {
                     const SizedBox(width: AppSpacing.sm),
                   ],
                   Expanded(
-                    child: Text(
-                      title,
-                      style: theme.textTheme.titleMedium?.copyWith(
-                        fontWeight: FontWeight.w600,
-                        color: colorScheme.onSurface,
-                      ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          title,
+                          style: theme.textTheme.titleMedium?.copyWith(
+                            fontWeight: FontWeight.w700,
+                            color: colorScheme.onSurface,
+                          ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                        if (subtitle != null && subtitle!.isNotEmpty) ...[
+                          const SizedBox(height: 2),
+                          Text(
+                            subtitle!,
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              color: colorScheme.onSurfaceVariant,
+                            ),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ],
+                      ],
                     ),
                   ),
                   ...?actions,
                   IconButton(
-                    icon: const Icon(Icons.close),
-                    iconSize: 20,
+                    icon: const Icon(Icons.close_rounded, size: 20),
+                    style: IconButton.styleFrom(
+                      backgroundColor: colorScheme.surfaceContainerHighest
+                          .withValues(alpha: 0.4),
+                      visualDensity: VisualDensity.compact,
+                    ),
                     color: colorScheme.onSurfaceVariant,
                     onPressed: () => Navigator.pop(context),
                   ),
@@ -83,14 +119,12 @@ class AppBottomSheet extends StatelessWidget {
             ),
             Divider(
               height: 1,
-              color: colorScheme.outlineVariant.withValues(alpha: 0.5),
+              color: colorScheme.outlineVariant.withValues(alpha: 0.3),
             ),
             // Content
             Flexible(
               child: ConstrainedBox(
-                constraints: BoxConstraints(
-                  maxHeight: effectiveMaxHeight,
-                ),
+                constraints: BoxConstraints(maxHeight: effectiveMaxHeight),
                 child: child,
               ),
             ),
@@ -98,7 +132,7 @@ class AppBottomSheet extends StatelessWidget {
             if (bottom != null) ...[
               Divider(
                 height: 1,
-                color: colorScheme.outlineVariant.withValues(alpha: 0.5),
+                color: colorScheme.outlineVariant.withValues(alpha: 0.3),
               ),
               bottom!,
             ],
@@ -112,6 +146,7 @@ class AppBottomSheet extends StatelessWidget {
   static Future<T?> show<T>(
     BuildContext context, {
     required String title,
+    String? subtitle,
     required Widget child,
     Widget? bottom,
     double? maxHeight,
@@ -124,14 +159,16 @@ class AppBottomSheet extends StatelessWidget {
       context: context,
       isScrollControlled: isScrollControlled,
       isDismissible: isDismissible,
+      useSafeArea: true,
       backgroundColor: Colors.transparent,
       elevation: 0,
-      builder: (_) => Padding(
+      builder: (sheetContext) => Padding(
         padding: EdgeInsets.only(
-          bottom: MediaQuery.of(context).viewInsets.bottom,
+          bottom: MediaQuery.of(sheetContext).viewInsets.bottom,
         ),
         child: AppBottomSheet(
           title: title,
+          subtitle: subtitle,
           bottom: bottom,
           maxHeight: maxHeight,
           leading: leading,

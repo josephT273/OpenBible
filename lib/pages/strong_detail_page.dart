@@ -35,10 +35,7 @@ class _StrongDetailPageState extends State<StrongDetailPage> {
     final secondaryLabel = context.appThemeColors.textSecondary;
 
     return Scaffold(
-      backgroundColor: context.appThemeColors.surface,
-      appBar: AppTopBar(
-        titleText: widget.strongsId,
-      ),
+      appBar: AppTopBar(titleText: widget.strongsId),
       body: SafeArea(
         bottom: false,
         child: Consumer<StrongProvider>(
@@ -56,9 +53,7 @@ class _StrongDetailPageState extends State<StrongDetailPage> {
                     Text(
                       provider.error ?? 'Entry not found',
                       textAlign: TextAlign.center,
-                      style: TextStyle(
-                        color: secondaryLabel,
-                      ),
+                      style: TextStyle(color: secondaryLabel),
                     ),
                     if (provider.error != null) ...[
                       const SizedBox(height: AppSpacing.lg),
@@ -106,11 +101,7 @@ class _StrongDetailPageState extends State<StrongDetailPage> {
     );
   }
 
-  Widget _buildHeader(
-    StrongsEntry entry,
-    Color primary,
-    Color label,
-  ) {
+  Widget _buildHeader(StrongsEntry entry, Color primary, Color label) {
     final lang = entry.isHebrew ? 'Hebrew' : 'Greek';
     final langCode = entry.isHebrew ? 'H' : 'G';
     return AppCard(
@@ -340,17 +331,21 @@ class _StrongDetailPageState extends State<StrongDetailPage> {
             ...provider.occurrences.take(20).map((occ) {
               final refText = occ.bookId != null
                   ? formatBookChapterVerse(
-                      occ.bookId!, occ.chapter ?? 1, occ.verse ?? 1)
+                      occ.bookId!,
+                      occ.chapter ?? 1,
+                      occ.verse ?? 1,
+                    )
                   : occ.reference;
               return Padding(
                 padding: const EdgeInsets.only(bottom: AppSpacing.xs),
                 child: InkWell(
                   onTap: () {
                     if (occ.bookId != null) {
-                      context
-                          .read<BibleProvider>()
-                          .triggerNavigation(occ.bookId!, occ.chapter ?? 1,
-                              '${occ.verse ?? 1}');
+                      context.read<BibleProvider>().triggerNavigation(
+                        occ.bookId!,
+                        occ.chapter ?? 1,
+                        '${occ.verse ?? 1}',
+                      );
                       Navigator.pop(context);
                     }
                   },

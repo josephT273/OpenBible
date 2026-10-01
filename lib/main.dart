@@ -103,6 +103,9 @@ class _MainPageState extends State<MainPage> {
       theme: themeProvider.themeData,
       debugShowCheckedModeBanner: false,
       initialRoute: AppRoutes.splash,
+      onGenerateInitialRoutes: (initialRoute) => [
+        AppRoutes.onGenerateRoute(RouteSettings(name: initialRoute)),
+      ],
       onGenerateRoute: AppRoutes.onGenerateRoute,
     );
   }

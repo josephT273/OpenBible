@@ -58,7 +58,14 @@ class _BookmarksScreenState extends State<BookmarksScreen> {
     await box.put('lastBook', bookmark.book);
     await box.put('lastChapter', bookmark.chapter);
     await box.put('lastVerse', bookmark.verse.toString());
-    if (mounted) Navigator.pop(context, {'navigateToVerse': true});
+    if (mounted) {
+      Navigator.pop(context, {
+        'navigateToVerse': true,
+        'book': bookmark.book,
+        'chapter': bookmark.chapter,
+        'verse': bookmark.verse.toString(),
+      });
+    }
   }
 
   List<VerseBookmark> get _filtered {
