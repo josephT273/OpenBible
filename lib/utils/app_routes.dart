@@ -1,4 +1,4 @@
-import 'package:flutter/cupertino.dart';
+import 'package:flutter/material.dart';
 import 'package:openbible/home_page.dart';
 import 'package:openbible/models/notes.dart';
 import 'package:openbible/models/reading_plan.dart';
@@ -49,19 +49,19 @@ class AppRoutes {
   static Route<dynamic> onGenerateRoute(RouteSettings settings) {
     switch (settings.name) {
       case splash:
-        return CupertinoPageRoute(builder: (_) => const SplashScreen());
+        return MaterialPageRoute(builder: (_) => const SplashScreen());
       case home:
-        return CupertinoPageRoute(builder: (_) => const HomePage());
+        return MaterialPageRoute(builder: (_) => const HomePage());
       case books:
-        return CupertinoPageRoute(builder: (_) => const ChooseBookScreen());
+        return MaterialPageRoute(builder: (_) => const ChooseBookScreen());
       case manager:
-        return CupertinoPageRoute(builder: (_) => const BibleManagerScreen());
+        return MaterialPageRoute(builder: (_) => const BibleManagerScreen());
       case readingPlans:
-        return CupertinoPageRoute(builder: (_) => const ReadingPlanDashboard());
+        return MaterialPageRoute(builder: (_) => const ReadingPlanDashboard());
       case readingPlanNew:
         final args = settings.arguments as Map<String, dynamic>?;
         final planJson = args?['plan'] as Map<String, dynamic>?;
-        return CupertinoPageRoute(
+        return MaterialPageRoute(
           builder: (_) => ReadingPlanSetupScreen(
             existingPlan: planJson != null
                 ? ReadingPlan.fromJson(planJson)
@@ -72,19 +72,19 @@ class AppRoutes {
         final args = settings.arguments as Map<String, dynamic>?;
         final planJson = args?['plan'] as Map<String, dynamic>?;
         if (planJson == null) {
-          return CupertinoPageRoute(
+          return MaterialPageRoute(
             builder: (_) => const ReadingPlanDashboard(),
           );
         }
-        return CupertinoPageRoute(
+        return MaterialPageRoute(
           builder: (_) =>
               ReadingPlanDetailScreen(plan: ReadingPlan.fromJson(planJson)),
         );
       case bookmarks:
-        return CupertinoPageRoute(builder: (_) => const BookmarksScreen());
+        return MaterialPageRoute(builder: (_) => const BookmarksScreen());
       case verseComparison:
         final args = settings.arguments as Map<String, dynamic>?;
-        return CupertinoPageRoute(
+        return MaterialPageRoute(
           builder: (_) => VerseComparisonScreen(
             bookName: args?['bookName'] as String,
             bookId: args?['bookId'] as int,
@@ -95,14 +95,14 @@ class AppRoutes {
       case noteEdit:
         final args = settings.arguments as Map<String, dynamic>?;
         final noteJson = args?['note'] as Map<String, dynamic>?;
-        return CupertinoPageRoute(
+        return MaterialPageRoute(
           builder: (_) => NoteEditScreen(
             note: noteJson != null ? Note.fromJson(noteJson) : null,
           ),
         );
       case shareImage:
         final args = settings.arguments as Map<String, dynamic>?;
-        return CupertinoPageRoute(
+        return MaterialPageRoute(
           builder: (_) => ShareImageScreen(
             verseText: args?['text'] as String? ?? '',
             verseReference: args?['reference'] as String? ?? '',
@@ -112,7 +112,7 @@ class AppRoutes {
         );
       case dailyVerse:
         final args = settings.arguments as Map<String, dynamic>?;
-        return CupertinoPageRoute(
+        return MaterialPageRoute(
           builder: (_) => DailyVerseDetailPage(
             verse: args?['verse'] as Map<String, dynamic>,
           ),
@@ -120,12 +120,12 @@ class AppRoutes {
       case strongDetail:
         final args = settings.arguments as Map<String, dynamic>?;
         final strongsId = args?['strongsId'] as String? ?? '';
-        return CupertinoPageRoute(
+        return MaterialPageRoute(
           builder: (_) => StrongDetailPage(strongsId: strongsId),
         );
       case commentary:
         final args = settings.arguments as Map<String, dynamic>?;
-        return CupertinoPageRoute(
+        return MaterialPageRoute(
           builder: (_) => CommentaryPage(
             bookId: args?['bookId'] as int? ?? 0,
             chapter: args?['chapter'] as int? ?? 1,
@@ -134,17 +134,17 @@ class AppRoutes {
           ),
         );
       case lectionary:
-        return CupertinoPageRoute(builder: (_) => const LectionaryPage());
+        return MaterialPageRoute(builder: (_) => const LectionaryPage());
       case themeGallery:
-        return CupertinoPageRoute(builder: (_) => const ThemeGalleryScreen());
+        return MaterialPageRoute(builder: (_) => const ThemeGalleryScreen());
       case studyResources:
-        return CupertinoPageRoute(builder: (_) => const StudyResourcesScreen());
+        return MaterialPageRoute(builder: (_) => const StudyResourcesScreen());
       case notificationSettings:
-        return CupertinoPageRoute(
+        return MaterialPageRoute(
           builder: (_) => const NotificationSettingsPage(),
         );
       default:
-        return CupertinoPageRoute(builder: (_) => const HomePage());
+        return MaterialPageRoute(builder: (_) => const HomePage());
     }
   }
 }

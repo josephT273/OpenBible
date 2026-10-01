@@ -1,9 +1,10 @@
-import 'package:flutter/cupertino.dart';
+import 'package:flutter/material.dart';
 import 'package:openbible/providers/bible_provider.dart';
 import 'package:openbible/theme/app_theme.dart';
 import 'package:openbible/theme/tokens.dart';
 import 'package:openbible/utils/services.dart';
-import 'package:openbible/widgets/glass_navigation_bar.dart';
+import 'package:openbible/widgets/app_card.dart';
+import 'package:openbible/widgets/app_top_bar.dart';
 import 'package:provider/provider.dart';
 
 class VerseComparisonScreen extends StatefulWidget {
@@ -71,54 +72,58 @@ class _VerseComparisonScreenState extends State<VerseComparisonScreen> {
   Widget build(BuildContext context) {
     final label = context.appThemeColors.textPrimary;
     final secondaryLabel = context.appThemeColors.textSecondary;
-    final primary = CupertinoTheme.of(context).primaryColor;
-    final fillColor = context.appThemeColors.surface;
+    final primary = Theme.of(context).colorScheme.primary;
 
-    return CupertinoPageScaffold(
-      navigationBar: GlassNavigationBar(
-        middle: Text('${widget.bookName} ${widget.chapter}:${widget.verseNumber}'),
-        leading: CupertinoButton(
-          padding: EdgeInsets.zero,
-          onPressed: () => Navigator.pop(context),
-          child: const Icon(CupertinoIcons.back),
-        ),
+    return Scaffold(
+      appBar: AppTopBar(
+        titleText: '${widget.bookName} ${widget.chapter}:${widget.verseNumber}',
       ),
-      child: SafeArea(
+      body: SafeArea(
         child: _isLoading
-            ? const Center(child: CupertinoActivityIndicator())
+            ? const Center(child: CircularProgressIndicator())
             : _results.isEmpty
                 ? Center(
-                    child: Text('No downloaded versions found.',
-                        style: TextStyle(color: secondaryLabel, decoration: TextDecoration.none)))
+                    child: Text(
+                      'No downloaded versions found.',
+                      style: TextStyle(color: secondaryLabel),
+                    ),
+                  )
                 : ListView.builder(
                     padding: const EdgeInsets.all(AppSpacing.lg),
                     itemCount: _results.length,
                     itemBuilder: (_, i) {
                       final item = _results[i];
-                      return Container(
+                      return AppCard(
                         margin: const EdgeInsets.only(bottom: AppSpacing.md),
-                        padding: const EdgeInsets.all(AppSpacing.md + 2),
-                        decoration: BoxDecoration(
-                          color: fillColor,
-                          borderRadius: AppRadius.mdBr,
-                        ),
+                        padding: const EdgeInsets.all(16),
+                        borderRadius: 16,
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Container(
-                              padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm, vertical: 3),
+                              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                               decoration: BoxDecoration(
                                 color: primary.withValues(alpha: 0.12),
-                                borderRadius: AppRadius.smBr,
+                                borderRadius: BorderRadius.circular(8),
                               ),
-                              child: Text(item['version']!,
-                                  style: TextStyle(fontSize: AppFontSize.caption, fontWeight: AppFontWeight.semibold,
-                                      color: primary, decoration: TextDecoration.none)),
+                              child: Text(
+                                item['version']!,
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.bold,
+                                  color: primary,
+                                ),
+                              ),
                             ),
-                            const SizedBox(height: AppSpacing.sm),
-                            Text(item['text']!,
-                                style: TextStyle(fontSize: AppFontSize.body + 1, height: 1.6,
-                                    color: label, decoration: TextDecoration.none)),
+                            const SizedBox(height: 10),
+                            Text(
+                              item['text']!,
+                              style: TextStyle(
+                                fontSize: 16,
+                                height: 1.6,
+                                color: label,
+                              ),
+                            ),
                           ],
                         ),
                       );

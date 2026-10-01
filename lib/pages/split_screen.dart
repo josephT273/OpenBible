@@ -1,12 +1,11 @@
-import 'package:flutter/cupertino.dart';
+import 'package:flutter/material.dart';
 import 'package:openbible/providers/bible_provider.dart';
 import 'package:openbible/theme/app_theme.dart';
-import 'package:openbible/theme/tokens.dart';
 import 'package:openbible/utils/app_routes.dart';
 import 'package:openbible/utils/bible_class.dart';
 import 'package:openbible/utils/services.dart';
-import 'package:openbible/widgets/glass_bottom_sheet.dart';
-import 'package:openbible/widgets/glass_navigation_bar.dart';
+import 'package:openbible/widgets/app_bottom_sheet.dart';
+import 'package:openbible/widgets/app_top_bar.dart';
 import 'package:provider/provider.dart';
 
 class SplitScreenReader extends StatefulWidget {
@@ -57,21 +56,32 @@ class _SplitScreenReaderState extends State<SplitScreenReader> {
 
   void _pickVersion(bool isA) {
     final provider = context.read<BibleProvider>();
-    final primary = CupertinoTheme.of(context).primaryColor;
+    final primary = Theme.of(context).colorScheme.primary;
     final colors = Provider.of<AppThemeProvider>(context, listen: false).colors;
     final label = colors.textPrimary;
     final secondaryLabel = colors.textSecondary;
 
-    GlassBottomSheet.show(
+    AppBottomSheet.show(
       context,
       title: 'Select Version',
-      maxHeight: 300,
+      maxHeight: 320,
       child: ListView(
         shrinkWrap: true,
         children: provider.versions.map((v) {
           final current = isA ? _versionA : _versionB;
           final isSelected = v.file == current;
-          return GestureDetector(
+          return ListTile(
+            leading: Icon(
+              isSelected ? Icons.check_circle_rounded : Icons.radio_button_unchecked_rounded,
+              color: isSelected ? primary : secondaryLabel,
+            ),
+            title: Text(
+              v.name,
+              style: TextStyle(
+                fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
+                color: label,
+              ),
+            ),
             onTap: () {
               Navigator.pop(context);
               setState(() {
@@ -84,32 +94,6 @@ class _SplitScreenReaderState extends State<SplitScreenReader> {
                 }
               });
             },
-            child: Container(
-              padding: const EdgeInsets.symmetric(
-                horizontal: AppSpacing.lg,
-                vertical: AppSpacing.md + 2,
-              ),
-              child: Row(
-                children: [
-                  Icon(
-                    isSelected
-                        ? CupertinoIcons.checkmark_circle_fill
-                        : CupertinoIcons.circle,
-                    color: isSelected ? primary : secondaryLabel,
-                    size: AppIconSize.medium,
-                  ),
-                  const SizedBox(width: AppSpacing.md),
-                  Text(
-                    v.name,
-                    style: TextStyle(
-                      fontSize: AppFontSize.body + 1,
-                      color: label,
-                      decoration: TextDecoration.none,
-                    ),
-                  ),
-                ],
-              ),
-            ),
           );
         }).toList(),
       ),
@@ -143,34 +127,28 @@ class _SplitScreenReaderState extends State<SplitScreenReader> {
 
   @override
   Widget build(BuildContext context) {
-    final primary = CupertinoTheme.of(context).primaryColor;
+    final primary = Theme.of(context).colorScheme.primary;
     final label = context.appThemeColors.textPrimary;
     final secondaryLabel = context.appThemeColors.textSecondary;
 
-    return CupertinoPageScaffold(
+    return Scaffold(
       backgroundColor: context.appThemeColors.surface,
-      navigationBar: GlassNavigationBar(
-        middle: Text(
-          'Split Reading',
-          style: TextStyle(
-            fontWeight: AppFontWeight.semibold,
-            color: label,
-            decoration: TextDecoration.none,
+      appBar: AppTopBar(
+        titleText: 'Split Reading',
+        actions: [
+          IconButton(
+            onPressed: () => setState(() => _isVertical = !_isVertical),
+            icon: Icon(
+              _isVertical
+                  ? Icons.view_agenda_outlined
+                  : Icons.view_column_outlined,
+              color: primary,
+            ),
+            tooltip: _isVertical ? 'Switch to side-by-side' : 'Switch to stacked',
           ),
-        ),
-        trailing: CupertinoButton(
-          padding: EdgeInsets.zero,
-          onPressed: () => setState(() => _isVertical = !_isVertical),
-          child: Icon(
-            _isVertical
-                ? CupertinoIcons.square_split_2x1
-                : CupertinoIcons.square_split_1x2,
-            color: primary,
-            size: AppIconSize.medium + 2,
-          ),
-        ),
+        ],
       ),
-      child: SafeArea(
+      body: SafeArea(
         child: Column(
           children: [
             Expanded(
@@ -258,7 +236,7 @@ class _SplitScreenReaderState extends State<SplitScreenReader> {
 
   Widget _buildBottomBar(Color primary, Color secondaryLabel) {
     return Container(
-      height: 50,
+      height: 52,
       decoration: BoxDecoration(
         color: context.appThemeColors.surface,
         border: Border(
@@ -270,8 +248,8 @@ class _SplitScreenReaderState extends State<SplitScreenReader> {
       ),
       child: Row(
         children: [
-          CupertinoButton(
-            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
+          IconButton(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
             onPressed: _chapter > 0
                 ? () => setState(() {
                       _chapter--;
@@ -279,8 +257,8 @@ class _SplitScreenReaderState extends State<SplitScreenReader> {
                       _futureB = _load(_book, _versionB);
                     })
                 : null,
-            child: Icon(
-              CupertinoIcons.chevron_left,
+            icon: Icon(
+              Icons.chevron_left_rounded,
               color: _chapter > 0 ? primary : secondaryLabel.withValues(alpha: 0.4),
             ),
           ),
@@ -288,22 +266,22 @@ class _SplitScreenReaderState extends State<SplitScreenReader> {
           Text(
             'Chapter ${_chapter + 1}',
             style: TextStyle(
-              fontSize: AppFontSize.caption + 1,
-              fontWeight: AppFontWeight.semibold,
+              fontSize: 13,
+              fontWeight: FontWeight.w600,
               color: secondaryLabel,
               decoration: TextDecoration.none,
             ),
           ),
           const Spacer(),
-          CupertinoButton(
-            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
+          IconButton(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
             onPressed: () => setState(() {
               _chapter++;
               _futureA = _load(_book, _versionA);
               _futureB = _load(_book, _versionB);
             }),
-            child: Icon(
-              CupertinoIcons.chevron_right,
+            icon: Icon(
+              Icons.chevron_right_rounded,
               color: primary,
             ),
           ),
@@ -322,48 +300,51 @@ class _SplitScreenReaderState extends State<SplitScreenReader> {
     return Column(
       children: [
         Container(
-          height: 38,
+          height: 44,
           color: surface,
-          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm),
+          padding: const EdgeInsets.symmetric(horizontal: 12),
           child: Row(
             children: [
               Expanded(
-                child: GestureDetector(
+                child: InkWell(
                   onTap: () => _pickBook(isA),
-                  child: FutureBuilder<BibleBook>(
-                    future: future,
-                    builder: (_, snap) {
-                      final title = snap.data?.title ?? '\u2014';
-                      final chap = chapter + 1;
-                      return Text(
-                        title.isEmpty ? 'Select Book' : '$title $chap',
-                        style: TextStyle(
-                          fontSize: AppFontSize.caption + 1,
-                          fontWeight: AppFontWeight.semibold,
-                          color: primary,
-                          decoration: TextDecoration.none,
-                        ),
-                        overflow: TextOverflow.ellipsis,
-                      );
-                    },
+                  borderRadius: BorderRadius.circular(6),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 4),
+                    child: FutureBuilder<BibleBook>(
+                      future: future,
+                      builder: (_, snap) {
+                        final title = snap.data?.title ?? '\u2014';
+                        final chap = chapter + 1;
+                        return Text(
+                          title.isEmpty ? 'Select Book' : '$title $chap',
+                          style: TextStyle(
+                            fontSize: 14,
+                            fontWeight: FontWeight.w600,
+                            color: primary,
+                            decoration: TextDecoration.none,
+                          ),
+                          overflow: TextOverflow.ellipsis,
+                        );
+                      },
+                    ),
                   ),
                 ),
               ),
-              CupertinoButton(
-                padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm),
-                onPressed: () => _pickVersion(isA),
-                minimumSize: const Size(30, 30),
+              InkWell(
+                onTap: () => _pickVersion(isA),
+                borderRadius: BorderRadius.circular(6),
                 child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                   decoration: BoxDecoration(
                     color: primary.withValues(alpha: 0.1),
-                    borderRadius: BorderRadius.circular(4),
+                    borderRadius: BorderRadius.circular(6),
                   ),
                   child: Text(
                     versionLabel,
                     style: TextStyle(
-                      fontSize: AppFontSize.caption - 1,
-                      fontWeight: AppFontWeight.semibold,
+                      fontSize: 11,
+                      fontWeight: FontWeight.bold,
                       color: primary,
                       decoration: TextDecoration.none,
                     ),
@@ -379,18 +360,18 @@ class _SplitScreenReaderState extends State<SplitScreenReader> {
             future: future,
             builder: (_, snap) {
               if (snap.connectionState == ConnectionState.waiting) {
-                return const Center(child: CupertinoActivityIndicator());
+                return const Center(child: CircularProgressIndicator());
               }
               final book = snap.data;
               if (book == null || book.chapters.isEmpty) {
                 return Center(
-                  child: CupertinoButton(
+                  child: TextButton(
                     onPressed: () => _pickBook(isA),
                     child: Text(
                       'Select a Bible',
                       style: TextStyle(
                         color: primary,
-                        decoration: TextDecoration.none,
+                        fontWeight: FontWeight.w600,
                       ),
                     ),
                   ),
@@ -399,23 +380,18 @@ class _SplitScreenReaderState extends State<SplitScreenReader> {
               final chap =
                   book.chapters[chapter.clamp(0, book.chapters.length - 1)];
               return ListView.builder(
-                padding: const EdgeInsets.fromLTRB(
-                  AppSpacing.sm,
-                  AppSpacing.xs,
-                  AppSpacing.sm,
-                  AppSpacing.xxl,
-                ),
+                padding: const EdgeInsets.fromLTRB(12, 8, 12, 32),
                 itemCount: chap.verses.length,
                 itemBuilder: (_, i) {
                   final v = chap.verses[i];
                   return Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 2),
+                    padding: const EdgeInsets.symmetric(vertical: 3),
                     child: Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Container(
                           padding: const EdgeInsets.symmetric(
-                            horizontal: 4,
+                            horizontal: 5,
                             vertical: 1,
                           ),
                           decoration: BoxDecoration(
@@ -425,14 +401,14 @@ class _SplitScreenReaderState extends State<SplitScreenReader> {
                           child: Text(
                             v.verse,
                             style: TextStyle(
-                              fontSize: AppFontSize.caption - 1,
-                              fontWeight: AppFontWeight.bold,
+                              fontSize: 11,
+                              fontWeight: FontWeight.bold,
                               color: primary,
                               decoration: TextDecoration.none,
                             ),
                           ),
                         ),
-                        const SizedBox(width: AppSpacing.xs),
+                        const SizedBox(width: 8),
                         Expanded(
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
@@ -440,7 +416,7 @@ class _SplitScreenReaderState extends State<SplitScreenReader> {
                               Text(
                                 v.text.replaceAll(RegExp(r'\{[HG]\d+\}'), ''),
                                 style: TextStyle(
-                                  fontSize: AppFontSize.caption + 1,
+                                  fontSize: 13,
                                   color: label,
                                   height: 1.5,
                                   decoration: TextDecoration.none,

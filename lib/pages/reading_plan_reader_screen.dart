@@ -1,10 +1,10 @@
-import 'package:flutter/cupertino.dart';
+import 'package:flutter/material.dart';
 import 'package:openbible/providers/bible_provider.dart';
 import 'package:openbible/providers/reading_plan_provider.dart';
 import 'package:openbible/theme/app_theme.dart';
 import 'package:openbible/utils/bible_class.dart';
 import 'package:openbible/utils/services.dart';
-import 'package:openbible/widgets/glass_navigation_bar.dart';
+import 'package:openbible/widgets/app_top_bar.dart';
 import 'package:provider/provider.dart';
 
 class ReadingPlanReaderScreen extends StatefulWidget {
@@ -58,38 +58,27 @@ class _ReadingPlanReaderScreenState extends State<ReadingPlanReaderScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final primary = CupertinoTheme.of(context).primaryColor;
+    final primary = Theme.of(context).colorScheme.primary;
     final label = context.appThemeColors.textPrimary;
     final secondaryLabel = context.appThemeColors.textSecondary;
 
-    return CupertinoPageScaffold(
-      navigationBar: GlassNavigationBar(
-        leading: CupertinoButton(
-          padding: EdgeInsets.zero,
-          child: const Icon(CupertinoIcons.back),
-          onPressed: () => Navigator.pop(context),
-        ),
-        middle: Text(
-          '${widget.book} ${widget.chapter}',
-          overflow: TextOverflow.ellipsis,
-        ),
+    return Scaffold(
+      appBar: AppTopBar(
+        titleText: '${widget.book} ${widget.chapter}',
       ),
-      child: SafeArea(
+      body: SafeArea(
         child: FutureBuilder<BibleBook>(
           future: _future,
           builder: (context, snap) {
             if (snap.connectionState == ConnectionState.waiting) {
-              return const Center(child: CupertinoActivityIndicator());
+              return const Center(child: CircularProgressIndicator());
             }
             final book = snap.data;
             if (book == null || book.chapters.isEmpty) {
               return Center(
                 child: Text(
                   'Could not load chapter',
-                  style: TextStyle(
-                    color: secondaryLabel,
-                    decoration: TextDecoration.none,
-                  ),
+                  style: TextStyle(color: secondaryLabel),
                 ),
               );
             }
@@ -107,17 +96,24 @@ class _ReadingPlanReaderScreenState extends State<ReadingPlanReaderScreen> {
               itemBuilder: (_, i) {
                 final v = chapter.verses[i];
                 return Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 3),
+                  padding: const EdgeInsets.symmetric(vertical: 4),
                   child: Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(
-                        '${v.verse} ',
-                        style: TextStyle(
-                          fontSize: 13,
-                          fontWeight: FontWeight.bold,
-                          color: primary,
-                          decoration: TextDecoration.none,
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
+                        margin: const EdgeInsets.only(top: 2, right: 8),
+                        decoration: BoxDecoration(
+                          color: primary.withValues(alpha: 0.1),
+                          borderRadius: BorderRadius.circular(4),
+                        ),
+                        child: Text(
+                          v.verse,
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.bold,
+                            color: primary,
+                          ),
                         ),
                       ),
                       Expanded(
@@ -129,8 +125,7 @@ class _ReadingPlanReaderScreenState extends State<ReadingPlanReaderScreen> {
                           style: TextStyle(
                             fontSize: 16,
                             color: label,
-                            height: 1.7,
-                            decoration: TextDecoration.none,
+                            height: 1.6,
                           ),
                         ),
                       ),

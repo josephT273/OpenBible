@@ -1,7 +1,5 @@
-import 'dart:ui' as ui;
-
-import 'package:flutter/cupertino.dart';
 import 'package:flutter/gestures.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 import 'package:openbible/database/app_database.dart';
@@ -18,8 +16,8 @@ import 'package:openbible/utils/app_routes.dart';
 import 'package:openbible/utils/bible_class.dart';
 import 'package:openbible/utils/book_names.dart';
 import 'package:openbible/utils/services.dart';
-import 'package:openbible/widgets/glass_bottom_sheet.dart';
-import 'package:openbible/widgets/glass_navigation_bar.dart';
+import 'package:openbible/widgets/app_bottom_sheet.dart';
+import 'package:openbible/widgets/app_top_bar.dart';
 import 'package:openbible/widgets/verse_selection_bar.dart';
 import 'package:provider/provider.dart';
 
@@ -410,7 +408,7 @@ class _BibleScreenState extends State<BibleScreen> with WidgetsBindingObserver {
       versionId: currentVersionId,
     );
 
-    GlassBottomSheet.show(
+    AppBottomSheet.show(
       context,
       title: verseReference,
       maxHeight: MediaQuery.of(context).size.height * 0.7,
@@ -421,7 +419,7 @@ class _BibleScreenState extends State<BibleScreen> with WidgetsBindingObserver {
             return const Center(
               child: Padding(
                 padding: EdgeInsets.all(32),
-                child: CupertinoActivityIndicator(),
+                child: CircularProgressIndicator(),
               ),
             );
           }
@@ -488,7 +486,7 @@ class _BibleScreenState extends State<BibleScreen> with WidgetsBindingObserver {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Icon(
-                            CupertinoIcons.link,
+                            Icons.link,
                             size: 16,
                             color: primary,
                           ),
@@ -654,7 +652,8 @@ class _BibleScreenState extends State<BibleScreen> with WidgetsBindingObserver {
   Widget build(BuildContext context) {
     final fontSettings = Provider.of<FontSettingsProvider>(context);
     final readingMode = Provider.of<ReadingModeProvider>(context);
-    final primary = CupertinoTheme.of(context).primaryColor;
+    final colorScheme = Theme.of(context).colorScheme;
+    final primary = colorScheme.primary;
     final label = context.appThemeColors.textPrimary;
     final secondaryLabel = context.appThemeColors.textSecondary;
     final isReadingMode = readingMode.isReadingMode;
@@ -663,12 +662,12 @@ class _BibleScreenState extends State<BibleScreen> with WidgetsBindingObserver {
       future: bibleFuture,
       builder: (context, snapshot) {
         if (snapshot.connectionState == ConnectionState.waiting) {
-          return const CupertinoPageScaffold(
-            child: Center(child: CupertinoActivityIndicator()),
+          return const Scaffold(
+            body: Center(child: CircularProgressIndicator()),
           );
         } else if (snapshot.hasError) {
-          return CupertinoPageScaffold(
-            child: Center(
+          return Scaffold(
+            body: Center(
               child: Text(
                 "Error: ${snapshot.error}",
                 style: const TextStyle(decoration: TextDecoration.none),
@@ -679,19 +678,22 @@ class _BibleScreenState extends State<BibleScreen> with WidgetsBindingObserver {
 
         final book = snapshot.data!;
         if (book.chapters.isEmpty) {
-          return CupertinoPageScaffold(
-            navigationBar: const GlassNavigationBar(middle: Text("Bible")),
-            child: SafeArea(
+          return Scaffold(
+            appBar: const AppTopBar(titleText: "Bible"),
+            body: SafeArea(
               child: Center(
                 child: Column(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    const Text(
+                    Text(
                       "No Bible downloaded.",
-                      style: TextStyle(decoration: TextDecoration.none),
+                      style: TextStyle(
+                        color: label,
+                        fontSize: 16,
+                      ),
                     ),
                     const SizedBox(height: 16),
-                    CupertinoButton.filled(
+                    FilledButton(
                       onPressed: () =>
                           Navigator.pushNamed(context, AppRoutes.manager),
                       child: const Text("Go to Manager"),
@@ -710,8 +712,8 @@ class _BibleScreenState extends State<BibleScreen> with WidgetsBindingObserver {
             ? book.chapters[clampedChapter]
             : null;
         if (chapter == null) {
-          return const CupertinoPageScaffold(
-            child: Center(child: CupertinoActivityIndicator()),
+          return const Scaffold(
+            body: Center(child: CircularProgressIndicator()),
           );
         }
         final effectiveFontSize = isReadingMode
@@ -721,82 +723,60 @@ class _BibleScreenState extends State<BibleScreen> with WidgetsBindingObserver {
               )
             : fontSettings.fontSize;
 
-        return CupertinoPageScaffold(
+        return Scaffold(
           backgroundColor: context.appThemeColors.background,
-          navigationBar: isReadingMode
-              ? GlassNavigationBar(
-                  middle: Text(
-                    "${book.title}  ·  ${clampedChapter + 1}",
-                    style: TextStyle(
-                      fontWeight: AppFontWeight.semibold,
-                      color: label,
-                      decoration: TextDecoration.none,
-                    ),
-                  ),
-                  trailing: CupertinoButton(
-                    padding: EdgeInsets.zero,
-                    onPressed: () => readingMode.toggleReadingMode(),
-                    child: Icon(
-                      CupertinoIcons.book_circle_fill,
-                      size: AppIconSize.medium + 2,
-                      color: primary,
-                    ),
-                  ),
-                )
-              : GlassNavigationBar(
-                  middle: Text(
-                    "${book.title}  ·  ${clampedChapter + 1}",
-                    style: TextStyle(
-                      fontWeight: AppFontWeight.semibold,
-                      color: label,
-                      decoration: TextDecoration.none,
-                    ),
-                  ),
-                  trailing: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      CupertinoButton(
-                        padding: EdgeInsets.zero,
-                        onPressed: _toggleSplitMode,
-                        child: Icon(
-                          _splitMode
-                              ? CupertinoIcons.square_split_1x2
-                              : CupertinoIcons.square_split_2x1,
-                          size: AppIconSize.medium,
-                          color: primary,
-                        ),
+          appBar: AppTopBar(
+            titleText: "${book.title}  ·  ${clampedChapter + 1}",
+            actions: isReadingMode
+                ? [
+                    IconButton(
+                      icon: Icon(
+                        Icons.auto_stories,
+                        color: primary,
                       ),
-                      CupertinoButton(
-                        padding: EdgeInsets.zero,
-                        onPressed: () async {
-                          final result = await Navigator.pushNamed(
-                            context,
-                            AppRoutes.bookmarks,
-                          );
-                          if (result is Map &&
-                              result['navigateToVerse'] == true) {
-                            _checkForSearchVerse();
-                          }
-                        },
-                        child: Icon(
-                          CupertinoIcons.bookmark,
-                          size: AppIconSize.medium + 2,
-                          color: primary,
-                        ),
+                      tooltip: "Exit Reading Mode",
+                      onPressed: () => readingMode.toggleReadingMode(),
+                    ),
+                  ]
+                : [
+                    IconButton(
+                      icon: Icon(
+                        _splitMode
+                            ? Icons.splitscreen
+                            : Icons.vertical_split,
+                        color: primary,
                       ),
-                      CupertinoButton(
-                        padding: EdgeInsets.zero,
-                        onPressed: () => readingMode.toggleReadingMode(),
-                        child: Icon(
-                          CupertinoIcons.eyeglasses,
-                          size: AppIconSize.medium,
-                          color: primary,
-                        ),
+                      tooltip: "Split Mode",
+                      onPressed: _toggleSplitMode,
+                    ),
+                    IconButton(
+                      icon: Icon(
+                        Icons.bookmark_outline,
+                        color: primary,
                       ),
-                    ],
-                  ),
-                ),
-          child: SafeArea(
+                      tooltip: "Bookmarks",
+                      onPressed: () async {
+                        final result = await Navigator.pushNamed(
+                          context,
+                          AppRoutes.bookmarks,
+                        );
+                        if (result is Map &&
+                            result['navigateToVerse'] == true) {
+                          _checkForSearchVerse();
+                        }
+                      },
+                    ),
+                    IconButton(
+                      icon: Icon(
+                        Icons.chrome_reader_mode_outlined,
+                        color: primary,
+                      ),
+                      tooltip: "Reading Mode",
+                      onPressed: () => readingMode.toggleReadingMode(),
+                    ),
+                  ],
+          ),
+          body: SafeArea(
             child: _splitMode
                 ? _buildSplitLayout(book, chapter, primary, label, secondaryLabel, effectiveFontSize, fontSettings.getFontFamily() ?? '')
                 : Stack(
@@ -858,10 +838,10 @@ class _BibleScreenState extends State<BibleScreen> with WidgetsBindingObserver {
                                       .map(
                                         (b) => b.color != null
                                             ? Color(b.color!)
-                                            : CupertinoColors.systemBlue,
+                                            : primary,
                                       )
                                       .firstOrNull ??
-                                  CupertinoColors.systemBlue;
+                                  primary;
                               final showTitle =
                                   verseText.title != null &&
                                   verseText.title!.isNotEmpty &&
@@ -913,8 +893,10 @@ class _BibleScreenState extends State<BibleScreen> with WidgetsBindingObserver {
                                     color: isSelected
                                         ? primary.withValues(alpha: 0.06)
                                         : _highlightedVerseIndex == index
-                                        ? CupertinoColors.systemYellow
-                                              .withValues(alpha: 0.25)
+                                        ? Theme.of(context)
+                                              .colorScheme
+                                              .primaryContainer
+                                              .withValues(alpha: 0.35)
                                         : null,
                                     borderRadius: AppRadius.smBr,
                                     border: isSelected
@@ -1011,8 +993,9 @@ class _BibleScreenState extends State<BibleScreen> with WidgetsBindingObserver {
                                                 isBookmarked
                                                     ? bookmarkColor
                                                     : label,
-                                                CupertinoColors.systemTeal
-                                                    .resolveFrom(context),
+                                                Theme.of(context)
+                                                    .colorScheme
+                                                    .tertiary,
                                                 effectiveFontSize,
                                                 fontSettings.getFontFamily(),
                                                 refCount: refCount,
@@ -1036,8 +1019,7 @@ class _BibleScreenState extends State<BibleScreen> with WidgetsBindingObserver {
                                             left: AppSpacing.xs + 2,
                                           ),
                                           child: Icon(
-                                            CupertinoIcons
-                                                .check_mark_circled_solid,
+                                            Icons.check_circle,
                                             size: AppIconSize.small + 4,
                                             color: primary,
                                           ),
@@ -1068,12 +1050,12 @@ class _BibleScreenState extends State<BibleScreen> with WidgetsBindingObserver {
   }
 
   void _showRecentModal() {
-    final primary = CupertinoTheme.of(context).primaryColor;
+    final primary = Theme.of(context).colorScheme.primary;
     final colors = Provider.of<AppThemeProvider>(context, listen: false).colors;
     final label = colors.textPrimary;
     final secondaryLabel = colors.textSecondary;
 
-    GlassBottomSheet.show(
+    AppBottomSheet.show(
       context,
       title: 'Recent',
       maxHeight: 320,
@@ -1085,7 +1067,7 @@ class _BibleScreenState extends State<BibleScreen> with WidgetsBindingObserver {
           final bookName = r['book'] as String;
           final chap = r['chapter'] as int;
           final vId = r['versionId'] as String;
-          return GestureDetector(
+          return InkWell(
             onTap: () async {
               Navigator.pop(context);
               final bookId = await getBookId(bookName, vId);
@@ -1111,7 +1093,7 @@ class _BibleScreenState extends State<BibleScreen> with WidgetsBindingObserver {
               child: Row(
                 children: [
                   Icon(
-                    CupertinoIcons.book,
+                    Icons.menu_book_outlined,
                     size: AppIconSize.small + 4,
                     color: primary,
                   ),
@@ -1136,7 +1118,7 @@ class _BibleScreenState extends State<BibleScreen> with WidgetsBindingObserver {
                   ),
                   const SizedBox(width: AppSpacing.xs),
                   Icon(
-                    CupertinoIcons.chevron_right,
+                    Icons.chevron_right,
                     size: AppIconSize.small,
                     color: secondaryLabel,
                   ),
@@ -1151,10 +1133,10 @@ class _BibleScreenState extends State<BibleScreen> with WidgetsBindingObserver {
 
   Widget _navBtn(IconData icon, Color color, VoidCallback? onTap) {
     final disabled = color == context.appThemeColors.navBarInactive;
-    return CupertinoButton(
+    return IconButton(
       padding: const EdgeInsets.all(AppSpacing.sm + 2),
       onPressed: onTap,
-      child: Icon(
+      icon: Icon(
         icon,
         size: AppIconSize.medium,
         color: disabled ? context.appThemeColors.navBarInactive : color,
@@ -1193,7 +1175,7 @@ class _BibleScreenState extends State<BibleScreen> with WidgetsBindingObserver {
                     child: Container(
                       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
                       decoration: BoxDecoration(
-                        color: context.appThemeColors.surface.withValues(alpha: 0.85),
+                        color: context.appThemeColors.surface,
                         borderRadius: BorderRadius.circular(12),
                         border: Border.all(
                           color: context.appThemeColors.divider.withValues(alpha: 0.3),
@@ -1201,8 +1183,8 @@ class _BibleScreenState extends State<BibleScreen> with WidgetsBindingObserver {
                       ),
                       child: Icon(
                         _isVertical
-                            ? CupertinoIcons.square_split_2x1
-                            : CupertinoIcons.square_split_1x2,
+                            ? Icons.splitscreen
+                            : Icons.vertical_split,
                         size: AppIconSize.small + 2,
                         color: primary,
                       ),
@@ -1315,7 +1297,7 @@ class _BibleScreenState extends State<BibleScreen> with WidgetsBindingObserver {
             future: future,
             builder: (_, snap) {
               if (snap.connectionState == ConnectionState.waiting) {
-                return const Center(child: CupertinoActivityIndicator());
+                return const Center(child: CircularProgressIndicator());
               }
               final book = snap.data;
               if (book == null || book.chapters.isEmpty) {
@@ -1408,27 +1390,17 @@ class _BibleScreenState extends State<BibleScreen> with WidgetsBindingObserver {
             ? MediaQuery.of(context).padding.bottom + AppSpacing.sm
             : MediaQuery.of(context).padding.bottom + AppSpacing.xl + 30,
       ),
-      child: ClipRRect(
-        borderRadius: AppRadius.xlBr,
-        child: BackdropFilter(
-          filter: ui.ImageFilter.blur(sigmaX: 12, sigmaY: 12),
-          child: Container(
-            height: 56,
-            decoration: BoxDecoration(
-              color: themeColors.navBarBackground.withValues(alpha: 0.55),
-              borderRadius: AppRadius.xlBr,
-              border: Border.all(
-                color: themeColors.divider.withValues(alpha: 0.15),
-              ),
-              boxShadow: [
-                BoxShadow(
-                  color: CupertinoColors.black.withValues(alpha: 0.12),
-                  blurRadius: 16,
-                  offset: const Offset(0, 4),
-                ),
-              ],
-            ),
-            child: SafeArea(
+      child: Container(
+        height: 56,
+        decoration: BoxDecoration(
+          color: themeColors.navBarBackground,
+          borderRadius: AppRadius.xlBr,
+          border: Border.all(
+            color: themeColors.divider.withValues(alpha: 0.2),
+          ),
+          boxShadow: AppShadows.md(Colors.black),
+        ),
+        child: SafeArea(
               top: false,
               child: SizedBox(
                 height: 56,
@@ -1436,7 +1408,7 @@ class _BibleScreenState extends State<BibleScreen> with WidgetsBindingObserver {
                   children: [
                     const SizedBox(width: AppSpacing.xs),
                     _navBtn(
-                      CupertinoIcons.clock,
+                      Icons.history,
                       _recentVerses.isNotEmpty
                           ? themeColors.navBarActive
                           : themeColors.navBarInactive,
@@ -1445,7 +1417,7 @@ class _BibleScreenState extends State<BibleScreen> with WidgetsBindingObserver {
                           : null,
                     ),
                     _navBtn(
-                      CupertinoIcons.chevron_left,
+                      Icons.chevron_left,
                       selectedChapter > 0
                           ? themeColors.navBarActive
                           : themeColors.navBarInactive,
@@ -1483,13 +1455,13 @@ class _BibleScreenState extends State<BibleScreen> with WidgetsBindingObserver {
                           decoration: BoxDecoration(
                             color: isDark
                                 ? themeColors.navBarInactive.withValues(
-                                    alpha: 0.4,
+                                    alpha: 0.25,
                                   )
-                                : themeColors.background.withValues(alpha: 0.6),
+                                : themeColors.surface,
                             borderRadius: BorderRadius.circular(17),
                             border: Border.all(
                               color: themeColors.divider.withValues(
-                                alpha: 0.12,
+                                alpha: 0.2,
                               ),
                             ),
                           ),
@@ -1507,7 +1479,7 @@ class _BibleScreenState extends State<BibleScreen> with WidgetsBindingObserver {
                       ),
                     ),
                     _navBtn(
-                      CupertinoIcons.chevron_right,
+                      Icons.chevron_right,
                       selectedChapter < book.chapters.length - 1
                           ? themeColors.navBarActive
                           : themeColors.navBarInactive,
@@ -1523,12 +1495,10 @@ class _BibleScreenState extends State<BibleScreen> with WidgetsBindingObserver {
                   ],
                 ),
               ),
+              ),
             ),
-          ),
-        ),
-      ),
-    );
-  }
+          );
+        }
 
   Widget _buildCreditFooter(BuildContext context, FontSettingsProvider fontSettings) {
     final version = context.watch<BibleProvider>().currentVersion;
@@ -1686,12 +1656,12 @@ class _BibleScreenState extends State<BibleScreen> with WidgetsBindingObserver {
 
   void _pickVersion(bool isA) {
     final provider = context.read<BibleProvider>();
-    final primary = CupertinoTheme.of(context).primaryColor;
+    final primary = Theme.of(context).colorScheme.primary;
     final colors = Provider.of<AppThemeProvider>(context, listen: false).colors;
     final label = colors.textPrimary;
     final secondaryLabel = colors.textSecondary;
 
-    GlassBottomSheet.show(
+    AppBottomSheet.show(
       context,
       title: 'Select Version',
       maxHeight: 300,
@@ -1700,7 +1670,7 @@ class _BibleScreenState extends State<BibleScreen> with WidgetsBindingObserver {
         children: provider.versions.map((v) {
           final current = isA ? currentVersionId : _versionB;
           final isSelected = v.file == current;
-          return GestureDetector(
+          return InkWell(
             onTap: () {
               Navigator.pop(context);
               setState(() {
@@ -1722,8 +1692,8 @@ class _BibleScreenState extends State<BibleScreen> with WidgetsBindingObserver {
                 children: [
                   Icon(
                     isSelected
-                        ? CupertinoIcons.checkmark_circle_fill
-                        : CupertinoIcons.circle,
+                        ? Icons.check_circle
+                        : Icons.radio_button_unchecked,
                     color: isSelected ? primary : secondaryLabel,
                     size: AppIconSize.medium,
                   ),

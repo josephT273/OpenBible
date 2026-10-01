@@ -1,13 +1,13 @@
 import 'dart:async';
 
-import 'package:flutter/cupertino.dart';
+import 'package:flutter/material.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 import 'package:openbible/home_page.dart';
 import 'package:openbible/providers/bible_provider.dart';
 import 'package:openbible/theme/app_theme.dart';
 import 'package:openbible/utils/daily_verse.dart';
-import 'package:openbible/widgets/glass_card.dart';
-import 'package:openbible/widgets/glass_navigation_bar.dart';
+import 'package:openbible/widgets/app_card.dart';
+import 'package:openbible/widgets/app_top_bar.dart';
 import 'package:openbible/widgets/verse_actions_notes.dart';
 import 'package:provider/provider.dart';
 
@@ -95,7 +95,7 @@ class _DailyVerseWidgetState extends State<DailyVerseWidget>
   @override
   Widget build(BuildContext context) {
     final dailyVerse = Provider.of<DailyVerse>(context);
-    final primary = CupertinoTheme.of(context).primaryColor;
+    final primary = Theme.of(context).colorScheme.primary;
     final cardColor = context.appThemeColors.surface;
     final labelColor = context.appThemeColors.textPrimary;
     final secondaryLabel = context.appThemeColors.textSecondary;
@@ -107,13 +107,13 @@ class _DailyVerseWidgetState extends State<DailyVerseWidget>
           animation: _pulseAnimation,
           builder: (context, _) => GestureDetector(
             onTap: _onDailyVerseTap,
-            child: GlassCard(
+            child: AppCard(
               margin: const EdgeInsets.all(16),
               padding: const EdgeInsets.all(20),
               color: cardColor,
               borderRadius: 16,
               child: (dailyVerse.todayVerse["text"] as String? ?? "").isEmpty
-                  ? const Center(child: CupertinoActivityIndicator())
+                  ? const Center(child: CircularProgressIndicator())
                   : _buildLayout(
                       context,
                       dailyVerse.todayVerse,
@@ -175,7 +175,7 @@ class _DailyVerseWidgetState extends State<DailyVerseWidget>
         Row(
           children: [
             Icon(
-              CupertinoIcons.book,
+              Icons.auto_stories,
               color: primary,
               size: isCompact ? 20 : 26,
             ),
@@ -234,7 +234,7 @@ class _DailyVerseWidgetState extends State<DailyVerseWidget>
           Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Icon(CupertinoIcons.clock, size: 14, color: secondaryLabel),
+              Icon(Icons.access_time, size: 14, color: secondaryLabel),
               const SizedBox(width: 6),
               Text(
                 "Next verse in: ${_fmt(_timeUntilNextVerse)}",
@@ -268,7 +268,7 @@ class DailyVerseWidgetSettings extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final primary = CupertinoTheme.of(context).primaryColor;
+    final primary = Theme.of(context).colorScheme.primary;
     final cardColor = context.appThemeColors.surface;
     final labelColor = context.appThemeColors.textPrimary;
     final secondaryLabel = context.appThemeColors.textSecondary;
@@ -303,20 +303,19 @@ class DailyVerseWidgetSettings extends StatelessWidget {
             ],
           ),
         ),
-        CupertinoSwitch(
+        Switch(
           value: value,
           onChanged: onChanged,
-          activeTrackColor: primary,
         ),
       ],
     );
 
-    return CupertinoPageScaffold(
-      navigationBar: const GlassNavigationBar(middle: Text("Widget Settings")),
-      child: SafeArea(
+    return Scaffold(
+      appBar: const AppTopBar(titleText: "Widget Settings"),
+      body: SafeArea(
         child: SingleChildScrollView(
-          padding: EdgeInsets.all(16),
-          child: GlassCard(
+          padding: const EdgeInsets.all(16),
+          child: AppCard(
             margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
             padding: const EdgeInsets.all(16),
             color: cardColor,
@@ -327,7 +326,7 @@ class DailyVerseWidgetSettings extends StatelessWidget {
                 Row(
                   children: [
                     Icon(
-                      CupertinoIcons.square_grid_2x2,
+                      Icons.grid_view,
                       color: primary,
                       size: 22,
                     ),
@@ -376,15 +375,15 @@ class DailyVerseDetailPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final primary = CupertinoTheme.of(context).primaryColor;
+    final primary = Theme.of(context).colorScheme.primary;
     final cardColor = context.appThemeColors.surface;
     final labelColor = context.appThemeColors.textPrimary;
     final bg = context.appThemeColors.background;
 
-    return CupertinoPageScaffold(
+    return Scaffold(
       backgroundColor: bg,
-      navigationBar: GlassNavigationBar(middle: const Text('Daily Verse')),
-      child: SafeArea(
+      appBar: const AppTopBar(titleText: 'Daily Verse'),
+      body: SafeArea(
         child: Center(
           child: SingleChildScrollView(
             padding: const EdgeInsets.all(24),
@@ -399,7 +398,7 @@ class DailyVerseDetailPage extends StatelessWidget {
               },
               child: ConstrainedBox(
                 constraints: const BoxConstraints(maxWidth: 700),
-                child: GlassCard(
+                child: AppCard(
                   padding: const EdgeInsets.all(32),
                   color: cardColor,
                   borderRadius: 24,
@@ -411,7 +410,7 @@ class DailyVerseDetailPage extends StatelessWidget {
                       children: [
                         Row(
                           children: [
-                            Icon(CupertinoIcons.book, color: primary, size: 28),
+                            Icon(Icons.auto_stories, color: primary, size: 28),
                             const SizedBox(width: 10),
                             Text(
                               'Daily Verse',

@@ -1,20 +1,19 @@
 import 'dart:async';
 
-import 'package:flutter/cupertino.dart';
+import 'package:flutter/material.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 import 'package:openbible/database/note_database.dart';
 import 'package:openbible/models/notes.dart';
 import 'package:openbible/models/update_info.dart';
 import 'package:openbible/providers/app_streak_provider.dart';
 import 'package:openbible/theme/app_theme.dart';
-import 'package:openbible/theme/tokens.dart';
 import 'package:openbible/utils/app_routes.dart';
 import 'package:openbible/utils/installer.dart';
 import 'package:openbible/utils/update_service.dart';
+import 'package:openbible/widgets/app_card.dart';
+import 'package:openbible/widgets/app_dialog.dart';
+import 'package:openbible/widgets/app_top_bar.dart';
 import 'package:openbible/widgets/daily_verse_widget.dart';
-import 'package:openbible/widgets/glass_card.dart';
-import 'package:openbible/widgets/glass_dialog.dart';
-import 'package:openbible/widgets/glass_navigation_bar.dart';
 import 'package:openbible/widgets/reading_plan_progress_widget.dart';
 import 'package:provider/provider.dart';
 
@@ -94,29 +93,31 @@ void _showUpdateDialog(UpdateInfo info) {
   final ctx = navigatorKey.currentContext;
   if (ctx == null) return;
   _isUpdateDialogShowing = true;
-  GlassDialog.show(
-    ctx,
-    title: Text('Update Available (v${info.version})'),
-    content: Text(info.releaseNotes),
-    actions: [
-      GlassDialogAction(
-        onPressed: () {
-          _isUpdateDialogShowing = false;
-          _saveSnooze(info.version);
-          Navigator.pop(ctx);
-        },
-        child: const Text('Later'),
-      ),
-      GlassDialogAction(
-        isDefaultAction: true,
-        onPressed: () async {
-          _isUpdateDialogShowing = false;
-          Navigator.pop(ctx);
-          await _downloadAndInstall(info);
-        },
-        child: const Text('Install Now'),
-      ),
-    ],
+  showDialog(
+    context: ctx,
+    builder: (_) => AppDialog(
+      title: Text('Update Available (v${info.version})'),
+      content: Text(info.releaseNotes),
+      actions: [
+        AppDialogAction(
+          onPressed: () {
+            _isUpdateDialogShowing = false;
+            _saveSnooze(info.version);
+            Navigator.pop(ctx);
+          },
+          child: const Text('Later'),
+        ),
+        AppDialogAction(
+          isDefaultAction: true,
+          onPressed: () async {
+            _isUpdateDialogShowing = false;
+            Navigator.pop(ctx);
+            await _downloadAndInstall(info);
+          },
+          child: const Text('Install Now'),
+        ),
+      ],
+    ),
   );
 }
 
@@ -127,49 +128,34 @@ Future<void> _downloadAndInstall(UpdateInfo info) async {
   final ctx = navigatorKey.currentContext;
   if (ctx == null) return;
 
-  GlassDialog.show(
-    ctx,
-    title: const Text('Downloading update...'),
-    content: Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        const SizedBox(height: 8),
-        ValueListenableBuilder<double>(
-          valueListenable: progressNotifier,
-          builder: (context, value, child) {
-            return ClipRRect(
-              borderRadius: BorderRadius.circular(4),
-              child: SizedBox(
-                height: 6,
-                child: Row(
-                  children: [
-                    Flexible(
-                      flex: (value * 100).round().clamp(0, 100),
-                      child: Container(color: CupertinoColors.activeBlue),
-                    ),
-                    if (value < 1.0)
-                      Flexible(
-                        flex: (100 - (value * 100).round()).clamp(0, 100),
-                        child: Container(
-                          color: context.appThemeColors.navBarInactive
-                              .withValues(alpha: 0.3),
-                        ),
-                      ),
-                  ],
-                ),
-              ),
-            );
-          },
-        ),
-        const SizedBox(height: 8),
-        ValueListenableBuilder<double>(
-          valueListenable: progressNotifier,
-          builder: (context, value, child) =>
-              Text('${(value * 100).toStringAsFixed(0)}%'),
-        ),
-      ],
+  showDialog(
+    context: ctx,
+    barrierDismissible: false,
+    builder: (_) => AppDialog(
+      title: const Text('Downloading update...'),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const SizedBox(height: 8),
+          ValueListenableBuilder<double>(
+            valueListenable: progressNotifier,
+            builder: (context, value, child) {
+              return LinearProgressIndicator(
+                value: value,
+                borderRadius: BorderRadius.circular(4),
+              );
+            },
+          ),
+          const SizedBox(height: 8),
+          ValueListenableBuilder<double>(
+            valueListenable: progressNotifier,
+            builder: (context, value, child) =>
+                Text('${(value * 100).toStringAsFixed(0)}%'),
+          ),
+        ],
+      ),
+      actions: const [],
     ),
-    actions: const [],
   );
 
   final localPath = await UpdateService.downloadUpdate(
@@ -205,16 +191,18 @@ Future<void> _downloadAndInstall(UpdateInfo info) async {
 void _showErrorDialog(String message) {
   final ctx = navigatorKey.currentContext;
   if (ctx == null) return;
-  GlassDialog.show(
-    ctx,
-    title: const Text('Update Failed'),
-    content: Text(message),
-    actions: [
-      GlassDialogAction(
-        onPressed: () => Navigator.pop(ctx),
-        child: const Text('OK'),
-      ),
-    ],
+  showDialog(
+    context: ctx,
+    builder: (_) => AppDialog(
+      title: const Text('Update Failed'),
+      content: Text(message),
+      actions: [
+        AppDialogAction(
+          onPressed: () => Navigator.pop(ctx),
+          child: const Text('OK'),
+        ),
+      ],
+    ),
   );
 }
 
@@ -309,21 +297,20 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Widget _buildRecentNotes(BuildContext context) {
-    final theme = CupertinoTheme.of(context);
-    final primary = theme.primaryColor;
+    final primary = Theme.of(context).colorScheme.primary;
     final labelColor = context.appThemeColors.textPrimary;
     final secondaryLabel = context.appThemeColors.textSecondary;
 
-    return GlassCard(
+    return AppCard(
       margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
       padding: const EdgeInsets.all(16),
-      borderRadius: GlassRadius.medium,
+      borderRadius: 16,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
-              Icon(CupertinoIcons.doc_text, color: primary, size: 22),
+              Icon(Icons.note_alt_outlined, color: primary, size: 22),
               const SizedBox(width: 10),
               Text(
                 "Recent Notes",
@@ -335,8 +322,9 @@ class _HomeScreenState extends State<HomeScreen> {
                 ),
               ),
               const Spacer(),
-              CupertinoButton(
+              IconButton(
                 padding: EdgeInsets.zero,
+                constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
                 onPressed: () async {
                   final result = await Navigator.pushNamed(
                     context,
@@ -346,12 +334,12 @@ class _HomeScreenState extends State<HomeScreen> {
                     await _addNote(result);
                   }
                 },
-                minimumSize: Size.zero,
-                child: Icon(
-                  CupertinoIcons.add_circled,
+                icon: Icon(
+                  Icons.add_circle_outline,
                   color: primary,
                   size: 24,
                 ),
+                tooltip: 'Add note',
               ),
             ],
           ),
@@ -360,17 +348,17 @@ class _HomeScreenState extends State<HomeScreen> {
             const Center(
               child: Padding(
                 padding: EdgeInsets.all(20),
-                child: CupertinoActivityIndicator(),
+                child: CircularProgressIndicator(),
               ),
             )
           else if (_recentNotes.isEmpty)
-            GlassCard(
+            AppCard(
               padding: const EdgeInsets.all(20),
-              borderRadius: GlassRadius.small,
+              borderRadius: 12,
               child: Column(
                 children: [
                   Icon(
-                    CupertinoIcons.doc_text_fill,
+                    Icons.notes,
                     size: 40,
                     color: secondaryLabel,
                   ),
@@ -395,10 +383,10 @@ class _HomeScreenState extends State<HomeScreen> {
                 physics: const NeverScrollableScrollPhysics(),
                 children: _recentNotes
                     .map(
-                      (note) => GlassCard(
+                      (note) => AppCard(
                         margin: const EdgeInsets.only(bottom: 10),
                         padding: const EdgeInsets.all(12),
-                        borderRadius: GlassRadius.small,
+                        borderRadius: 12,
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
@@ -419,7 +407,7 @@ class _HomeScreenState extends State<HomeScreen> {
                                 ),
                                 if (note.isBookmark)
                                   Icon(
-                                    CupertinoIcons.bookmark_fill,
+                                    Icons.bookmark,
                                     size: 14,
                                     color: primary,
                                   ),
@@ -465,16 +453,16 @@ class _HomeScreenState extends State<HomeScreen> {
     final screenWidth = MediaQuery.of(context).size.width;
     final isWideContent = screenWidth > 800;
 
-    return CupertinoPageScaffold(
+    return Scaffold(
       backgroundColor: context.appThemeColors.background,
-      navigationBar: GlassNavigationBar(
+      appBar: AppTopBar(
         leading: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
             const Icon(
-              CupertinoIcons.flame_fill,
-              color: CupertinoColors.systemOrange,
-              size: 16,
+              Icons.local_fire_department,
+              color: Colors.deepOrange,
+              size: 20,
             ),
             const SizedBox(width: 3),
             Consumer<AppStreakProvider>(
@@ -482,7 +470,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 '${provider.currentStreak}',
                 style: const TextStyle(
                   fontWeight: FontWeight.bold,
-                  color: CupertinoColors.systemOrange,
+                  color: Colors.deepOrange,
                   decoration: TextDecoration.none,
                   fontSize: 13,
                 ),
@@ -490,7 +478,7 @@ class _HomeScreenState extends State<HomeScreen> {
             ),
           ],
         ),
-        middle: _isBetaTester
+        title: _isBetaTester
             ? Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
@@ -502,7 +490,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       vertical: 2,
                     ),
                     decoration: BoxDecoration(
-                      color: CupertinoColors.systemYellow,
+                      color: Colors.amber,
                       borderRadius: BorderRadius.circular(4),
                     ),
                     child: const Text(
@@ -510,6 +498,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       style: TextStyle(
                         fontSize: 10,
                         fontWeight: FontWeight.bold,
+                        color: Colors.black87,
                       ),
                     ),
                   ),
@@ -517,7 +506,7 @@ class _HomeScreenState extends State<HomeScreen> {
               )
             : const Text("Welcome"),
       ),
-      child: SafeArea(
+      body: SafeArea(
         child: isWideContent
             ? SingleChildScrollView(
                 child: Padding(

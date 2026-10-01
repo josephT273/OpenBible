@@ -1,4 +1,4 @@
-import 'package:flutter/cupertino.dart';
+import 'package:flutter/material.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 import 'package:openbible/home_page.dart';
 import 'package:openbible/models/reading_plan.dart';
@@ -6,6 +6,7 @@ import 'package:openbible/providers/app_streak_provider.dart';
 import 'package:openbible/providers/reading_plan_provider.dart';
 import 'package:openbible/utils/app_routes.dart';
 import 'package:openbible/theme/app_theme.dart';
+import 'package:openbible/widgets/app_card.dart';
 import 'package:provider/provider.dart';
 
 class ReadingPlanProgressWidget extends StatelessWidget {
@@ -13,8 +14,7 @@ class ReadingPlanProgressWidget extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final primary = CupertinoTheme.of(context).primaryColor;
-    final cardColor = context.appThemeColors.surface;
+    final primary = Theme.of(context).colorScheme.primary;
     final fillColor = context.appThemeColors.cardBackground;
     final label = context.appThemeColors.textPrimary;
     final secondaryLabel = context.appThemeColors.textSecondary;
@@ -25,13 +25,10 @@ class ReadingPlanProgressWidget extends StatelessWidget {
         final todaySchedule = provider.getTodaySchedule();
         final stats = provider.stats;
 
-        return Container(
+        return AppCard(
           margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
           padding: const EdgeInsets.all(16),
-          decoration: BoxDecoration(
-            color: cardColor,
-            borderRadius: BorderRadius.circular(16),
-          ),
+          borderRadius: 16,
           child: plans.isEmpty
               ? _buildEmpty(context, primary, label, secondaryLabel)
               : _buildActive(
@@ -52,7 +49,7 @@ class ReadingPlanProgressWidget extends StatelessWidget {
             color: primary.withValues(alpha: 0.1),
             borderRadius: BorderRadius.circular(12),
           ),
-          child: Icon(CupertinoIcons.book_circle, color: primary, size: 24),
+          child: Icon(Icons.menu_book_rounded, color: primary, size: 24),
         ),
         const SizedBox(width: 12),
         Expanded(
@@ -70,12 +67,13 @@ class ReadingPlanProgressWidget extends StatelessWidget {
             ],
           ),
         ),
-        CupertinoButton(
-          padding: const EdgeInsets.symmetric(horizontal: 12),
-          color: primary,
-          borderRadius: BorderRadius.circular(12),
-          child: Text('Create', style: TextStyle(color: CupertinoColors.white, fontSize: 13, decoration: TextDecoration.none)),
+        FilledButton(
+          style: FilledButton.styleFrom(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+          ),
           onPressed: () => Navigator.pushNamed(context, AppRoutes.readingPlanNew),
+          child: const Text('Create', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
         ),
       ],
     );
@@ -102,7 +100,8 @@ class ReadingPlanProgressWidget extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        GestureDetector(
+        InkWell(
+          borderRadius: BorderRadius.circular(8),
           onTap: () async {
             final result = await Navigator.pushNamed(
               context,
@@ -112,43 +111,54 @@ class ReadingPlanProgressWidget extends StatelessWidget {
               HomePageState.of(context)?.goToBible();
             }
           },
-          child: Row(
-            children: [
-              Container(
-                padding: const EdgeInsets.all(10),
-                decoration: BoxDecoration(
-                  color: primary.withValues(alpha: 0.1),
-                  borderRadius: BorderRadius.circular(12),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 4),
+            child: Row(
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(10),
+                  decoration: BoxDecoration(
+                    color: primary.withValues(alpha: 0.1),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Icon(Icons.menu_book_rounded, color: primary, size: 20),
                 ),
-                child: Icon(CupertinoIcons.book_circle, color: primary, size: 20),
-              ),
-              const SizedBox(width: 10),
-              Text(
-                'Reading Plan',
-                style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: label, decoration: TextDecoration.none),
-              ),
-              const Spacer(),
-              Consumer<AppStreakProvider>(
-                builder: (context, streakProvider, _) {
-                  if (streakProvider.currentStreak <= 0) return const SizedBox.shrink();
-                  return Row(
-                    children: [
-                      const Icon(CupertinoIcons.flame_fill, color: CupertinoColors.systemOrange, size: 14),
-                      const SizedBox(width: 3),
-                      Text(
-                        '${streakProvider.currentStreak}',
-                        style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: CupertinoColors.systemOrange, decoration: TextDecoration.none),
-                      ),
-                    ],
-                  );
-                },
-              ),
-              Icon(CupertinoIcons.chevron_right, size: 14, color: secondaryLabel),
-            ],
+                const SizedBox(width: 10),
+                Text(
+                  'Reading Plan',
+                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: label, decoration: TextDecoration.none),
+                ),
+                const Spacer(),
+                Consumer<AppStreakProvider>(
+                  builder: (context, streakProvider, _) {
+                    if (streakProvider.currentStreak <= 0) return const SizedBox.shrink();
+                    return Row(
+                      children: [
+                        const Icon(Icons.local_fire_department_rounded, color: Colors.deepOrange, size: 16),
+                        const SizedBox(width: 3),
+                        Text(
+                          '${streakProvider.currentStreak}',
+                          style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: Colors.deepOrange, decoration: TextDecoration.none),
+                        ),
+                      ],
+                    );
+                  },
+                ),
+                Icon(Icons.chevron_right_rounded, size: 18, color: secondaryLabel),
+              ],
+            ),
           ),
         ),
         const SizedBox(height: 12),
-        _progressBar(overallProgress, primary, fillColor),
+        ClipRRect(
+          borderRadius: BorderRadius.circular(4),
+          child: LinearProgressIndicator(
+            value: overallProgress.clamp(0.0, 1.0),
+            backgroundColor: fillColor,
+            valueColor: AlwaysStoppedAnimation<Color>(primary),
+            minHeight: 6,
+          ),
+        ),
         const SizedBox(height: 8),
         Row(
           children: [
@@ -162,8 +172,8 @@ class ReadingPlanProgressWidget extends StatelessWidget {
                 pendingToday > 0 ? '$pendingToday pending today' : 'All done today!',
                 style: TextStyle(
                   fontSize: 12,
-                  fontWeight: FontWeight.w500,
-                  color: pendingToday > 0 ? CupertinoColors.systemOrange : CupertinoColors.systemGreen,
+                  fontWeight: FontWeight.w600,
+                  color: pendingToday > 0 ? Colors.orange.shade800 : Colors.green.shade700,
                   decoration: TextDecoration.none,
                 ),
               ),
@@ -175,23 +185,27 @@ class ReadingPlanProgressWidget extends StatelessWidget {
             spacing: 6,
             runSpacing: 4,
             children: todayEntries.where((e) => e.status == EntryStatus.pending).map((entry) {
-              return GestureDetector(
-                onTap: () async {
-                  final box = await Hive.openBox('settings');
-                  await box.put('lastBook', entry.book);
-                  await box.put('lastChapter', entry.chapter);
-                  if (context.mounted) HomePageState.of(context)?.goToBible();
-                },
-                child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                  decoration: BoxDecoration(
-                    color: primary.withValues(alpha: 0.1),
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                  child: Text(
-                    '${entry.book} ${entry.chapter}',
-                    style: TextStyle(fontSize: 12, color: primary, fontWeight: FontWeight.w500, decoration: TextDecoration.none),
-                    overflow: TextOverflow.ellipsis,
+              return Material(
+                color: Colors.transparent,
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(8),
+                  onTap: () async {
+                    final box = await Hive.openBox('settings');
+                    await box.put('lastBook', entry.book);
+                    await box.put('lastChapter', entry.chapter);
+                    if (context.mounted) HomePageState.of(context)?.goToBible();
+                  },
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                    decoration: BoxDecoration(
+                      color: primary.withValues(alpha: 0.1),
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    child: Text(
+                      '${entry.book} ${entry.chapter}',
+                      style: TextStyle(fontSize: 12, color: primary, fontWeight: FontWeight.w600, decoration: TextDecoration.none),
+                      overflow: TextOverflow.ellipsis,
+                    ),
                   ),
                 ),
               );
@@ -199,21 +213,6 @@ class ReadingPlanProgressWidget extends StatelessWidget {
           ),
         ],
       ],
-    );
-  }
-
-  static Widget _progressBar(double value, Color activeColor, Color trackColor) {
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(4),
-      child: Container(
-        height: 6,
-        decoration: BoxDecoration(color: trackColor),
-        child: FractionallySizedBox(
-          alignment: Alignment.centerLeft,
-          widthFactor: value.clamp(0.0, 1.0),
-          child: Container(decoration: BoxDecoration(color: activeColor)),
-        ),
-      ),
     );
   }
 }

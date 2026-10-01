@@ -1,7 +1,7 @@
-import 'package:flutter/cupertino.dart';
+import 'package:flutter/material.dart';
 import 'package:openbible/models/notes.dart';
 import 'package:openbible/theme/app_theme.dart';
-import 'package:openbible/widgets/glass_navigation_bar.dart';
+import 'package:openbible/widgets/app_top_bar.dart';
 
 class NoteEditScreen extends StatefulWidget {
   const NoteEditScreen({super.key, this.note});
@@ -65,53 +65,58 @@ class _NoteEditScreenState extends State<NoteEditScreen> {
   Widget build(BuildContext context) {
     final bg = context.appThemeColors.cardBackground;
 
-    return CupertinoPageScaffold(
-      navigationBar: GlassNavigationBar(
-        leading: CupertinoButton(
-          padding: EdgeInsets.zero,
-          onPressed: () => Navigator.pop(context),
-          child: const Icon(CupertinoIcons.back),
-        ),
-        middle: Text(widget.note != null ? "Edit Note" : "New Note"),
-        trailing: CupertinoButton(
-          padding: EdgeInsets.zero,
-          onPressed: _save,
-          child: const Text("Save"),
-        ),
+    return Scaffold(
+      appBar: AppTopBar(
+        titleText: widget.note != null ? "Edit Note" : "New Note",
+        actions: [
+          TextButton(
+            onPressed: _save,
+            child: const Text(
+              "Save",
+              style: TextStyle(fontWeight: FontWeight.bold),
+            ),
+          ),
+        ],
       ),
-      child: SafeArea(
+      body: SafeArea(
         child: Padding(
           padding: const EdgeInsets.all(16),
           child: Column(
             children: [
-              CupertinoTextField(
+              TextField(
                 controller: _titleController,
-                placeholder: "Title",
-                decoration: BoxDecoration(
-                  color: bg,
-                  borderRadius: BorderRadius.circular(10),
+                decoration: InputDecoration(
+                  hintText: "Title",
+                  filled: true,
+                  fillColor: bg,
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(10),
+                    borderSide: BorderSide.none,
+                  ),
+                  contentPadding: const EdgeInsets.all(12),
                 ),
-                padding: const EdgeInsets.all(12),
                 textInputAction: TextInputAction.next,
-                style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w600, decoration: TextDecoration.none),
-                placeholderStyle: const TextStyle(fontSize: 18, decoration: TextDecoration.none),
+                style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w600),
               ),
               const SizedBox(height: 12),
               Expanded(
-                child: CupertinoTextField(
+                child: TextField(
                   controller: _contentController,
-                  placeholder: "Start writing...",
-                  decoration: BoxDecoration(
-                    color: bg,
-                    borderRadius: BorderRadius.circular(10),
+                  decoration: InputDecoration(
+                    hintText: "Start writing...",
+                    filled: true,
+                    fillColor: bg,
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(10),
+                      borderSide: BorderSide.none,
+                    ),
+                    contentPadding: const EdgeInsets.all(12),
                   ),
-                  padding: const EdgeInsets.all(12),
                   keyboardType: TextInputType.multiline,
                   maxLines: null,
                   expands: true,
                   textAlignVertical: TextAlignVertical.top,
-                  style: const TextStyle(fontSize: 16, decoration: TextDecoration.none),
-                  placeholderStyle: const TextStyle(fontSize: 16, decoration: TextDecoration.none),
+                  style: const TextStyle(fontSize: 16),
                 ),
               ),
             ],

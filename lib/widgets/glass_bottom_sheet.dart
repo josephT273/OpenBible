@@ -1,9 +1,7 @@
-import 'dart:ui' as ui;
+import 'package:flutter/material.dart';
+import 'package:openbible/widgets/app_bottom_sheet.dart';
 
-import 'package:flutter/cupertino.dart';
-import 'package:openbible/theme/app_theme.dart';
-import 'package:openbible/theme/tokens.dart';
-
+/// Legacy GlassBottomSheet wrapper migrated to Material 3 [AppBottomSheet].
 class GlassBottomSheet extends StatelessWidget {
   final String title;
   final Widget child;
@@ -24,87 +22,11 @@ class GlassBottomSheet extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final surface = CupertinoTheme.of(context).scaffoldBackgroundColor;
-    final label = context.appThemeColors.textPrimary;
-
-    final double activeOpacity = opacity ?? GlassTokens.opacity;
-    final double activeBlur = blurSigma ?? GlassTokens.blurSigma;
-
-    final borderCol = context.appThemeColors.divider.withValues(
-      alpha: GlassTokens.borderOpacity,
-    );
-
-    return ClipRRect(
-      borderRadius: const BorderRadius.only(
-        topLeft: Radius.circular(GlassRadius.xl),
-        topRight: Radius.circular(GlassRadius.xl),
-      ),
-      child: BackdropFilter(
-        filter: ui.ImageFilter.blur(sigmaX: activeBlur, sigmaY: activeBlur),
-        child: Container(
-          decoration: BoxDecoration(
-            color: surface.withValues(alpha: activeOpacity),
-            borderRadius: const BorderRadius.only(
-              topLeft: Radius.circular(GlassRadius.xl),
-              topRight: Radius.circular(GlassRadius.xl),
-            ),
-            border: Border(top: BorderSide(color: borderCol, width: 0.5)),
-          ),
-          child: SafeArea(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Padding(
-                  padding: const EdgeInsets.all(AppSpacing.lg),
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: Text(
-                          title,
-                          style: TextStyle(
-                            fontSize: AppFontSize.title,
-                            fontWeight: AppFontWeight.semibold,
-                            color: label,
-                            decoration: TextDecoration.none,
-                          ),
-                        ),
-                      ),
-                      CupertinoButton(
-                        padding: EdgeInsets.zero,
-                        onPressed: () => Navigator.pop(context),
-                        child: const Icon(CupertinoIcons.xmark_circle),
-                      ),
-                    ],
-                  ),
-                ),
-                Container(
-                  height: 0.5,
-                  color: context.appThemeColors.divider.withValues(alpha: 0.3),
-                ),
-
-                Flexible(
-                  child: ConstrainedBox(
-                    constraints: BoxConstraints(
-                      maxHeight:
-                          maxHeight ?? MediaQuery.of(context).size.height * 0.6,
-                    ),
-                    child: child,
-                  ),
-                ),
-                if (bottom != null) ...[
-                  Container(
-                    height: 0.5,
-                    color: context.appThemeColors.divider.withValues(
-                      alpha: 0.3,
-                    ),
-                  ),
-                  SafeArea(top: false, child: bottom!),
-                ],
-              ],
-            ),
-          ),
-        ),
-      ),
+    return AppBottomSheet(
+      title: title,
+      maxHeight: maxHeight,
+      bottom: bottom,
+      child: child,
     );
   }
 
@@ -117,17 +39,12 @@ class GlassBottomSheet extends StatelessWidget {
     double? opacity,
     Widget? bottom,
   }) {
-    return showCupertinoModalPopup<T>(
-      context: context,
-      barrierColor: CupertinoColors.black.withValues(alpha: 0.15),
-      builder: (_) => GlassBottomSheet(
-        title: title,
-        maxHeight: maxHeight,
-        blurSigma: blurSigma,
-        opacity: opacity,
-        bottom: bottom,
-        child: child,
-      ),
+    return AppBottomSheet.show<T>(
+      context,
+      title: title,
+      maxHeight: maxHeight,
+      bottom: bottom,
+      child: child,
     );
   }
 }

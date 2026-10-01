@@ -1,7 +1,7 @@
-import 'package:flutter/cupertino.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:openbible/theme/app_theme.dart';
-import 'package:openbible/widgets/glass_navigation_bar.dart';
+import 'package:openbible/widgets/app_top_bar.dart';
 import 'package:provider/provider.dart';
 
 class ThemeGalleryScreen extends StatelessWidget {
@@ -11,11 +11,11 @@ class ThemeGalleryScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final label = context.appThemeColors.textPrimary;
 
-    return CupertinoPageScaffold(
-      navigationBar: GlassNavigationBar(
-        middle: Text('Theme Gallery'),
+    return Scaffold(
+      appBar: const AppTopBar(
+        titleText: 'Theme Gallery',
       ),
-      child: SafeArea(
+      body: SafeArea(
         child: LayoutBuilder(
           builder: (_, constraints) {
             if (constraints.maxWidth > 600) {
@@ -37,7 +37,7 @@ class ThemeGalleryScreen extends StatelessWidget {
                 top: 16,
                 left: 16,
                 right: 16,
-                bottom: 180,
+                bottom: 80,
               ),
               child: _buildContent(context, label),
             );
@@ -75,28 +75,29 @@ class ThemeGalleryScreen extends StatelessWidget {
             ),
             const SizedBox(height: 24),
             Wrap(
-              spacing: 10,
-              runSpacing: 10,
+              spacing: 12,
+              runSpacing: 12,
               children: AppThemeType.values.map((type) {
                 final theme = kThemePresets[type]!;
                 final isSelected = type == currentType;
-                return GestureDetector(
+                return InkWell(
+                  borderRadius: BorderRadius.circular(16),
                   onTap: () {
                     HapticFeedback.lightImpact();
                     provider.setTheme(type);
                   },
                   child: AnimatedContainer(
                     duration: const Duration(milliseconds: 200),
-                    width: (MediaQuery.of(context).size.width - 52) / 2 - 5,
+                    width: (MediaQuery.of(context).size.width - 44) / 2,
                     padding: const EdgeInsets.all(12),
                     decoration: BoxDecoration(
                       color: theme.cardBackground,
-                      borderRadius: BorderRadius.circular(12),
+                      borderRadius: BorderRadius.circular(16),
                       border: Border.all(
                         color: isSelected
                             ? theme.primary
-                            : theme.divider,
-                        width: isSelected ? 2 : 0.5,
+                            : theme.divider.withValues(alpha: 0.3),
+                        width: isSelected ? 2.5 : 1,
                       ),
                     ),
                     child: Column(
@@ -110,7 +111,7 @@ class ThemeGalleryScreen extends StatelessWidget {
                               child: Text(
                                 type.displayName,
                                 style: TextStyle(
-                                  fontSize: 12,
+                                  fontSize: 13,
                                   fontWeight: FontWeight.w600,
                                   color: theme.textPrimary,
                                   decoration: TextDecoration.none,
@@ -121,7 +122,7 @@ class ThemeGalleryScreen extends StatelessWidget {
                             ),
                             if (isSelected)
                               Icon(
-                                CupertinoIcons.check_mark_circled_solid,
+                                Icons.check_circle_rounded,
                                 size: 18,
                                 color: theme.primary,
                               ),
@@ -133,7 +134,7 @@ class ThemeGalleryScreen extends StatelessWidget {
                           padding: const EdgeInsets.all(8),
                           decoration: BoxDecoration(
                             color: theme.background,
-                            borderRadius: BorderRadius.circular(6),
+                            borderRadius: BorderRadius.circular(8),
                           ),
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
@@ -141,7 +142,7 @@ class ThemeGalleryScreen extends StatelessWidget {
                               Text(
                                 'The Lord is my shepherd; I shall not want.',
                                 style: TextStyle(
-                                  fontSize: 10,
+                                  fontSize: 11,
                                   color: theme.textPrimary,
                                   decoration: TextDecoration.none,
                                 ),
@@ -152,7 +153,7 @@ class ThemeGalleryScreen extends StatelessWidget {
                               Text(
                                 'Psalm 23:1',
                                 style: TextStyle(
-                                  fontSize: 8,
+                                  fontSize: 9,
                                   color: theme.textSecondary,
                                   decoration: TextDecoration.none,
                                 ),
@@ -162,10 +163,10 @@ class ThemeGalleryScreen extends StatelessWidget {
                         ),
                         const SizedBox(height: 8),
                         Container(
-                          height: 16,
+                          height: 20,
                           decoration: BoxDecoration(
                             color: theme.navBarBackground,
-                            borderRadius: BorderRadius.circular(4),
+                            borderRadius: BorderRadius.circular(6),
                             border: Border.all(
                               color: theme.divider.withValues(alpha: 0.3),
                             ),
@@ -173,11 +174,11 @@ class ThemeGalleryScreen extends StatelessWidget {
                           child: Row(
                             mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                             children: [
-                              Icon(CupertinoIcons.house_fill, size: 7,
+                              Icon(Icons.home_rounded, size: 10,
                                   color: theme.navBarActive),
-                              Icon(CupertinoIcons.book_fill, size: 7,
+                              Icon(Icons.menu_book_rounded, size: 10,
                                   color: theme.navBarInactive),
-                              Icon(CupertinoIcons.search, size: 7,
+                              Icon(Icons.search_rounded, size: 10,
                                   color: theme.navBarInactive),
                             ],
                           ),
@@ -212,7 +213,7 @@ class ThemeGalleryScreen extends StatelessWidget {
       height: 16,
       decoration: BoxDecoration(
         color: color,
-        borderRadius: BorderRadius.circular(3),
+        borderRadius: BorderRadius.circular(4),
         border: Border.all(
           color: color.withValues(alpha: 0.3),
           width: 0.5,

@@ -1,6 +1,6 @@
 # OpenBible — AGENTS.md
 
-Flutter Bible app using Cupertino (iOS-style) widgets, Provider state management, Drift SQLite ORM, and Hive for settings.
+Flutter Bible app using Material 3 design, Provider state management, Drift SQLite ORM, and Hive for settings.
 
 ## Quick start
 
@@ -26,15 +26,15 @@ flutter run
 
 ## Architecture
 
-- **Entry**: `lib/main.dart` — `CupertinoApp` with `onGenerateRoute`
-- **Tabs**: `lib/home_page.dart` — Home, Bible, Search, Notes, Settings (5 tabs)
+- **Entry**: `lib/main.dart` — `MaterialApp` with `onGenerateRoute`
+- **Tabs**: `lib/home_page.dart` — Home, Bible, Search, Notes, Settings (5 tabs using Material 3 NavigationBar)
 - **State**: Provider via `MultiProvider` in `main.dart` (12 providers)
-- **Routes**: `lib/utils/app_routes.dart` — static route constants + `onGenerateRoute`
+- **Routes**: `lib/utils/app_routes.dart` — static route constants + `onGenerateRoute` (MaterialPageRoute)
 - **Database**: Drift ORM (`lib/database/app_database_native.dart`) — schema v3 with migration. Run `build_runner` after table changes.
 - **Settings/Registry**: Hive boxes (`settings`, `database_registry`)
 - **Bible data**: Bundled SQLite in `assets/bible/` — loaded via `BibleProvider`
 - **Study resources** (Strong's, cross-refs, commentaries, lectionaries): Downloaded on-demand from GitHub Releases to `~/.openbible/resources/` (Linux) or app docs dir (mobile). Access through `ResourceService`.
-- **Theme**: 11 custom themes in `lib/theme/` — `AppThemeType` enum, `AppThemeProvider` persists to Hive
+- **Theme**: 11 custom themes in `lib/theme/` — `AppThemeType` enum, `AppThemeProvider` persists to Hive, full Material 3 ColorScheme & TextTheme
 - **Fonts**: Batangas Bold, Benaiah (custom, not Material)
 - **Arch pattern**: Screens/Pages → Providers → Repositories → Services → Database
 - **Platform**: Android, iOS, Linux, macOS, Windows, Web (build via `./build.sh <platform>`)
@@ -48,10 +48,10 @@ flutter run
 
 ## Key conventions
 
-- `uses-material-design: false` — use `Cupertino*` widgets, never Material
+- `uses-material-design: true` — use Material 3 widgets (`Scaffold`, `AppTopBar`, `AppCard`, `AppDialog`, `AppBottomSheet`), never glassmorphic blur
 - `use_build_context_synchronously: ignore` in `analysis_options.yaml`
 - `AppThemeContext` extension on `BuildContext` provides `appThemeColors` / `appThemeProvider`
-- Navigation uses `CupertinoPageRoute` (named routes via `AppRoutes`)
+- Navigation uses `MaterialPageRoute` (named routes via `AppRoutes`)
 - Bible version switching triggers daily verse reload (`bibleProvider.onVersionChanged`)
 - Beta-tester mode flag stored in Hive `settings` box (key `beta_tester_mode`)
 - Shorebird configured for OTA updates (app_id in `shorebird.yaml`)

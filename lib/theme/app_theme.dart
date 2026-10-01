@@ -1,4 +1,4 @@
-import 'package:flutter/cupertino.dart';
+import 'package:flutter/widgets.dart';
 import 'package:openbible/theme/app_theme_provider.dart';
 import 'package:openbible/theme/theme_presets.dart';
 import 'package:provider/provider.dart';

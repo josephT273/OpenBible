@@ -1,7 +1,6 @@
 import 'dart:io';
-import 'dart:ui' as ui;
 
-import 'package:flutter/cupertino.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:fluttertoast/fluttertoast.dart';
 import 'package:openbible/database/note_database.dart';
@@ -10,7 +9,7 @@ import 'package:openbible/theme/app_theme.dart';
 import 'package:openbible/theme/colors.dart';
 import 'package:openbible/theme/tokens.dart';
 import 'package:openbible/utils/app_routes.dart';
-import 'package:provider/provider.dart';
+import 'package:openbible/widgets/app_bottom_sheet.dart';
 import 'package:share_plus/share_plus.dart';
 
 class VerseSelectionBar extends StatelessWidget {
@@ -41,8 +40,7 @@ class VerseSelectionBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final primary = CupertinoTheme.of(context).primaryColor;
-    final isDark = CupertinoTheme.of(context).brightness == Brightness.dark;
+    final primary = Theme.of(context).colorScheme.primary;
 
     return Padding(
       padding: EdgeInsets.only(
@@ -50,35 +48,26 @@ class VerseSelectionBar extends StatelessWidget {
         right: AppSpacing.lg,
         bottom: MediaQuery.of(context).padding.bottom + AppSpacing.sm,
       ),
-      child: ClipRRect(
-        borderRadius: AppRadius.xlBr,
-        child: BackdropFilter(
-          filter: ui.ImageFilter.blur(sigmaX: 12, sigmaY: 12),
-          child: Container(
-            decoration: BoxDecoration(
-              color:
-                  (isDark
-                          ? context.appThemeColors.navBarInactive
-                          : context.appThemeColors.cardBackground)
-                      .withValues(alpha: 0.30),
-              borderRadius: AppRadius.xlBr,
-              border: Border.all(
-                color: context.appThemeColors.divider.withValues(alpha: 0.15),
-              ),
-            ),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                _buildHeader(context, primary),
-                Container(
-                  height: 0.5,
-                  margin: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
-                  color: context.appThemeColors.divider.withValues(alpha: 0.2),
-                ),
-                _buildActions(context, primary),
-              ],
-            ),
+      child: Container(
+        decoration: BoxDecoration(
+          color: context.appThemeColors.surface,
+          borderRadius: AppRadius.xlBr,
+          border: Border.all(
+            color: context.appThemeColors.divider.withValues(alpha: 0.3),
           ),
+          boxShadow: AppShadows.lg(Colors.black),
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            _buildHeader(context, primary),
+            Container(
+              height: 0.5,
+              margin: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
+              color: context.appThemeColors.divider.withValues(alpha: 0.2),
+            ),
+            _buildActions(context, primary),
+          ],
         ),
       ),
     );
@@ -98,15 +87,15 @@ class VerseSelectionBar extends StatelessWidget {
       child: Row(
         children: [
           Container(
-            width: 40,
-            height: 40,
+            width: 36,
+            height: 36,
             decoration: BoxDecoration(
               color: primary.withValues(alpha: 0.1),
               borderRadius: AppRadius.smBr,
             ),
             child: Icon(
-              CupertinoIcons.selection_pin_in_out,
-              size: 14,
+              Icons.check_box_outlined,
+              size: 18,
               color: primary,
             ),
           ),
@@ -133,14 +122,13 @@ class VerseSelectionBar extends StatelessWidget {
               overflow: TextOverflow.ellipsis,
             ),
           ),
-          CupertinoButton(
-            padding: EdgeInsets.zero,
-            onPressed: onExit,
-            child: Icon(
-              CupertinoIcons.xmark_circle_fill,
-              size: AppIconSize.medium + 2,
+          IconButton(
+            icon: Icon(
+              Icons.close,
+              size: AppIconSize.medium,
               color: context.appThemeColors.navBarInactive,
             ),
+            onPressed: onExit,
           ),
         ],
       ),
@@ -199,7 +187,7 @@ class VerseSelectionBar extends StatelessWidget {
             children: [
               _pillBtn(
                 context,
-                CupertinoIcons.doc_on_doc,
+                Icons.copy,
                 'Copy',
                 primary,
                 () {
@@ -214,7 +202,7 @@ class VerseSelectionBar extends StatelessWidget {
               ),
               _pillBtn(
                 context,
-                CupertinoIcons.share,
+                Icons.share,
                 'Share',
                 primary,
                 () {
@@ -231,7 +219,7 @@ class VerseSelectionBar extends StatelessWidget {
               ),
               _pillBtn(
                 context,
-                CupertinoIcons.photo,
+                Icons.image_outlined,
                 'Image',
                 primary,
                 () {
@@ -252,7 +240,7 @@ class VerseSelectionBar extends StatelessWidget {
               ),
               _pillBtn(
                 context,
-                CupertinoIcons.doc_text,
+                Icons.note_add_outlined,
                 'Note',
                 primary,
                 () {
@@ -263,7 +251,7 @@ class VerseSelectionBar extends StatelessWidget {
               ),
               _pillBtn(
                 context,
-                CupertinoIcons.arrow_right_arrow_left,
+                Icons.compare_arrows,
                 'Compare',
                 primary,
                 () {
@@ -284,7 +272,7 @@ class VerseSelectionBar extends StatelessWidget {
               ),
               _pillBtn(
                 context,
-                CupertinoIcons.doc_text_fill,
+                Icons.menu_book_outlined,
                 'Commentary',
                 primary,
                 () {
@@ -351,123 +339,52 @@ class VerseSelectionBar extends StatelessWidget {
 
   void _showNoteDialog(BuildContext context) {
     final controller = TextEditingController();
-    final colors = Provider.of<AppThemeProvider>(context, listen: false).colors;
-    final label = colors.textPrimary;
-    final secondaryLabel = colors.textSecondary;
-    final primary = CupertinoTheme.of(context).primaryColor;
-    final isDark = CupertinoTheme.of(context).brightness == Brightness.dark;
-    final surface = CupertinoTheme.of(context).scaffoldBackgroundColor;
-    final divider = colors.divider;
+    final primary = Theme.of(context).colorScheme.primary;
 
-    showCupertinoModalPopup(
-      context: context,
-      barrierColor: CupertinoColors.black.withValues(alpha: 0.3),
-      builder: (_) => ClipRRect(
-        child: BackdropFilter(
-          filter: ui.ImageFilter.blur(sigmaX: 30, sigmaY: 30),
-          child: Container(
-            width: double.infinity,
-            height: double.infinity,
-            color: surface.withValues(alpha: 0.75),
-            child: SafeArea(
-              child: Padding(
-                padding: const EdgeInsets.all(AppSpacing.lg),
-                child: Column(
-                  children: [
-                    Row(
-                      children: [
-                        CupertinoButton(
-                          padding: EdgeInsets.zero,
-                          onPressed: () => Navigator.pop(context),
-                          child: Icon(
-                            CupertinoIcons.xmark_circle_fill,
-                            color: context.appThemeColors.navBarInactive,
-                            size: 28,
-                          ),
-                        ),
-                        const Spacer(),
-                        Text(
-                          reference,
-                          style: TextStyle(
-                            fontSize: AppFontSize.body,
-                            fontWeight: AppFontWeight.semibold,
-                            color: label,
-                            decoration: TextDecoration.none,
-                          ),
-                        ),
-                        const Spacer(),
-                        CupertinoButton(
-                          padding: EdgeInsets.zero,
-                          onPressed: () async {
-                            final noteText = controller.text.trim();
-                            if (noteText.isEmpty) return;
-                            final now = DateTime.now();
-                            await NoteDatabase().addNote(
-                              Note(
-                                title: reference,
-                                content: noteText,
-                                verse: combinedText,
-                                verseReference: reference,
-                                book: book,
-                                chapter: chapter,
-                                verseNumber: verseNumbers.join(', '),
-                                date: now,
-                                isBookmark: false,
-                                isLocalOnly: true,
-                              ),
-                            );
-                            if (context.mounted) Navigator.pop(context);
-                            _showToast('Note saved');
-                          },
-                          child: Text(
-                            'Save',
-                            style: TextStyle(
-                              fontSize: AppFontSize.body,
-                              fontWeight: AppFontWeight.semibold,
-                              color: primary,
-                              decoration: TextDecoration.none,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: AppSpacing.sm),
-                    Container(
-                      height: 0.5,
-                      color: divider.withValues(alpha: 0.3),
-                    ),
-                    const SizedBox(height: AppSpacing.md),
-                    Expanded(
-                      child: CupertinoTextField(
-                        controller: controller,
-                        maxLines: null,
-                        expands: true,
-                        textAlignVertical: TextAlignVertical.top,
-                        placeholder: 'Add a personal note...',
-                        padding: const EdgeInsets.all(AppSpacing.md),
-                        decoration: BoxDecoration(
-                          color: (isDark
-                              ? context.appThemeColors.navBarInactive
-                              : surface).withValues(alpha: 0.3),
-                          borderRadius: AppRadius.mdBr,
-                          border: Border.all(
-                            color: divider.withValues(alpha: 0.15),
-                          ),
-                        ),
-                        style: TextStyle(
-                          color: label,
-                          decoration: TextDecoration.none,
-                        ),
-                        placeholderStyle: TextStyle(
-                          color: secondaryLabel,
-                          decoration: TextDecoration.none,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
+    AppBottomSheet.show(
+      context,
+      title: reference,
+      actions: [
+        TextButton(
+          onPressed: () async {
+            final noteText = controller.text.trim();
+            if (noteText.isEmpty) return;
+            final now = DateTime.now();
+            await NoteDatabase().addNote(
+              Note(
+                title: reference,
+                content: noteText,
+                verse: combinedText,
+                verseReference: reference,
+                book: book,
+                chapter: chapter,
+                verseNumber: verseNumbers.join(', '),
+                date: now,
+                isBookmark: false,
+                isLocalOnly: true,
               ),
+            );
+            if (context.mounted) Navigator.pop(context);
+            _showToast('Note saved');
+          },
+          child: Text(
+            'Save',
+            style: TextStyle(
+              fontWeight: FontWeight.bold,
+              color: primary,
             ),
+          ),
+        ),
+      ],
+      child: Padding(
+        padding: const EdgeInsets.all(AppSpacing.md),
+        child: TextField(
+          controller: controller,
+          maxLines: 8,
+          autofocus: true,
+          decoration: const InputDecoration(
+            hintText: 'Add a personal note...',
+            border: OutlineInputBorder(),
           ),
         ),
       ),

@@ -2,13 +2,13 @@ import 'dart:io';
 import 'dart:math';
 import 'dart:ui' as ui;
 
-import 'package:flutter/cupertino.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:fluttertoast/fluttertoast.dart';
 import 'package:gal/gal.dart';
 import 'package:openbible/theme/app_theme.dart';
-import 'package:openbible/widgets/glass_dialog.dart';
-import 'package:openbible/widgets/glass_navigation_bar.dart';
+import 'package:openbible/widgets/app_dialog.dart';
+import 'package:openbible/widgets/app_top_bar.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:provider/provider.dart';
 import 'package:share_plus/share_plus.dart';
@@ -181,7 +181,7 @@ class _ShareImageScreenState extends State<ShareImageScreen>
         return [
           const Color(0xFF000000),
           const Color(0xFF0A0A0A),
-          const Color(0xFF1A1A1A),
+          const Color(0xFF1A1A0A),
           const Color(0xFF2A2A2A),
         ];
     }
@@ -230,28 +230,25 @@ class _ShareImageScreenState extends State<ShareImageScreen>
 
   @override
   Widget build(BuildContext context) {
-    return CupertinoPageScaffold(
-      navigationBar: GlassNavigationBar(middle: Text("Share")),
-      child: Column(
+    return Scaffold(
+      appBar: const AppTopBar(titleText: "Share Verse Image"),
+      body: Column(
         children: [
           Expanded(
             child: SingleChildScrollView(
               child: Padding(
-                padding: const EdgeInsets.symmetric(vertical: 16),
+                padding: const EdgeInsets.symmetric(vertical: 24),
                 child: Center(
-                  child: Padding(
-                    padding: const EdgeInsets.only(top: 80),
-                    child: RepaintBoundary(
-                      key: _repaintKey,
-                      child: AnimatedBuilder(
-                        animation: Listenable.merge([
-                          _gradientAnimController,
-                          _particleAnimController,
-                        ]),
-                        builder: (context, _) {
-                          return _buildCard();
-                        },
-                      ),
+                  child: RepaintBoundary(
+                    key: _repaintKey,
+                    child: AnimatedBuilder(
+                      animation: Listenable.merge([
+                        _gradientAnimController,
+                        _particleAnimController,
+                      ]),
+                      builder: (context, _) {
+                        return _buildCard();
+                      },
                     ),
                   ),
                 ),
@@ -274,23 +271,23 @@ class _ShareImageScreenState extends State<ShareImageScreen>
       decoration: BoxDecoration(
         boxShadow: [
           BoxShadow(
-            color: CupertinoColors.black.withValues(alpha: 0.2),
+            color: Colors.black.withValues(alpha: 0.25),
             blurRadius: 20,
             offset: const Offset(0, 8),
           ),
         ],
       ),
       child: Stack(
-          children: [
-            Positioned.fill(child: _buildGradientBackground()),
-            Positioned.fill(child: _buildParticles()),
-            ConstrainedBox(
-              constraints: BoxConstraints(minHeight: minHeight),
-              child: _buildVerseContent(),
-            ),
-            if (_showWatermark) _buildWatermark(),
-          ],
-        ),
+        children: [
+          Positioned.fill(child: _buildGradientBackground()),
+          Positioned.fill(child: _buildParticles()),
+          ConstrainedBox(
+            constraints: BoxConstraints(minHeight: minHeight),
+            child: _buildVerseContent(),
+          ),
+          if (_showWatermark) _buildWatermark(),
+        ],
+      ),
     );
   }
 
@@ -411,42 +408,25 @@ class _ShareImageScreenState extends State<ShareImageScreen>
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  GestureDetector(
-                    onTap: _saveToDevice,
-                    child: Row(
-                      children: [
-                        Icon(CupertinoIcons.floppy_disk),
-                        SizedBox(width: 10),
-                        Text(
-                          "Save",
-                          textAlign: TextAlign.center,
-                          style: TextStyle(fontSize: 18),
-                        ),
-                      ],
+                  Expanded(
+                    child: OutlinedButton.icon(
+                      icon: const Icon(Icons.save_alt_rounded, size: 20),
+                      label: const Text("Save"),
+                      onPressed: _saveToDevice,
                     ),
                   ),
-                  GestureDetector(
-                    onTap: _captureAndShare,
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      crossAxisAlignment: CrossAxisAlignment.center,
-                      children: [
-                        Icon(CupertinoIcons.share),
-                        SizedBox(width: 10),
-                        Text(
-                          "Share",
-                          textAlign: TextAlign.center,
-                          style: TextStyle(fontSize: 18),
-                        ),
-                      ],
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: FilledButton.icon(
+                      icon: const Icon(Icons.share_rounded, size: 20),
+                      label: const Text("Share"),
+                      onPressed: _captureAndShare,
                     ),
                   ),
                 ],
               ),
-              const SizedBox(height: 13),
-
+              const SizedBox(height: 14),
               _buildSectionLabel('Theme', secondaryLabel),
               const SizedBox(height: 8),
               _buildThemeRow(),
@@ -473,13 +453,15 @@ class _ShareImageScreenState extends State<ShareImageScreen>
       text,
       style: TextStyle(
         fontSize: 13,
+        fontWeight: FontWeight.w600,
         color: secondaryLabel,
-        decoration: TextDecoration.none,
       ),
     );
   }
 
   Widget _buildThemeRow() {
+    final primary = Theme.of(context).colorScheme.primary;
+
     return SizedBox(
       height: 44,
       child: ListView.separated(
@@ -490,8 +472,9 @@ class _ShareImageScreenState extends State<ShareImageScreen>
           final theme = ImageTheme.values[i];
           final colors = _themeColorsForIndex(i);
           final isSelected = _selectedTheme == theme;
-          return GestureDetector(
+          return InkWell(
             onTap: () => setState(() => _selectedTheme = theme),
+            borderRadius: BorderRadius.circular(12),
             child: Container(
               width: 44,
               height: 44,
@@ -504,7 +487,7 @@ class _ShareImageScreenState extends State<ShareImageScreen>
                 ),
                 border: isSelected
                     ? Border.all(
-                        color: CupertinoTheme.of(context).primaryColor,
+                        color: primary,
                         width: 2.5,
                       )
                     : Border.all(
@@ -526,29 +509,16 @@ class _ShareImageScreenState extends State<ShareImageScreen>
         final isSelected = _selectedFormat == f;
         return Expanded(
           child: Padding(
-            padding: EdgeInsets.only(
-              left: f == ImageFormat.values.first ? 0 : 4,
-              right: f == ImageFormat.values.last ? 0 : 4,
-            ),
-            child: CupertinoButton(
-              padding: const EdgeInsets.symmetric(vertical: 8),
-              borderRadius: BorderRadius.circular(10),
-              color: isSelected
-                  ? CupertinoTheme.of(context).primaryColor
-                  : context.appThemeColors.cardBackground,
-              onPressed: () => setState(() => _selectedFormat = f),
-              child: Text(
-                f.name.toUpperCase(),
-                style: TextStyle(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w600,
-                  color: isSelected
-                      ? CupertinoTheme.of(context).primaryContrastingColor
-                      : label,
-                  decoration: TextDecoration.none,
-                ),
-              ),
-            ),
+            padding: const EdgeInsets.symmetric(horizontal: 4),
+            child: isSelected
+                ? FilledButton(
+                    onPressed: () => setState(() => _selectedFormat = f),
+                    child: Text(f.name.toUpperCase(), style: const TextStyle(fontSize: 12)),
+                  )
+                : OutlinedButton(
+                    onPressed: () => setState(() => _selectedFormat = f),
+                    child: Text(f.name.toUpperCase(), style: TextStyle(fontSize: 12, color: label)),
+                  ),
           ),
         );
       }).toList(),
@@ -557,7 +527,7 @@ class _ShareImageScreenState extends State<ShareImageScreen>
 
   Widget _buildFontChips(Color label) {
     return SizedBox(
-      height: 36,
+      height: 38,
       child: ListView.separated(
         scrollDirection: Axis.horizontal,
         itemCount: _fonts.length,
@@ -565,37 +535,16 @@ class _ShareImageScreenState extends State<ShareImageScreen>
         itemBuilder: (_, i) {
           final font = _fonts[i];
           final isSelected = _selectedFont == font;
-          return GestureDetector(
-            onTap: () => setState(() => _selectedFont = font),
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 14),
-              alignment: Alignment.center,
-              decoration: BoxDecoration(
-                color: isSelected
-                    ? CupertinoTheme.of(context).primaryColor
-                    : context.appThemeColors.cardBackground,
-                borderRadius: BorderRadius.circular(18),
-                border: isSelected
-                    ? null
-                    : Border.all(
-                        color: context.appThemeColors.divider.withValues(
-                          alpha: 0.3,
-                        ),
-                      ),
-              ),
-              child: Text(
-                font,
-                style: TextStyle(
-                  fontSize: 13,
-                  fontWeight: FontWeight.w500,
-                  fontFamily: font == 'System Default' ? null : font,
-                  color: isSelected
-                      ? CupertinoTheme.of(context).primaryContrastingColor
-                      : label,
-                  decoration: TextDecoration.none,
-                ),
+          return FilterChip(
+            label: Text(
+              font,
+              style: TextStyle(
+                fontFamily: font == 'System Default' ? null : font,
+                fontSize: 13,
               ),
             ),
+            selected: isSelected,
+            onSelected: (_) => setState(() => _selectedFont = font),
           );
         },
       ),
@@ -606,10 +555,7 @@ class _ShareImageScreenState extends State<ShareImageScreen>
     return Row(
       children: [
         Expanded(
-          child: CupertinoButton(
-            padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 12),
-            borderRadius: BorderRadius.circular(10),
-            color: context.appThemeColors.cardBackground,
+          child: OutlinedButton(
             onPressed: () {
               setState(() {
                 _selectedFontSize = switch (_selectedFontSize) {
@@ -630,16 +576,14 @@ class _ShareImageScreenState extends State<ShareImageScreen>
                   style: TextStyle(
                     fontSize: 13,
                     color: secondaryLabel,
-                    decoration: TextDecoration.none,
                   ),
                 ),
                 Text(
                   '${_selectedFontSize.toInt()}',
                   style: TextStyle(
                     fontSize: 14,
-                    fontWeight: FontWeight.w600,
+                    fontWeight: FontWeight.bold,
                     color: label,
-                    decoration: TextDecoration.none,
                   ),
                 ),
               ],
@@ -647,10 +591,7 @@ class _ShareImageScreenState extends State<ShareImageScreen>
           ),
         ),
         const SizedBox(width: 8),
-        CupertinoButton(
-          padding: const EdgeInsets.all(10),
-          borderRadius: BorderRadius.circular(10),
-          color: context.appThemeColors.cardBackground,
+        IconButton.outlined(
           onPressed: () => setState(() {
             _textAlign = switch (_textAlign) {
               TextAlign.left => TextAlign.center,
@@ -659,30 +600,27 @@ class _ShareImageScreenState extends State<ShareImageScreen>
               _ => TextAlign.center,
             };
           }),
-          child: Icon(
+          icon: Icon(
             switch (_textAlign) {
-              TextAlign.left => CupertinoIcons.text_alignleft,
-              TextAlign.center => CupertinoIcons.text_aligncenter,
-              TextAlign.right => CupertinoIcons.text_alignright,
-              _ => CupertinoIcons.text_aligncenter,
+              TextAlign.left => Icons.format_align_left_rounded,
+              TextAlign.center => Icons.format_align_center_rounded,
+              TextAlign.right => Icons.format_align_right_rounded,
+              _ => Icons.format_align_center_rounded,
             },
-            size: 18,
+            size: 20,
             color: label,
           ),
         ),
-        const SizedBox(width: 4),
-        CupertinoButton(
-          padding: const EdgeInsets.all(10),
-          borderRadius: BorderRadius.circular(10),
-          color: context.appThemeColors.cardBackground,
+        const SizedBox(width: 8),
+        IconButton.outlined(
           onPressed: () => setState(() => _showWatermark = !_showWatermark),
-          child: Icon(
+          icon: Icon(
             _showWatermark
-                ? CupertinoIcons.photo_on_rectangle
-                : CupertinoIcons.photo,
-            size: 18,
+                ? Icons.branding_watermark_rounded
+                : Icons.branding_watermark_outlined,
+            size: 20,
             color: _showWatermark
-                ? CupertinoTheme.of(context).primaryColor
+                ? Theme.of(context).colorScheme.primary
                 : context.appThemeColors.navBarInactive,
           ),
         ),
@@ -744,19 +682,19 @@ class _ShareImageScreenState extends State<ShareImageScreen>
       }
     } catch (e) {
       if (mounted) {
-        GlassDialog.show(
+        AppDialog.show(
           context,
           title: const Text('Error'),
           content: Text('Failed to save: $e'),
           actions: [
-            GlassDialogAction(
+            AppDialogAction(
               onPressed: () => Navigator.pop(context),
               child: const Text('OK'),
             ),
           ],
         );
       }
-    } finally {}
+    }
   }
 
   Future<void> _captureAndShare() async {
@@ -765,7 +703,6 @@ class _ShareImageScreenState extends State<ShareImageScreen>
           _repaintKey.currentContext?.findRenderObject()
               as RenderRepaintBoundary?;
       if (boundary == null) return;
-      await boundary.toImage(pixelRatio: 3.0);
       final image = await boundary.toImage(pixelRatio: 3.0);
       final byteData = await image.toByteData(format: ui.ImageByteFormat.png);
       if (byteData == null) return;
@@ -785,19 +722,19 @@ class _ShareImageScreenState extends State<ShareImageScreen>
       );
     } catch (e) {
       if (mounted) {
-        GlassDialog.show(
+        AppDialog.show(
           context,
           title: const Text('Error'),
           content: Text('Failed to share image: $e'),
           actions: [
-            GlassDialogAction(
+            AppDialogAction(
               onPressed: () => Navigator.pop(context),
               child: const Text('OK'),
             ),
           ],
         );
       }
-    } finally {}
+    }
   }
 }
 

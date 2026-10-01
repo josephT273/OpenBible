@@ -1,8 +1,8 @@
-import 'dart:ui' as ui;
-import 'package:flutter/cupertino.dart';
+import 'package:flutter/material.dart';
 import 'package:openbible/theme/app_theme.dart';
 import 'package:openbible/theme/tokens.dart';
 
+/// Legacy GlassButton migrated to solid surface without glassmorphic blur.
 class GlassButton extends StatelessWidget {
   final Widget child;
   final VoidCallback? onPressed;
@@ -26,30 +26,23 @@ class GlassButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final themeColors = context.appThemeColors;
-    final baseColor = color ?? CupertinoTheme.of(context).primaryColor;
-    
-    final double activeOpacity = opacity ?? GlassTokens.opacity;
-    final double activeBlur = blurSigma ?? GlassTokens.blurSigma;
-    final double radius = borderRadius ?? GlassRadius.medium;
-    
-    final borderCol = themeColors.divider.withValues(alpha: GlassTokens.borderOpacity);
+    final baseColor = color ?? Theme.of(context).colorScheme.primary;
+    final double radius = borderRadius ?? AppRadius.md;
+    final borderCol = themeColors.divider.withValues(alpha: 0.3);
 
-    return CupertinoButton(
-      padding: EdgeInsets.zero,
-      onPressed: onPressed,
-      child: ClipRRect(
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
         borderRadius: BorderRadius.circular(radius),
-        child: BackdropFilter(
-          filter: ui.ImageFilter.blur(sigmaX: activeBlur, sigmaY: activeBlur),
-          child: Container(
-            padding: padding ?? const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
-            decoration: BoxDecoration(
-              color: baseColor.withValues(alpha: activeOpacity),
-              borderRadius: BorderRadius.circular(radius),
-              border: Border.all(color: borderCol, width: 0.5),
-            ),
-            child: child,
+        onTap: onPressed,
+        child: Container(
+          padding: padding ?? const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
+          decoration: BoxDecoration(
+            color: baseColor,
+            borderRadius: BorderRadius.circular(radius),
+            border: Border.all(color: borderCol, width: 0.5),
           ),
+          child: child,
         ),
       ),
     );

@@ -1,5 +1,4 @@
-
-import 'package:flutter/cupertino.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:openbible/theme/app_theme.dart';
 import 'package:openbible/theme/tokens.dart';
@@ -39,9 +38,8 @@ class FloatingTabBar extends StatelessWidget {
               final item = items[i];
               final isSelected = currentIndex == i;
               return Expanded(
-                child: CupertinoButton(
-                  padding: EdgeInsets.zero,
-                  onPressed: () {
+                child: InkResponse(
+                  onTap: () {
                     HapticFeedback.lightImpact();
                     onTab(i);
                   },
@@ -95,7 +93,7 @@ class FloatingTabBar extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 3, vertical: 1),
       decoration: BoxDecoration(
-        color: CupertinoColors.systemYellow,
+        color: Colors.amber.shade700,
         borderRadius: BorderRadius.circular(AppRadius.xs),
       ),
       child: Text(
@@ -103,6 +101,7 @@ class FloatingTabBar extends StatelessWidget {
         style: const TextStyle(
           fontSize: 8,
           fontWeight: FontWeight.bold,
+          color: Colors.white,
           decoration: TextDecoration.none,
         ),
       ),
