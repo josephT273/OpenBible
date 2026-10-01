@@ -8,7 +8,6 @@ environment:
 
 dependencies:
   crypto: ^3.0.7
-  cupertino_icons: ^1.0.8
   drift: ^2.18.0
   flutter:
     sdk: flutter
