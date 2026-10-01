@@ -738,76 +738,95 @@ class _BibleScreenState extends State<BibleScreen> with WidgetsBindingObserver {
                       onPressed: () => readingMode.toggleReadingMode(),
                     ),
                   ]
-                : [
-                    IconButton(
-                      icon: Icon(
-                        _splitMode
-                            ? Icons.splitscreen
-                            : Icons.vertical_split,
-                        color: primary,
-                      ),
-                      tooltip: "Split Mode",
-                      onPressed: _toggleSplitMode,
-                    ),
-                    IconButton(
-                      icon: Icon(
-                        Icons.bookmark_outline,
-                        color: primary,
-                      ),
-                      tooltip: "Bookmarks",
-                      onPressed: () async {
-                        final result = await Navigator.pushNamed(
-                          context,
-                          AppRoutes.bookmarks,
-                        );
-                        if (result is Map &&
-                            result['navigateToVerse'] == true) {
-                          _checkForSearchVerse();
-                        }
-                      },
-                    ),
-                    IconButton(
-                      icon: Icon(
-                        Icons.chrome_reader_mode_outlined,
-                        color: primary,
-                      ),
-                      tooltip: "Reading Mode",
-                      onPressed: () => readingMode.toggleReadingMode(),
-                    ),
-                  ],
+                : _splitMode
+                    ? [
+                        IconButton(
+                          icon: Icon(
+                            _isVertical
+                                ? Icons.view_column_rounded
+                                : Icons.view_agenda_rounded,
+                            color: primary,
+                          ),
+                          tooltip: _isVertical
+                              ? "Side-by-side view"
+                              : "Stacked view",
+                          onPressed: () =>
+                              setState(() => _isVertical = !_isVertical),
+                        ),
+                        IconButton(
+                          icon: Icon(
+                            Icons.close_rounded,
+                            color: primary,
+                          ),
+                          tooltip: "Close Split View",
+                          onPressed: _toggleSplitMode,
+                        ),
+                      ]
+                    : [
+                        IconButton(
+                          icon: Icon(
+                            Icons.vertical_split_rounded,
+                            color: primary,
+                          ),
+                          tooltip: "Split Mode",
+                          onPressed: _toggleSplitMode,
+                        ),
+                        IconButton(
+                          icon: Icon(
+                            Icons.bookmark_outline_rounded,
+                            color: primary,
+                          ),
+                          tooltip: "Bookmarks",
+                          onPressed: () async {
+                            final result = await Navigator.pushNamed(
+                              context,
+                              AppRoutes.bookmarks,
+                            );
+                            if (result is Map &&
+                                result['navigateToVerse'] == true) {
+                              _checkForSearchVerse();
+                            }
+                          },
+                        ),
+                        IconButton(
+                          icon: Icon(
+                            Icons.chrome_reader_mode_outlined,
+                            color: primary,
+                          ),
+                          tooltip: "Reading Mode",
+                          onPressed: () => readingMode.toggleReadingMode(),
+                        ),
+                      ],
           ),
           body: SafeArea(
             child: _splitMode
                 ? _buildSplitLayout(book, chapter, primary, label, secondaryLabel, effectiveFontSize, fontSettings.getFontFamily() ?? '')
-                : Stack(
+                : Column(
                     children: [
-                      Positioned.fill(
-                        child: Column(
-                          children: [
-                            Expanded(
-                              child: GestureDetector(
-                                onScaleStart: (_) =>
-                                    _pinchStartSize = fontSettings.fontSize,
-                                onScaleUpdate: (details) {
-                                  if (details.pointerCount >= 2) {
-                                    final newSize =
-                                        (_pinchStartSize *
-                                                (1.0 + (details.scale - 1.0) * 0.5))
-                                            .clamp(
-                                              FontSettingsProvider.minFontSize,
-                                              FontSettingsProvider.maxFontSize,
-                                            );
-                                    fontSettings.setFontSizePreview(newSize);
-                                  }
-                                },
-                                onScaleEnd: (_) {
-                                  fontSettings.saveFontSize();
-                                },
-                                child: ListView.builder(
+                      Expanded(
+                        child: GestureDetector(
+                          onScaleStart: (_) =>
+                              _pinchStartSize = fontSettings.fontSize,
+                          onScaleUpdate: (details) {
+                            if (details.pointerCount >= 2) {
+                              final newSize =
+                                  (_pinchStartSize *
+                                          (1.0 + (details.scale - 1.0) * 0.5))
+                                      .clamp(
+                                        FontSettingsProvider.minFontSize,
+                                        FontSettingsProvider.maxFontSize,
+                                      );
+                              fontSettings.setFontSizePreview(newSize);
+                            }
+                          },
+                          onScaleEnd: (_) {
+                            fontSettings.saveFontSize();
+                          },
+                          child: ListView.builder(
                             controller: _scrollController,
-                            padding: EdgeInsets.only(
-                              bottom:
-                                  MediaQuery.of(context).padding.bottom + 200,
+                            padding: const EdgeInsets.symmetric(
+                              vertical: AppSpacing.sm,
+                              horizontal: AppSpacing.sm,
                             ),
                             itemCount: chapter.verses.length + 1,
                             itemBuilder: (context, index) {
@@ -1032,17 +1051,10 @@ class _BibleScreenState extends State<BibleScreen> with WidgetsBindingObserver {
                           ),
                         ),
                       ),
+                      if (!isReadingMode || _multiSelectMode)
+                        _buildBottomBar(book, chapter),
                     ],
                   ),
-                ),
-                Align(
-                  alignment: Alignment.bottomCenter,
-                  child: !isReadingMode || _multiSelectMode
-                      ? _buildBottomBar(book, chapter)
-                      : const SizedBox.shrink(),
-                ),
-              ],
-            ),
           ),
         );
       },
@@ -1131,78 +1143,89 @@ class _BibleScreenState extends State<BibleScreen> with WidgetsBindingObserver {
     );
   }
 
-  Widget _navBtn(IconData icon, Color color, VoidCallback? onTap) {
-    final disabled = color == context.appThemeColors.navBarInactive;
-    return IconButton(
-      padding: const EdgeInsets.all(AppSpacing.sm + 2),
-      onPressed: onTap,
-      icon: Icon(
-        icon,
-        size: AppIconSize.medium,
-        color: disabled ? context.appThemeColors.navBarInactive : color,
-      ),
-    );
-  }
-
-  Widget _buildSplitLayout(BibleBook book, BibleChapter chapter, Color primary, Color label, Color secondaryLabel, double effectiveFontSize, String fontFamily) {
+  Widget _buildSplitLayout(
+    BibleBook book,
+    BibleChapter chapter,
+    Color primary,
+    Color label,
+    Color secondaryLabel,
+    double effectiveFontSize,
+    String fontFamily,
+  ) {
     return Column(
       children: [
         Expanded(
-          child: Stack(
-            children: [
-              _isVertical
-                  ? Column(
-                      children: [
-                        Expanded(flex: (_flexA * 1000).toInt(), child: _buildSplitPane(true, primary, label, secondaryLabel, effectiveFontSize, fontFamily, scrollController: _splitScrollA)),
-                        _buildSplitDivider(true),
-                        Expanded(flex: (_flexB * 1000).toInt(), child: _buildSplitPane(false, primary, label, secondaryLabel, effectiveFontSize, fontFamily, scrollController: _splitScrollB)),
-                      ],
-                    )
-                  : Row(
-                      children: [
-                        Expanded(flex: (_flexA * 1000).toInt(), child: _buildSplitPane(true, primary, label, secondaryLabel, effectiveFontSize, fontFamily, scrollController: _splitScrollA)),
-                        _buildSplitDivider(false),
-                        Expanded(flex: (_flexB * 1000).toInt(), child: _buildSplitPane(false, primary, label, secondaryLabel, effectiveFontSize, fontFamily, scrollController: _splitScrollB)),
-                      ],
-                    ),
-              Positioned(
-                top: 4,
-                left: 0,
-                right: 0,
-                child: Center(
-                  child: GestureDetector(
-                    onTap: () => setState(() => _isVertical = !_isVertical),
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
-                      decoration: BoxDecoration(
-                        color: context.appThemeColors.surface,
-                        borderRadius: BorderRadius.circular(12),
-                        border: Border.all(
-                          color: context.appThemeColors.divider.withValues(alpha: 0.3),
-                        ),
-                      ),
-                      child: Icon(
-                        _isVertical
-                            ? Icons.splitscreen
-                            : Icons.vertical_split,
-                        size: AppIconSize.small + 2,
-                        color: primary,
+          child: _isVertical
+              ? Column(
+                  children: [
+                    Expanded(
+                      flex: (_flexA * 1000).toInt(),
+                      child: _buildSplitPane(
+                        true,
+                        book,
+                        primary,
+                        label,
+                        secondaryLabel,
+                        effectiveFontSize,
+                        fontFamily,
+                        scrollController: _splitScrollA,
                       ),
                     ),
-                  ),
+                    _buildSplitDivider(true),
+                    Expanded(
+                      flex: (_flexB * 1000).toInt(),
+                      child: _buildSplitPane(
+                        false,
+                        book,
+                        primary,
+                        label,
+                        secondaryLabel,
+                        effectiveFontSize,
+                        fontFamily,
+                        scrollController: _splitScrollB,
+                      ),
+                    ),
+                  ],
+                )
+              : Row(
+                  children: [
+                    Expanded(
+                      flex: (_flexA * 1000).toInt(),
+                      child: _buildSplitPane(
+                        true,
+                        book,
+                        primary,
+                        label,
+                        secondaryLabel,
+                        effectiveFontSize,
+                        fontFamily,
+                        scrollController: _splitScrollA,
+                      ),
+                    ),
+                    _buildSplitDivider(false),
+                    Expanded(
+                      flex: (_flexB * 1000).toInt(),
+                      child: _buildSplitPane(
+                        false,
+                        book,
+                        primary,
+                        label,
+                        secondaryLabel,
+                        effectiveFontSize,
+                        fontFamily,
+                        scrollController: _splitScrollB,
+                      ),
+                    ),
+                  ],
                 ),
-              ),
-            ],
-          ),
         ),
-        _buildNavBar(book, chapter),
+        _buildBottomBar(book, chapter),
       ],
     );
   }
 
   Widget _buildSplitDivider(bool vertical) {
-    final divider = context.appThemeColors.divider;
-    final handle = context.appThemeColors.navBarInactive;
+    final colorScheme = Theme.of(context).colorScheme;
 
     if (vertical) {
       return GestureDetector(
@@ -1216,14 +1239,22 @@ class _BibleScreenState extends State<BibleScreen> with WidgetsBindingObserver {
           });
         },
         child: Container(
-          height: 10,
-          color: divider.withValues(alpha: 0.2),
+          height: 16,
+          decoration: BoxDecoration(
+            color: colorScheme.surfaceContainer,
+            border: Border.symmetric(
+              horizontal: BorderSide(
+                color: colorScheme.outlineVariant.withValues(alpha: 0.3),
+                width: 0.5,
+              ),
+            ),
+          ),
           child: Center(
             child: Container(
-              width: 40,
-              height: 3,
+              width: 36,
+              height: 4,
               decoration: BoxDecoration(
-                color: handle,
+                color: colorScheme.outlineVariant,
                 borderRadius: BorderRadius.circular(2),
               ),
             ),
@@ -1243,14 +1274,22 @@ class _BibleScreenState extends State<BibleScreen> with WidgetsBindingObserver {
         });
       },
       child: Container(
-        width: 10,
-        color: divider.withValues(alpha: 0.2),
+        width: 16,
+        decoration: BoxDecoration(
+          color: colorScheme.surfaceContainer,
+          border: Border.symmetric(
+            vertical: BorderSide(
+              color: colorScheme.outlineVariant.withValues(alpha: 0.3),
+              width: 0.5,
+            ),
+          ),
+        ),
         child: Center(
           child: Container(
-            width: 3,
-            height: 40,
+            width: 4,
+            height: 36,
             decoration: BoxDecoration(
-              color: handle,
+              color: colorScheme.outlineVariant,
               borderRadius: BorderRadius.circular(2),
             ),
           ),
@@ -1259,37 +1298,72 @@ class _BibleScreenState extends State<BibleScreen> with WidgetsBindingObserver {
     );
   }
 
-  Widget _buildSplitPane(bool isA, Color primary, Color label, Color secondaryLabel, double effectiveFontSize, String fontFamily, {ScrollController? scrollController}) {
+  Widget _buildSplitPane(
+    bool isA,
+    BibleBook currentBook,
+    Color primary,
+    Color label,
+    Color secondaryLabel,
+    double effectiveFontSize,
+    String fontFamily, {
+    ScrollController? scrollController,
+  }) {
     final future = isA ? bibleFuture : _futureB;
     final version = isA ? currentVersionId : _versionB;
     final versionLabel = version.replaceAll('.sqlite', '').toUpperCase();
+    final colorScheme = Theme.of(context).colorScheme;
 
     return Column(
       children: [
-        Align(
-          alignment: Alignment.centerRight,
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(0, 2, 4, 0),
-            child: GestureDetector(
-              onTap: () => _pickVersion(isA),
-              child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
-                decoration: BoxDecoration(
-                  color: primary.withValues(alpha: 0.1),
-                  borderRadius: BorderRadius.circular(4),
-                ),
-                child: Text(
-                  versionLabel,
-                  style: TextStyle(
-                    fontSize: effectiveFontSize * 0.7,
-                    fontWeight: AppFontWeight.semibold,
-                    color: primary,
-                    decoration: TextDecoration.none,
-                    fontFamily: fontFamily.isNotEmpty ? fontFamily : null,
-                  ),
-                ),
+        Container(
+          height: 42,
+          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm),
+          decoration: BoxDecoration(
+            color: colorScheme.surfaceContainerLow,
+            border: Border(
+              bottom: BorderSide(
+                color: colorScheme.outlineVariant.withValues(alpha: 0.3),
+                width: 0.5,
               ),
             ),
+          ),
+          child: Row(
+            children: [
+              Expanded(
+                child: Text(
+                  '${currentBook.title} ${selectedChapter + 1}',
+                  style: TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                    color: label,
+                  ),
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+              ActionChip(
+                label: Text(
+                  versionLabel,
+                  style: TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.bold,
+                    color: colorScheme.primary,
+                  ),
+                ),
+                avatar: Icon(
+                  Icons.menu_book_rounded,
+                  size: 14,
+                  color: colorScheme.primary,
+                ),
+                backgroundColor: colorScheme.surfaceContainerHigh,
+                side: BorderSide(
+                  color: colorScheme.outlineVariant.withValues(alpha: 0.4),
+                  width: 0.5,
+                ),
+                visualDensity: VisualDensity.compact,
+                padding: const EdgeInsets.symmetric(horizontal: 4),
+                onPressed: () => _pickVersion(isA),
+              ),
+            ],
           ),
         ),
         Expanded(
@@ -1303,52 +1377,56 @@ class _BibleScreenState extends State<BibleScreen> with WidgetsBindingObserver {
               if (book == null || book.chapters.isEmpty) {
                 return const SizedBox.shrink();
               }
-              final chap = book.chapters[selectedChapter.clamp(0, book.chapters.length - 1)];
+              final chap = book.chapters[
+                  selectedChapter.clamp(0, book.chapters.length - 1)];
               return ListView.builder(
                 controller: scrollController,
                 padding: const EdgeInsets.fromLTRB(
                   AppSpacing.sm,
-                  0,
                   AppSpacing.sm,
-                  AppSpacing.xxl,
+                  AppSpacing.sm,
+                  AppSpacing.lg,
                 ),
                 itemCount: chap.verses.length,
                 itemBuilder: (_, i) {
                   final v = chap.verses[i];
                   return Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 2),
+                    padding: const EdgeInsets.symmetric(vertical: 3),
                     child: Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 5,
+                            vertical: 2,
+                          ),
                           decoration: BoxDecoration(
                             color: primary.withValues(alpha: 0.08),
                             borderRadius: BorderRadius.circular(4),
                           ),
-                            child: Text(
-                              v.verse,
-                              style: TextStyle(
-                                fontSize: effectiveFontSize * 0.75,
-                                fontWeight: AppFontWeight.bold,
-                                color: primary,
-                                decoration: TextDecoration.none,
-                                fontFamily: fontFamily.isNotEmpty ? fontFamily : null,
-                              ),
+                          child: Text(
+                            v.verse,
+                            style: TextStyle(
+                              fontSize: effectiveFontSize * 0.75,
+                              fontWeight: AppFontWeight.bold,
+                              color: primary,
+                              fontFamily:
+                                  fontFamily.isNotEmpty ? fontFamily : null,
                             ),
                           ),
-                          const SizedBox(width: AppSpacing.xs),
-                          Expanded(
-                            child: Text(
-                              v.text.replaceAll(RegExp(r'\{[HG]\d+\}'), ''),
-                              style: TextStyle(
-                                fontSize: effectiveFontSize,
-                                color: label,
-                                height: 1.5,
-                                decoration: TextDecoration.none,
-                                fontFamily: fontFamily.isNotEmpty ? fontFamily : null,
-                              ),
+                        ),
+                        const SizedBox(width: AppSpacing.sm),
+                        Expanded(
+                          child: Text(
+                            v.text.replaceAll(RegExp(r'\{[HG]\d+\}'), ''),
+                            style: TextStyle(
+                              fontSize: effectiveFontSize,
+                              color: label,
+                              height: 1.5,
+                              fontFamily:
+                                  fontFamily.isNotEmpty ? fontFamily : null,
                             ),
+                          ),
                         ),
                       ],
                     ),
@@ -1366,139 +1444,127 @@ class _BibleScreenState extends State<BibleScreen> with WidgetsBindingObserver {
     if (_multiSelectMode) {
       return _buildSelectionBar(book, chapter);
     }
-    return AnimatedSlide(
-      offset: _isVisible ? Offset.zero : const Offset(0, 1),
-      duration: const Duration(milliseconds: 250),
+    return AnimatedSize(
+      duration: const Duration(milliseconds: 200),
       curve: Curves.easeInOut,
-      child: AnimatedOpacity(
-        opacity: _isVisible ? 1.0 : 0.0,
-        duration: const Duration(milliseconds: 200),
-        child: _buildNavBar(book, chapter),
-      ),
+      child: _isVisible
+          ? _buildNavBar(book, chapter)
+          : const SizedBox.shrink(),
     );
   }
 
   Widget _buildNavBar(BibleBook book, BibleChapter chapter) {
-    final themeColors = context.appThemeColors;
-    final isDark = themeColors.brightness == Brightness.dark;
-    final isWide = MediaQuery.of(context).size.width >= 600;
-    return Padding(
-      padding: EdgeInsets.only(
-        left: AppSpacing.lg,
-        right: AppSpacing.lg,
-        bottom: isWide
-            ? MediaQuery.of(context).padding.bottom + AppSpacing.sm
-            : MediaQuery.of(context).padding.bottom + AppSpacing.xl + 30,
-      ),
-      child: Container(
-        height: 56,
-        decoration: BoxDecoration(
-          color: themeColors.navBarBackground,
-          borderRadius: AppRadius.xlBr,
-          border: Border.all(
-            color: themeColors.divider.withValues(alpha: 0.2),
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+    final canPrev = selectedChapter > 0;
+    final canNext = selectedChapter < book.chapters.length - 1;
+
+    return Container(
+      height: 56,
+      decoration: BoxDecoration(
+        color: colorScheme.surfaceContainer,
+        border: Border(
+          top: BorderSide(
+            color: colorScheme.outlineVariant.withValues(alpha: 0.4),
+            width: 1.0,
           ),
-          boxShadow: AppShadows.md(Colors.black),
         ),
-        child: SafeArea(
-              top: false,
-              child: SizedBox(
-                height: 56,
-                child: Row(
-                  children: [
-                    const SizedBox(width: AppSpacing.xs),
-                    _navBtn(
-                      Icons.history,
-                      _recentVerses.isNotEmpty
-                          ? themeColors.navBarActive
-                          : themeColors.navBarInactive,
-                      _recentVerses.isNotEmpty
-                          ? () => _showRecentModal()
-                          : null,
-                    ),
-                    _navBtn(
-                      Icons.chevron_left,
-                      selectedChapter > 0
-                          ? themeColors.navBarActive
-                          : themeColors.navBarInactive,
-                      selectedChapter > 0
-                          ? () => _setBibleState(
-                              bookKey: currentBookKey,
-                              chapter: selectedChapter - 1,
-                              versionId: currentVersionId,
-                            )
-                          : null,
-                    ),
-                    Expanded(
-                      child: GestureDetector(
-                        onTap: () async {
-                          final result = await Navigator.pushNamed(
-                            context,
-                            AppRoutes.books,
-                          );
-                          if (result != null && result is Map) {
-                            _setBibleState(
-                              bookKey: result["bookFile"] as int,
-                              chapter: (result["chapter"] as int) - 1,
-                              versionId: result["versionId"] as String,
-                            );
-                          }
-                        },
-                        child: Container(
-                          height: 34,
-                          margin: const EdgeInsets.symmetric(
-                            vertical: AppSpacing.sm,
-                          ),
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: AppSpacing.lg,
-                          ),
-                          decoration: BoxDecoration(
-                            color: isDark
-                                ? themeColors.navBarInactive.withValues(
-                                    alpha: 0.25,
-                                  )
-                                : themeColors.surface,
-                            borderRadius: BorderRadius.circular(17),
-                            border: Border.all(
-                              color: themeColors.divider.withValues(
-                                alpha: 0.2,
-                              ),
-                            ),
-                          ),
-                          alignment: Alignment.center,
-                          child: Text(
-                            '${book.title}  ·  ${selectedChapter + 1} / ${book.chapters.length}',
-                            style: TextStyle(
-                              fontSize: AppFontSize.caption + 1,
-                              fontWeight: AppFontWeight.semibold,
-                              color: themeColors.navBarActive,
-                              decoration: TextDecoration.none,
-                            ),
-                          ),
+      ),
+      child: SafeArea(
+        top: false,
+        bottom: false,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm),
+          child: Row(
+            children: [
+              IconButton(
+                icon: const Icon(Icons.history_rounded),
+                tooltip: 'Recent Chapters',
+                onPressed: _recentVerses.isNotEmpty ? () => _showRecentModal() : null,
+              ),
+              IconButton(
+                icon: const Icon(Icons.chevron_left_rounded),
+                tooltip: 'Previous Chapter',
+                onPressed: canPrev
+                    ? () => _setBibleState(
+                          bookKey: currentBookKey,
+                          chapter: selectedChapter - 1,
+                          versionId: currentVersionId,
+                        )
+                    : null,
+              ),
+              Expanded(
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xs, vertical: 8),
+                  child: FilledButton.tonal(
+                    style: FilledButton.styleFrom(
+                      backgroundColor: colorScheme.surfaceContainerHigh,
+                      foregroundColor: colorScheme.onSurface,
+                      elevation: 0,
+                      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: AppRadius.fullBr,
+                        side: BorderSide(
+                          color: colorScheme.outlineVariant.withValues(alpha: 0.5),
+                          width: 1,
                         ),
                       ),
                     ),
-                    _navBtn(
-                      Icons.chevron_right,
-                      selectedChapter < book.chapters.length - 1
-                          ? themeColors.navBarActive
-                          : themeColors.navBarInactive,
-                      selectedChapter < book.chapters.length - 1
-                          ? () => _setBibleState(
-                              bookKey: currentBookKey,
-                              chapter: selectedChapter + 1,
-                              versionId: currentVersionId,
-                            )
-                          : null,
+                    onPressed: () async {
+                      final result = await Navigator.pushNamed(
+                        context,
+                        AppRoutes.books,
+                      );
+                      if (result != null && result is Map) {
+                        _setBibleState(
+                          bookKey: result["bookFile"] as int,
+                          chapter: (result["chapter"] as int) - 1,
+                          versionId: result["versionId"] as String,
+                        );
+                      }
+                    },
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Flexible(
+                          child: Text(
+                            '${book.title}  ·  ${selectedChapter + 1} / ${book.chapters.length}',
+                            style: const TextStyle(
+                              fontSize: 13,
+                              fontWeight: FontWeight.w600,
+                            ),
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                        const SizedBox(width: 4),
+                        Icon(
+                          Icons.arrow_drop_down_rounded,
+                          size: 20,
+                          color: colorScheme.primary,
+                        ),
+                      ],
                     ),
-                    const SizedBox(width: AppSpacing.xs),
-                  ],
+                  ),
                 ),
               ),
+              IconButton(
+                icon: const Icon(Icons.chevron_right_rounded),
+                tooltip: 'Next Chapter',
+                onPressed: canNext
+                    ? () => _setBibleState(
+                          bookKey: currentBookKey,
+                          chapter: selectedChapter + 1,
+                          versionId: currentVersionId,
+                        )
+                    : null,
               ),
-            ),
-          );
-        }
+            ],
+          ),
+        ),
+      ),
+    );
+  }
 
   Widget _buildCreditFooter(BuildContext context, FontSettingsProvider fontSettings) {
     final version = context.watch<BibleProvider>().currentVersion;
@@ -1564,25 +1630,19 @@ class _BibleScreenState extends State<BibleScreen> with WidgetsBindingObserver {
     final ref = firstRef == lastRef
         ? firstRef
         : '$firstRef-${selectedVerses.last.verse}';
-    final isWide = MediaQuery.of(context).size.width >= 600;
 
-    return Padding(
-      padding: isWide
-          ? const EdgeInsets.only(bottom: 0)
-          : const EdgeInsets.only(bottom: 60),
-      child: VerseSelectionBar(
-        count: _selectedIndices.length,
-        combinedText: combinedText,
-        reference: ref,
-        book: book.title,
-        chapter: selectedChapter + 1,
-        bookKey: currentBookKey,
-        versionId: currentVersionId,
-        verseNumbers: sorted.map((i) => chapter.verses[i].verse).toList(),
-        onExit: _exitMultiSelect,
-        onBookmarkWithColor: (int argb) =>
-            _bookmarkSelectionWithColor(selectedVerses, book.title, argb),
-      ),
+    return VerseSelectionBar(
+      count: _selectedIndices.length,
+      combinedText: combinedText,
+      reference: ref,
+      book: book.title,
+      chapter: selectedChapter + 1,
+      bookKey: currentBookKey,
+      versionId: currentVersionId,
+      verseNumbers: sorted.map((i) => chapter.verses[i].verse).toList(),
+      onExit: _exitMultiSelect,
+      onBookmarkWithColor: (int argb) =>
+          _bookmarkSelectionWithColor(selectedVerses, book.title, argb),
     );
   }
 

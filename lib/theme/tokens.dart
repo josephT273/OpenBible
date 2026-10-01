@@ -34,6 +34,7 @@ class AppRadius {
   static BorderRadius get mdBr => BorderRadius.circular(md);
   static BorderRadius get lgBr => BorderRadius.circular(lg);
   static BorderRadius get xlBr => BorderRadius.circular(xl);
+  static BorderRadius get fullBr => BorderRadius.circular(full);
 }
 
 // ─── Shadow / Elevation ─────────────────────────────────────────────────────

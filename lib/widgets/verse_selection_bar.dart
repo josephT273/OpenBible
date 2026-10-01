@@ -40,31 +40,36 @@ class VerseSelectionBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final primary = Theme.of(context).colorScheme.primary;
+    final theme = Theme.of(context);
+    final primary = theme.colorScheme.primary;
 
-    return Padding(
-      padding: EdgeInsets.only(
-        left: AppSpacing.lg,
-        right: AppSpacing.lg,
-        bottom: MediaQuery.of(context).padding.bottom + AppSpacing.sm,
-      ),
-      child: Container(
-        decoration: BoxDecoration(
-          color: context.appThemeColors.surface,
-          borderRadius: AppRadius.xlBr,
-          border: Border.all(
-            color: context.appThemeColors.divider.withValues(alpha: 0.3),
+    return Container(
+      decoration: BoxDecoration(
+        color: theme.colorScheme.surfaceContainerHigh,
+        border: Border(
+          top: BorderSide(
+            color: theme.colorScheme.outlineVariant.withValues(alpha: 0.4),
+            width: 1.0,
           ),
-          boxShadow: AppShadows.lg(Colors.black),
         ),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.08),
+            blurRadius: 8,
+            offset: const Offset(0, -2),
+          ),
+        ],
+      ),
+      child: SafeArea(
+        top: false,
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
             _buildHeader(context, primary),
-            Container(
-              height: 0.5,
-              margin: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
-              color: context.appThemeColors.divider.withValues(alpha: 0.2),
+            Divider(
+              height: 1,
+              thickness: 1,
+              color: theme.colorScheme.outlineVariant.withValues(alpha: 0.3),
             ),
             _buildActions(context, primary),
           ],
@@ -74,39 +79,42 @@ class VerseSelectionBar extends StatelessWidget {
   }
 
   Widget _buildHeader(BuildContext context, Color primary) {
+    final theme = Theme.of(context);
     final label = context.appThemeColors.textPrimary;
-    final secondaryLabel = context.appThemeColors.textSecondary;
 
     return Padding(
       padding: const EdgeInsets.fromLTRB(
-        AppSpacing.lg,
-        AppSpacing.sm,
-        AppSpacing.sm,
-        AppSpacing.sm,
+        AppSpacing.md,
+        AppSpacing.xs,
+        AppSpacing.xs,
+        AppSpacing.xs,
       ),
       child: Row(
         children: [
           Container(
-            width: 36,
-            height: 36,
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
             decoration: BoxDecoration(
-              color: primary.withValues(alpha: 0.1),
-              borderRadius: AppRadius.smBr,
+              color: theme.colorScheme.primaryContainer,
+              borderRadius: BorderRadius.circular(16),
             ),
-            child: Icon(
-              Icons.check_box_outlined,
-              size: 18,
-              color: primary,
-            ),
-          ),
-          const SizedBox(width: AppSpacing.sm),
-          Text(
-            '$count selected',
-            style: TextStyle(
-              fontSize: AppFontSize.caption + 2,
-              fontWeight: AppFontWeight.semibold,
-              color: label,
-              decoration: TextDecoration.none,
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(
+                  Icons.check_circle_rounded,
+                  size: 16,
+                  color: theme.colorScheme.primary,
+                ),
+                const SizedBox(width: 6),
+                Text(
+                  '$count',
+                  style: TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.bold,
+                    color: theme.colorScheme.onPrimaryContainer,
+                  ),
+                ),
+              ],
             ),
           ),
           const SizedBox(width: AppSpacing.md),
@@ -114,20 +122,20 @@ class VerseSelectionBar extends StatelessWidget {
             child: Text(
               reference,
               style: TextStyle(
-                fontSize: AppFontSize.caption,
-                color: secondaryLabel,
-                decoration: TextDecoration.none,
+                fontSize: 14,
+                fontWeight: FontWeight.w600,
+                color: label,
               ),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
             ),
           ),
           IconButton(
-            icon: Icon(
-              Icons.close,
+            icon: const Icon(
+              Icons.close_rounded,
               size: AppIconSize.medium,
-              color: context.appThemeColors.navBarInactive,
             ),
+            tooltip: 'Clear selection',
             onPressed: onExit,
           ),
         ],
@@ -154,23 +162,27 @@ class VerseSelectionBar extends StatelessWidget {
               children: [
                 const SizedBox(width: AppSpacing.sm),
                 ...kAvailableBookmarkColors.map(
-                  (c) => GestureDetector(
-                    onTap: () {
-                      _haptic();
-                      onBookmarkWithColor(c.toARGB32());
-                    },
-                    child: Container(
-                      width: 35,
-                      height: 35,
-                      margin: const EdgeInsets.only(right: AppSpacing.sm),
-                      decoration: BoxDecoration(
-                        color: c,
-                        shape: BoxShape.circle,
-                        border: Border.all(
-                          color: context.appThemeColors.divider.withValues(
-                            alpha: 0.2,
+                  (c) => Padding(
+                    padding: const EdgeInsets.only(right: AppSpacing.sm),
+                    child: InkWell(
+                      onTap: () {
+                        _haptic();
+                        onBookmarkWithColor(c.toARGB32());
+                      },
+                      borderRadius: BorderRadius.circular(18),
+                      child: Container(
+                        width: 34,
+                        height: 34,
+                        decoration: BoxDecoration(
+                          color: c,
+                          shape: BoxShape.circle,
+                          border: Border.all(
+                            color: Theme.of(context)
+                                .colorScheme
+                                .outlineVariant
+                                .withValues(alpha: 0.5),
+                            width: 1.5,
                           ),
-                          width: 1.5,
                         ),
                       ),
                     ),
@@ -308,31 +320,36 @@ class VerseSelectionBar extends StatelessWidget {
     VoidCallback onTap, {
     Color? labelColor,
   }) {
-    return GestureDetector(
+    final theme = Theme.of(context);
+    return InkWell(
       onTap: onTap,
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Container(
-            width: 44,
-            height: 44,
-            decoration: BoxDecoration(
-              color: color.withValues(alpha: 0.08),
-              borderRadius: BorderRadius.circular(22),
+      borderRadius: BorderRadius.circular(12),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              width: 40,
+              height: 40,
+              decoration: BoxDecoration(
+                color: theme.colorScheme.primaryContainer.withValues(alpha: 0.5),
+                borderRadius: BorderRadius.circular(20),
+              ),
+              child: Icon(icon, size: 20, color: theme.colorScheme.primary),
             ),
-            child: Icon(icon, size: AppIconSize.medium, color: color),
-          ),
-          const SizedBox(height: 4),
-          Text(
-            label,
-            style: TextStyle(
-              fontSize: AppFontSize.caption - 1,
-              fontWeight: AppFontWeight.medium,
-              color: labelColor ?? context.appThemeColors.navBarInactive,
-              decoration: TextDecoration.none,
+            const SizedBox(height: 4),
+            Text(
+              label,
+              style: TextStyle(
+                fontSize: AppFontSize.caption - 1,
+                fontWeight: AppFontWeight.medium,
+                color: labelColor ?? theme.colorScheme.onSurfaceVariant,
+                decoration: TextDecoration.none,
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

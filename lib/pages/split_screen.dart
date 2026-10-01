@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:openbible/providers/bible_provider.dart';
 import 'package:openbible/theme/app_theme.dart';
+import 'package:openbible/theme/font_settings_provider.dart';
+import 'package:openbible/theme/tokens.dart';
 import 'package:openbible/utils/app_routes.dart';
 import 'package:openbible/utils/bible_class.dart';
 import 'package:openbible/utils/services.dart';
@@ -127,12 +129,17 @@ class _SplitScreenReaderState extends State<SplitScreenReader> {
 
   @override
   Widget build(BuildContext context) {
-    final primary = Theme.of(context).colorScheme.primary;
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+    final primary = colorScheme.primary;
     final label = context.appThemeColors.textPrimary;
     final secondaryLabel = context.appThemeColors.textSecondary;
+    final fontSettings = context.watch<FontSettingsProvider>();
+    final effectiveFontSize = fontSettings.fontSize;
+    final fontFamily = fontSettings.getFontFamily() ?? '';
 
     return Scaffold(
-      backgroundColor: context.appThemeColors.surface,
+      backgroundColor: context.appThemeColors.background,
       appBar: AppTopBar(
         titleText: 'Split Reading',
         actions: [
@@ -140,11 +147,11 @@ class _SplitScreenReaderState extends State<SplitScreenReader> {
             onPressed: () => setState(() => _isVertical = !_isVertical),
             icon: Icon(
               _isVertical
-                  ? Icons.view_agenda_outlined
-                  : Icons.view_column_outlined,
+                  ? Icons.view_column_rounded
+                  : Icons.view_agenda_rounded,
               color: primary,
             ),
-            tooltip: _isVertical ? 'Switch to side-by-side' : 'Switch to stacked',
+            tooltip: _isVertical ? 'Side-by-side view' : 'Stacked view',
           ),
         ],
       ),
@@ -155,16 +162,54 @@ class _SplitScreenReaderState extends State<SplitScreenReader> {
               child: _isVertical
                   ? Column(
                       children: [
-                        Expanded(child: _buildPane(true, primary, label, secondaryLabel)),
+                        Expanded(
+                          child: _buildPane(
+                            true,
+                            primary,
+                            label,
+                            secondaryLabel,
+                            effectiveFontSize,
+                            fontFamily,
+                          ),
+                        ),
                         _buildDivider(true),
-                        Expanded(child: _buildPane(false, primary, label, secondaryLabel)),
+                        Expanded(
+                          child: _buildPane(
+                            false,
+                            primary,
+                            label,
+                            secondaryLabel,
+                            effectiveFontSize,
+                            fontFamily,
+                          ),
+                        ),
                       ],
                     )
                   : Row(
                       children: [
-                        Expanded(flex: (_flexA * 1000).toInt(), child: _buildPane(true, primary, label, secondaryLabel)),
+                        Expanded(
+                          flex: (_flexA * 1000).toInt(),
+                          child: _buildPane(
+                            true,
+                            primary,
+                            label,
+                            secondaryLabel,
+                            effectiveFontSize,
+                            fontFamily,
+                          ),
+                        ),
                         _buildDivider(false),
-                        Expanded(flex: (_flexB * 1000).toInt(), child: _buildPane(false, primary, label, secondaryLabel)),
+                        Expanded(
+                          flex: (_flexB * 1000).toInt(),
+                          child: _buildPane(
+                            false,
+                            primary,
+                            label,
+                            secondaryLabel,
+                            effectiveFontSize,
+                            fontFamily,
+                          ),
+                        ),
                       ],
                     ),
             ),
@@ -176,8 +221,7 @@ class _SplitScreenReaderState extends State<SplitScreenReader> {
   }
 
   Widget _buildDivider(bool vertical) {
-    final divider = context.appThemeColors.divider;
-    final handle = context.appThemeColors.navBarInactive;
+    final colorScheme = Theme.of(context).colorScheme;
 
     if (vertical) {
       return GestureDetector(
@@ -191,14 +235,22 @@ class _SplitScreenReaderState extends State<SplitScreenReader> {
           });
         },
         child: Container(
-          height: 10,
-          color: divider.withValues(alpha: 0.2),
+          height: 16,
+          decoration: BoxDecoration(
+            color: colorScheme.surfaceContainer,
+            border: Border.symmetric(
+              horizontal: BorderSide(
+                color: colorScheme.outlineVariant.withValues(alpha: 0.3),
+                width: 0.5,
+              ),
+            ),
+          ),
           child: Center(
             child: Container(
-              width: 40,
-              height: 3,
+              width: 36,
+              height: 4,
               decoration: BoxDecoration(
-                color: handle,
+                color: colorScheme.outlineVariant,
                 borderRadius: BorderRadius.circular(2),
               ),
             ),
@@ -218,14 +270,22 @@ class _SplitScreenReaderState extends State<SplitScreenReader> {
         });
       },
       child: Container(
-        width: 10,
-        color: divider.withValues(alpha: 0.2),
+        width: 16,
+        decoration: BoxDecoration(
+          color: colorScheme.surfaceContainer,
+          border: Border.symmetric(
+            vertical: BorderSide(
+              color: colorScheme.outlineVariant.withValues(alpha: 0.3),
+              width: 0.5,
+            ),
+          ),
+        ),
         child: Center(
           child: Container(
-            width: 3,
-            height: 40,
+            width: 4,
+            height: 36,
             decoration: BoxDecoration(
-              color: handle,
+              color: colorScheme.outlineVariant,
               borderRadius: BorderRadius.circular(2),
             ),
           ),
@@ -235,21 +295,25 @@ class _SplitScreenReaderState extends State<SplitScreenReader> {
   }
 
   Widget _buildBottomBar(Color primary, Color secondaryLabel) {
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+
     return Container(
-      height: 52,
+      height: 56,
       decoration: BoxDecoration(
-        color: context.appThemeColors.surface,
+        color: colorScheme.surfaceContainer,
         border: Border(
           top: BorderSide(
-            color: context.appThemeColors.divider,
-            width: 0.5,
+            color: colorScheme.outlineVariant.withValues(alpha: 0.4),
+            width: 1.0,
           ),
         ),
       ),
       child: Row(
         children: [
           IconButton(
-            padding: const EdgeInsets.symmetric(horizontal: 16),
+            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
+            tooltip: 'Previous Chapter',
             onPressed: _chapter > 0
                 ? () => setState(() {
                       _chapter--;
@@ -259,22 +323,42 @@ class _SplitScreenReaderState extends State<SplitScreenReader> {
                 : null,
             icon: Icon(
               Icons.chevron_left_rounded,
-              color: _chapter > 0 ? primary : secondaryLabel.withValues(alpha: 0.4),
+              color: _chapter > 0
+                  ? primary
+                  : colorScheme.onSurface.withValues(alpha: 0.38),
             ),
           ),
           const Spacer(),
-          Text(
-            'Chapter ${_chapter + 1}',
-            style: TextStyle(
-              fontSize: 13,
-              fontWeight: FontWeight.w600,
-              color: secondaryLabel,
-              decoration: TextDecoration.none,
+          FilledButton.tonal(
+            style: FilledButton.styleFrom(
+              backgroundColor: colorScheme.surfaceContainerHigh,
+              foregroundColor: colorScheme.onSurface,
+              elevation: 0,
+              padding: const EdgeInsets.symmetric(
+                horizontal: AppSpacing.lg,
+                vertical: 8,
+              ),
+              shape: RoundedRectangleBorder(
+                borderRadius: AppRadius.fullBr,
+                side: BorderSide(
+                  color: colorScheme.outlineVariant.withValues(alpha: 0.5),
+                  width: 1,
+                ),
+              ),
+            ),
+            onPressed: null,
+            child: Text(
+              'Chapter ${_chapter + 1}',
+              style: const TextStyle(
+                fontSize: 13,
+                fontWeight: FontWeight.w600,
+              ),
             ),
           ),
           const Spacer(),
           IconButton(
-            padding: const EdgeInsets.symmetric(horizontal: 16),
+            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
+            tooltip: 'Next Chapter',
             onPressed: () => setState(() {
               _chapter++;
               _futureA = _load(_book, _versionA);
@@ -290,28 +374,47 @@ class _SplitScreenReaderState extends State<SplitScreenReader> {
     );
   }
 
-  Widget _buildPane(bool isA, Color primary, Color label, Color secondaryLabel) {
+  Widget _buildPane(
+    bool isA,
+    Color primary,
+    Color label,
+    Color secondaryLabel,
+    double effectiveFontSize,
+    String fontFamily,
+  ) {
     final future = isA ? _futureA : _futureB;
     final chapter = _chapter;
     final version = isA ? _versionA : _versionB;
     final versionLabel = version.replaceAll('.sqlite', '').toUpperCase();
-    final surface = context.appThemeColors.surface;
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
 
     return Column(
       children: [
         Container(
           height: 44,
-          color: surface,
-          padding: const EdgeInsets.symmetric(horizontal: 12),
+          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm),
+          decoration: BoxDecoration(
+            color: colorScheme.surfaceContainerLow,
+            border: Border(
+              bottom: BorderSide(
+                color: colorScheme.outlineVariant.withValues(alpha: 0.3),
+                width: 0.5,
+              ),
+            ),
+          ),
           child: Row(
             children: [
               Expanded(
-                child: InkWell(
-                  onTap: () => _pickBook(isA),
-                  borderRadius: BorderRadius.circular(6),
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 4),
-                    child: FutureBuilder<BibleBook>(
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  child: ActionChip(
+                    avatar: Icon(
+                      Icons.auto_stories_rounded,
+                      size: 16,
+                      color: colorScheme.primary,
+                    ),
+                    label: FutureBuilder<BibleBook>(
                       future: future,
                       builder: (_, snap) {
                         final title = snap.data?.title ?? '\u2014';
@@ -319,42 +422,51 @@ class _SplitScreenReaderState extends State<SplitScreenReader> {
                         return Text(
                           title.isEmpty ? 'Select Book' : '$title $chap',
                           style: TextStyle(
-                            fontSize: 14,
+                            fontSize: 12,
                             fontWeight: FontWeight.w600,
-                            color: primary,
-                            decoration: TextDecoration.none,
+                            color: colorScheme.onSurface,
                           ),
                           overflow: TextOverflow.ellipsis,
                         );
                       },
                     ),
+                    backgroundColor: colorScheme.surfaceContainerHigh,
+                    side: BorderSide(
+                      color: colorScheme.outlineVariant.withValues(alpha: 0.4),
+                      width: 0.5,
+                    ),
+                    visualDensity: VisualDensity.compact,
+                    onPressed: () => _pickBook(isA),
                   ),
                 ),
               ),
-              InkWell(
-                onTap: () => _pickVersion(isA),
-                borderRadius: BorderRadius.circular(6),
-                child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                  decoration: BoxDecoration(
-                    color: primary.withValues(alpha: 0.1),
-                    borderRadius: BorderRadius.circular(6),
-                  ),
-                  child: Text(
-                    versionLabel,
-                    style: TextStyle(
-                      fontSize: 11,
-                      fontWeight: FontWeight.bold,
-                      color: primary,
-                      decoration: TextDecoration.none,
-                    ),
+              const SizedBox(width: AppSpacing.xs),
+              ActionChip(
+                avatar: Icon(
+                  Icons.menu_book_rounded,
+                  size: 14,
+                  color: colorScheme.primary,
+                ),
+                label: Text(
+                  versionLabel,
+                  style: TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.bold,
+                    color: colorScheme.primary,
                   ),
                 ),
+                backgroundColor: colorScheme.surfaceContainerHigh,
+                side: BorderSide(
+                  color: colorScheme.outlineVariant.withValues(alpha: 0.4),
+                  width: 0.5,
+                ),
+                visualDensity: VisualDensity.compact,
+                padding: const EdgeInsets.symmetric(horizontal: 4),
+                onPressed: () => _pickVersion(isA),
               ),
             ],
           ),
         ),
-        Container(height: 0.5, color: context.appThemeColors.divider),
         Expanded(
           child: FutureBuilder<BibleBook>(
             future: future,
@@ -365,22 +477,21 @@ class _SplitScreenReaderState extends State<SplitScreenReader> {
               final book = snap.data;
               if (book == null || book.chapters.isEmpty) {
                 return Center(
-                  child: TextButton(
+                  child: FilledButton.tonal(
                     onPressed: () => _pickBook(isA),
-                    child: Text(
-                      'Select a Bible',
-                      style: TextStyle(
-                        color: primary,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
+                    child: const Text('Select a Book'),
                   ),
                 );
               }
               final chap =
                   book.chapters[chapter.clamp(0, book.chapters.length - 1)];
               return ListView.builder(
-                padding: const EdgeInsets.fromLTRB(12, 8, 12, 32),
+                padding: const EdgeInsets.fromLTRB(
+                  AppSpacing.sm,
+                  AppSpacing.sm,
+                  AppSpacing.sm,
+                  AppSpacing.lg,
+                ),
                 itemCount: chap.verses.length,
                 itemBuilder: (_, i) {
                   final v = chap.verses[i];
@@ -392,7 +503,7 @@ class _SplitScreenReaderState extends State<SplitScreenReader> {
                         Container(
                           padding: const EdgeInsets.symmetric(
                             horizontal: 5,
-                            vertical: 1,
+                            vertical: 2,
                           ),
                           decoration: BoxDecoration(
                             color: primary.withValues(alpha: 0.08),
@@ -401,28 +512,25 @@ class _SplitScreenReaderState extends State<SplitScreenReader> {
                           child: Text(
                             v.verse,
                             style: TextStyle(
-                              fontSize: 11,
-                              fontWeight: FontWeight.bold,
+                              fontSize: effectiveFontSize * 0.75,
+                              fontWeight: AppFontWeight.bold,
                               color: primary,
-                              decoration: TextDecoration.none,
+                              fontFamily:
+                                  fontFamily.isNotEmpty ? fontFamily : null,
                             ),
                           ),
                         ),
-                        const SizedBox(width: 8),
+                        const SizedBox(width: AppSpacing.sm),
                         Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                v.text.replaceAll(RegExp(r'\{[HG]\d+\}'), ''),
-                                style: TextStyle(
-                                  fontSize: 13,
-                                  color: label,
-                                  height: 1.5,
-                                  decoration: TextDecoration.none,
-                                ),
-                              ),
-                            ],
+                          child: Text(
+                            v.text.replaceAll(RegExp(r'\{[HG]\d+\}'), ''),
+                            style: TextStyle(
+                              fontSize: effectiveFontSize,
+                              color: label,
+                              height: 1.5,
+                              fontFamily:
+                                  fontFamily.isNotEmpty ? fontFamily : null,
+                            ),
                           ),
                         ),
                       ],
