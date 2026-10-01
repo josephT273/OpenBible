@@ -1,8 +1,10 @@
-import 'dart:ui' as ui;
-import 'package:flutter/cupertino.dart';
-import 'package:openbible/theme/app_theme.dart';
+import 'package:flutter/material.dart';
 import 'package:openbible/theme/tokens.dart';
+import 'package:openbible/widgets/app_card.dart';
 
+/// Legacy GlassCard wrapper migrated to Material 3 [AppCard].
+/// Removes GPU-heavy BackdropFilter blur while maintaining full backwards
+/// compatibility with existing call sites.
 class GlassCard extends StatelessWidget {
   final Widget child;
   final EdgeInsetsGeometry? padding;
@@ -31,40 +33,14 @@ class GlassCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final themeColors = context.appThemeColors;
-    final baseColor = color ?? themeColors.cardBackground;
-    final double activeOpacity = opacity ?? GlassTokens.opacity;
-    final double activeBlur = blurSigma ?? GlassTokens.blurSigma;
-    final double radius = borderRadius ?? GlassRadius.medium;
-    final borderCol = borderColor ?? themeColors.divider.withValues(alpha: GlassTokens.borderOpacity);
-
-    final card = Container(
-      margin: margin ?? const EdgeInsets.only(bottom: AppSpacing.md),
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(radius),
-        child: BackdropFilter(
-          filter: ui.ImageFilter.blur(sigmaX: activeBlur, sigmaY: activeBlur),
-          child: Container(
-            padding: padding ?? AppSpacing.cardPadding,
-            decoration: BoxDecoration(
-              color: baseColor.withValues(alpha: activeOpacity),
-              borderRadius: BorderRadius.circular(radius),
-              border: Border.all(color: borderCol),
-              boxShadow: shadows ?? GlassTokens.shadows(CupertinoColors.black),
-            ),
-            child: child,
-          ),
-        ),
-      ),
+    return AppCard(
+      padding: padding,
+      margin: margin,
+      color: color,
+      borderColor: borderColor,
+      borderRadius: borderRadius ?? AppRadius.lg,
+      onTap: onTap,
+      child: child,
     );
-
-    if (onTap != null) {
-      return GestureDetector(
-        onTap: onTap,
-        behavior: HitTestBehavior.opaque,
-        child: card,
-      );
-    }
-    return card;
   }
 }

@@ -1,12 +1,12 @@
-import 'package:flutter/cupertino.dart';
+import 'package:flutter/material.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 import 'package:openbible/database/app_database.dart';
 import 'package:openbible/models/verse_bookmark.dart';
 import 'package:openbible/theme/app_theme.dart';
 import 'package:openbible/theme/tokens.dart';
-import 'package:openbible/widgets/glass_card.dart';
-import 'package:openbible/widgets/glass_navigation_bar.dart';
+import 'package:openbible/widgets/app_card.dart';
 import 'package:openbible/widgets/app_empty_state.dart';
+import 'package:openbible/widgets/app_top_bar.dart';
 
 class BookmarksScreen extends StatefulWidget {
   const BookmarksScreen({super.key});
@@ -97,20 +97,23 @@ class _BookmarksScreenState extends State<BookmarksScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final primary = CupertinoTheme.of(context).primaryColor;
-    final surface = CupertinoTheme.of(context).scaffoldBackgroundColor;
+    final primary = Theme.of(context).colorScheme.primary;
+    final surface = Theme.of(context).scaffoldBackgroundColor;
     final label = context.appThemeColors.textPrimary;
     final secondaryLabel = context.appThemeColors.textSecondary;
+    final errorColor = Theme.of(context).colorScheme.error;
 
-    return CupertinoPageScaffold(
+    return Scaffold(
       backgroundColor: surface,
-      navigationBar: GlassNavigationBar(
-        middle: _isSearching
-            ? CupertinoTextField(
+      appBar: AppTopBar(
+        title: _isSearching
+            ? TextField(
                 controller: _searchController,
-                placeholder: "Search bookmarks...",
-                decoration: null,
                 autofocus: true,
+                decoration: const InputDecoration(
+                  hintText: "Search bookmarks...",
+                  border: InputBorder.none,
+                ),
                 onChanged: (v) => setState(() => _searchQuery = v),
                 style: TextStyle(
                   fontSize: AppFontSize.bodyLarge,
@@ -119,34 +122,35 @@ class _BookmarksScreenState extends State<BookmarksScreen> {
                 ),
               )
             : const Text('Bookmarked Verses'),
-        trailing: CupertinoButton(
-          padding: EdgeInsets.zero,
-          onPressed: () => setState(() {
-            _isSearching = !_isSearching;
-            if (!_isSearching) {
-              _searchController.clear();
-              _searchQuery = '';
-            }
-          }),
-          child: Icon(
-            _isSearching ? CupertinoIcons.xmark : CupertinoIcons.search,
-            color: primary,
-            size: AppIconSize.medium + 2,
+        actions: [
+          IconButton(
+            icon: Icon(
+              _isSearching ? Icons.close : Icons.search,
+              color: primary,
+            ),
+            tooltip: _isSearching ? 'Close search' : 'Search',
+            onPressed: () => setState(() {
+              _isSearching = !_isSearching;
+              if (!_isSearching) {
+                _searchController.clear();
+                _searchQuery = '';
+              }
+            }),
           ),
-        ),
+        ],
       ),
-      child: SafeArea(
+      body: SafeArea(
         child: _isLoading
-            ? const Center(child: CupertinoActivityIndicator())
+            ? const Center(child: CircularProgressIndicator())
             : _filtered.isEmpty
                 ? (_searchQuery.isNotEmpty
-                    ? AppEmptyState(
-                        icon: CupertinoIcons.search,
+                    ? const AppEmptyState(
+                        icon: Icons.search,
                         title: 'No results found',
                         subtitle: 'Try a different search term',
                       )
-                    : AppEmptyState(
-                        icon: CupertinoIcons.bookmark,
+                    : const AppEmptyState(
+                        icon: Icons.bookmark_border,
                         title: 'No bookmarks yet',
                         subtitle: 'Long press on a verse to bookmark it',
                       ))
@@ -158,7 +162,7 @@ class _BookmarksScreenState extends State<BookmarksScreen> {
                       final accentColor = bookmark.color != null
                           ? Color(bookmark.color!)
                           : primary;
-                      return GlassCard(
+                      return AppCard(
                         margin: const EdgeInsets.only(bottom: AppSpacing.md),
                         padding: EdgeInsets.zero,
                         onTap: () => _navigateToVerse(bookmark),
@@ -183,7 +187,7 @@ class _BookmarksScreenState extends State<BookmarksScreen> {
                                     Row(
                                       children: [
                                         Icon(
-                                          CupertinoIcons.bookmark_fill,
+                                          Icons.bookmark,
                                           color: accentColor,
                                           size: AppIconSize.medium,
                                         ),
@@ -199,16 +203,20 @@ class _BookmarksScreenState extends State<BookmarksScreen> {
                                             ),
                                           ),
                                         ),
-                                        CupertinoButton(
+                                        IconButton(
                                           padding: EdgeInsets.zero,
+                                          constraints: const BoxConstraints(
+                                            minWidth: 36,
+                                            minHeight: 36,
+                                          ),
                                           onPressed: () =>
                                               _deleteBookmark(bookmark),
-                                          minimumSize: const Size(0, 0),
-                                          child: Icon(
-                                            CupertinoIcons.delete,
-                                            color: CupertinoColors.destructiveRed,
+                                          icon: Icon(
+                                            Icons.delete_outline,
+                                            color: errorColor,
                                             size: AppIconSize.medium,
                                           ),
+                                          tooltip: 'Delete bookmark',
                                         ),
                                       ],
                                     ),

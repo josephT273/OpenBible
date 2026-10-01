@@ -1,4 +1,4 @@
-import 'package:flutter/cupertino.dart';
+import 'package:flutter/material.dart';
 import 'package:openbible/theme/app_theme_type.dart';
 
 class AppThemeColors {

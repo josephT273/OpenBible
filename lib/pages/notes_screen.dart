@@ -1,4 +1,4 @@
-import 'package:flutter/cupertino.dart';
+import 'package:flutter/material.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 import 'package:openbible/database/app_database.dart';
 import 'package:openbible/database/note_database.dart';
@@ -8,8 +8,8 @@ import 'package:openbible/providers/bible_provider.dart';
 import 'package:openbible/theme/app_theme.dart';
 import 'package:openbible/theme/tokens.dart';
 import 'package:openbible/utils/app_routes.dart';
-import 'package:openbible/widgets/glass_card.dart';
-import 'package:openbible/widgets/glass_navigation_bar.dart';
+import 'package:openbible/widgets/app_card.dart';
+import 'package:openbible/widgets/app_top_bar.dart';
 import 'package:provider/provider.dart';
 
 class NotesScreen extends StatefulWidget {
@@ -131,55 +131,54 @@ class _NotesScreenState extends State<NotesScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final primary = CupertinoTheme.of(context).primaryColor;
-    final surface = CupertinoTheme.of(context).scaffoldBackgroundColor;
+    final primary = Theme.of(context).colorScheme.primary;
+    final surface = Theme.of(context).scaffoldBackgroundColor;
     final label = context.appThemeColors.textPrimary;
     final secondaryLabel = context.appThemeColors.textSecondary;
     final fillColor = context.appThemeColors.surface;
 
-    return CupertinoPageScaffold(
-      navigationBar: GlassNavigationBar(
-        middle: Text('Notes'),
-        trailing: GestureDetector(
-          onTap: () => _openNoteEditor(),
-          child: Icon(CupertinoIcons.add, size: 24),
-        ),
+    return Scaffold(
+      appBar: AppTopBar(
+        titleText: 'Notes & Bookmarks',
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.add),
+            tooltip: 'Add note',
+            onPressed: () => _openNoteEditor(),
+          ),
+        ],
       ),
       backgroundColor: context.appThemeColors.surface,
-      child: SafeArea(
+      body: SafeArea(
         child: Column(
           children: [
-            GlassCard(
-              margin: EdgeInsets.zero,
+            Padding(
               padding: const EdgeInsets.symmetric(
                 horizontal: AppSpacing.lg,
                 vertical: AppSpacing.sm,
               ),
-              shadows: [
-                BoxShadow(
-                  color: CupertinoColors.black.withValues(alpha: 0.06),
-                  blurRadius: 4,
-                  offset: const Offset(0, 2),
-                ),
-              ],
-              child: CupertinoSlidingSegmentedControl<int>(
-                groupValue: _tabIndex,
-                onValueChanged: (v) => setState(() => _tabIndex = v ?? 0),
-                children: const {
-                  0: Padding(
-                    padding: EdgeInsets.symmetric(horizontal: 16),
-                    child: Text('Notes'),
+              child: SegmentedButton<int>(
+                segments: const [
+                  ButtonSegment<int>(
+                    value: 0,
+                    label: Text('Notes'),
+                    icon: Icon(Icons.note_alt_outlined),
                   ),
-                  1: Padding(
-                    padding: EdgeInsets.symmetric(horizontal: 16),
-                    child: Text('Bookmarks'),
+                  ButtonSegment<int>(
+                    value: 1,
+                    label: Text('Bookmarks'),
+                    icon: Icon(Icons.bookmark_outline),
                   ),
+                ],
+                selected: {_tabIndex},
+                onSelectionChanged: (set) {
+                  setState(() => _tabIndex = set.first);
                 },
               ),
             ),
             Expanded(
               child: _isLoading
-                  ? const Center(child: CupertinoActivityIndicator())
+                  ? const Center(child: CircularProgressIndicator())
                   : _tabIndex == 0
                   ? _buildNotesList(
                       primary,
@@ -214,7 +213,7 @@ class _NotesScreenState extends State<NotesScreen> {
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             Icon(
-              CupertinoIcons.doc_text,
+              Icons.note_alt_outlined,
               size: AppIconSize.hero + 16,
               color: secondaryLabel,
             ),
@@ -238,7 +237,7 @@ class _NotesScreenState extends State<NotesScreen> {
               ),
             ),
             const SizedBox(height: AppSpacing.xl),
-            CupertinoButton.filled(
+            FilledButton(
               onPressed: () => _openNoteEditor(),
               child: const Text('Create Note'),
             ),
@@ -246,20 +245,16 @@ class _NotesScreenState extends State<NotesScreen> {
         ),
       );
     }
-    return Stack(
-      children: [
-        ListView.builder(
-          padding: const EdgeInsets.fromLTRB(
-            AppSpacing.lg,
-            AppSpacing.lg,
-            AppSpacing.lg,
-            80,
-          ),
-          itemCount: _notes.length,
-          itemBuilder: (_, i) =>
-              _noteCard(_notes[i], primary, surface, label, secondaryLabel),
-        ),
-      ],
+    return ListView.builder(
+      padding: const EdgeInsets.fromLTRB(
+        AppSpacing.lg,
+        AppSpacing.lg,
+        AppSpacing.lg,
+        80,
+      ),
+      itemCount: _notes.length,
+      itemBuilder: (_, i) =>
+          _noteCard(_notes[i], primary, surface, label, secondaryLabel),
     );
   }
 
@@ -275,7 +270,7 @@ class _NotesScreenState extends State<NotesScreen> {
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             Icon(
-              CupertinoIcons.bookmark,
+              Icons.bookmark_border,
               size: AppIconSize.hero + 16,
               color: secondaryLabel,
             ),
@@ -317,84 +312,76 @@ class _NotesScreenState extends State<NotesScreen> {
     Color label,
     Color secondaryLabel,
   ) {
-    return GlassCard(
+    final errorColor = Theme.of(context).colorScheme.error;
+
+    return AppCard(
       onTap: () => _openNoteEditor(note),
+      margin: const EdgeInsets.only(bottom: AppSpacing.md),
       padding: AppSpacing.cardPadding,
-      shadows: [
-        BoxShadow(
-          color: CupertinoColors.black.withValues(alpha: 0.08),
-          blurRadius: 4,
-          offset: const Offset(0, 2),
-        ),
-        BoxShadow(
-          color: CupertinoColors.black.withValues(alpha: 0.1),
-          blurRadius: 12,
-          offset: const Offset(0, 4),
-        ),
-      ],
       child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    note.title,
-                    style: TextStyle(
-                      fontSize: AppFontSize.body + 1,
-                      fontWeight: AppFontWeight.bold,
-                      color: label,
-                      decoration: TextDecoration.none,
-                    ),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  note.title,
+                  style: TextStyle(
+                    fontSize: AppFontSize.body + 1,
+                    fontWeight: AppFontWeight.bold,
+                    color: label,
+                    decoration: TextDecoration.none,
                   ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                 ),
-                CupertinoButton(
-                  padding: EdgeInsets.zero,
-                  onPressed: () => _deleteNote(note),
-                  minimumSize: Size(0, 0),
-                  child: Icon(
-                    CupertinoIcons.delete,
-                    size: AppIconSize.medium,
-                    color: CupertinoColors.destructiveRed,
-                  ),
+              ),
+              IconButton(
+                padding: EdgeInsets.zero,
+                constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
+                onPressed: () => _deleteNote(note),
+                icon: Icon(
+                  Icons.delete_outline,
+                  size: AppIconSize.medium,
+                  color: errorColor,
                 ),
-              ],
-            ),
-            if (note.verseReference != null) ...[
-              const SizedBox(height: AppSpacing.xs),
-              Text(
-                note.verseReference!,
-                style: TextStyle(
-                  fontSize: AppFontSize.caption + 1,
-                  color: primary,
-                  fontStyle: FontStyle.italic,
-                  decoration: TextDecoration.none,
-                ),
+                tooltip: 'Delete note',
               ),
             ],
-            const SizedBox(height: AppSpacing.sm),
+          ),
+          if (note.verseReference != null) ...[
+            const SizedBox(height: AppSpacing.xs),
             Text(
-              note.content,
-              style: TextStyle(
-                fontSize: AppFontSize.body,
-                color: label,
-                decoration: TextDecoration.none,
-              ),
-              maxLines: 3,
-              overflow: TextOverflow.ellipsis,
-            ),
-            const SizedBox(height: AppSpacing.sm),
-            Text(
-              _formatDate(note.lastModified),
+              note.verseReference!,
               style: TextStyle(
                 fontSize: AppFontSize.caption + 1,
-                color: secondaryLabel,
+                color: primary,
+                fontStyle: FontStyle.italic,
                 decoration: TextDecoration.none,
               ),
             ),
           ],
+          const SizedBox(height: AppSpacing.sm),
+          Text(
+            note.content,
+            style: TextStyle(
+              fontSize: AppFontSize.body,
+              color: label,
+              decoration: TextDecoration.none,
+            ),
+            maxLines: 3,
+            overflow: TextOverflow.ellipsis,
+          ),
+          const SizedBox(height: AppSpacing.sm),
+          Text(
+            _formatDate(note.lastModified),
+            style: TextStyle(
+              fontSize: AppFontSize.caption + 1,
+              color: secondaryLabel,
+              decoration: TextDecoration.none,
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -406,21 +393,12 @@ class _NotesScreenState extends State<NotesScreen> {
     Color label,
     Color secondaryLabel,
   ) {
-    return GlassCard(
+    final errorColor = Theme.of(context).colorScheme.error;
+
+    return AppCard(
       onTap: () => _navigateToVerse(bookmark),
+      margin: const EdgeInsets.only(bottom: AppSpacing.md),
       padding: AppSpacing.cardPadding,
-      shadows: [
-        BoxShadow(
-          color: CupertinoColors.black.withValues(alpha: 0.08),
-          blurRadius: 4,
-          offset: const Offset(0, 2),
-        ),
-        BoxShadow(
-          color: CupertinoColors.black.withValues(alpha: 0.1),
-          blurRadius: 12,
-          offset: const Offset(0, 4),
-        ),
-      ],
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -459,15 +437,16 @@ class _NotesScreenState extends State<NotesScreen> {
                   ],
                 ),
               ),
-              CupertinoButton(
+              IconButton(
                 padding: EdgeInsets.zero,
+                constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
                 onPressed: () => _deleteBookmark(bookmark),
-                minimumSize: Size(0, 0),
-                child: Icon(
-                  CupertinoIcons.delete,
+                icon: Icon(
+                  Icons.delete_outline,
                   size: AppIconSize.medium,
-                  color: CupertinoColors.destructiveRed,
+                  color: errorColor,
                 ),
+                tooltip: 'Delete bookmark',
               ),
             ],
           ),

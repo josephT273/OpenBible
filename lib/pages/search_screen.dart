@@ -1,5 +1,5 @@
 import 'dart:async';
-import 'package:flutter/cupertino.dart';
+import 'package:flutter/material.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 import 'package:openbible/home_page.dart';
 import 'package:openbible/providers/bible_provider.dart';
@@ -7,11 +7,9 @@ import 'package:openbible/theme/app_theme.dart';
 import 'package:openbible/theme/tokens.dart';
 import 'package:openbible/utils/bible_helper.dart';
 import 'package:openbible/utils/services.dart';
+import 'package:openbible/widgets/app_card.dart';
 import 'package:openbible/widgets/app_empty_state.dart';
-import 'package:openbible/widgets/glass_card.dart';
-import 'package:openbible/widgets/glass_chip.dart';
-import 'package:openbible/widgets/glass_navigation_bar.dart';
-import 'package:openbible/widgets/glass_search_bar.dart';
+import 'package:openbible/widgets/app_top_bar.dart';
 import 'package:provider/provider.dart';
 
 enum _Filter { book, ot, nt, all }
@@ -92,6 +90,9 @@ class _SearchScreenState extends State<SearchScreen> {
 
   Widget _highlightText(String text, String query, BuildContext context) {
     final label = context.appThemeColors.textPrimary;
+    final primaryContainer = Theme.of(context).colorScheme.primaryContainer;
+    final onPrimaryContainer = Theme.of(context).colorScheme.onPrimaryContainer;
+
     final words = query
         .trim()
         .split(RegExp(r'\s+'))
@@ -138,8 +139,9 @@ class _SearchScreenState extends State<SearchScreen> {
       spans.add(
         TextSpan(
           text: text.substring(match.start, match.end),
-          style: const TextStyle(
-            backgroundColor: CupertinoColors.systemYellow,
+          style: TextStyle(
+            backgroundColor: primaryContainer,
+            color: onPrimaryContainer,
             fontWeight: FontWeight.bold,
             decoration: TextDecoration.none,
           ),
@@ -266,23 +268,41 @@ class _SearchScreenState extends State<SearchScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final primary = CupertinoTheme.of(context).primaryColor;
+    final primary = Theme.of(context).colorScheme.primary;
     final secondaryLabel = context.appThemeColors.textSecondary;
 
-    return CupertinoPageScaffold(
+    return Scaffold(
       backgroundColor: context.appThemeColors.surface,
       resizeToAvoidBottomInset: false,
-      navigationBar: GlassNavigationBar(
-        middle: SizedBox(
-          height: 50,
-          child: GlassSearchBar(
+      appBar: AppTopBar(
+        title: SizedBox(
+          height: 44,
+          child: TextField(
             controller: _controller,
-            placeholder: "Search...",
             onChanged: _onSearchChanged,
+            decoration: InputDecoration(
+              hintText: "Search...",
+              prefixIcon: const Icon(Icons.search, size: 20),
+              suffixIcon: _controller.text.isNotEmpty
+                  ? IconButton(
+                      icon: const Icon(Icons.clear, size: 18),
+                      onPressed: () {
+                        _controller.clear();
+                        _onSearchChanged('');
+                      },
+                    )
+                  : null,
+              contentPadding: const EdgeInsets.symmetric(horizontal: 16),
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(24),
+                borderSide: BorderSide.none,
+              ),
+              filled: true,
+            ),
           ),
         ),
       ),
-      child: SafeArea(
+      body: SafeArea(
         bottom: false,
         child: Column(
           children: [
@@ -295,32 +315,28 @@ class _SearchScreenState extends State<SearchScreen> {
                 scrollDirection: Axis.horizontal,
                 child: Row(
                   children: [
-                    GlassChip(
-                      label: _effectiveBook,
-                      isSelected: _filter == _Filter.book,
-                      onTap: () => _setFilter(_Filter.book),
-                      selectedColor: primary,
+                    FilterChip(
+                      label: Text(_effectiveBook),
+                      selected: _filter == _Filter.book,
+                      onSelected: (_) => _setFilter(_Filter.book),
                     ),
                     const SizedBox(width: AppSpacing.sm),
-                    GlassChip(
-                      label: "Old",
-                      isSelected: _filter == _Filter.ot,
-                      onTap: () => _setFilter(_Filter.ot),
-                      selectedColor: primary,
+                    FilterChip(
+                      label: const Text("Old"),
+                      selected: _filter == _Filter.ot,
+                      onSelected: (_) => _setFilter(_Filter.ot),
                     ),
                     const SizedBox(width: AppSpacing.sm),
-                    GlassChip(
-                      label: "New",
-                      isSelected: _filter == _Filter.nt,
-                      onTap: () => _setFilter(_Filter.nt),
-                      selectedColor: primary,
+                    FilterChip(
+                      label: const Text("New"),
+                      selected: _filter == _Filter.nt,
+                      onSelected: (_) => _setFilter(_Filter.nt),
                     ),
                     const SizedBox(width: AppSpacing.sm),
-                    GlassChip(
-                      label: "All",
-                      isSelected: _filter == _Filter.all,
-                      onTap: () => _setFilter(_Filter.all),
-                      selectedColor: primary,
+                    FilterChip(
+                      label: const Text("All"),
+                      selected: _filter == _Filter.all,
+                      onSelected: (_) => _setFilter(_Filter.all),
                     ),
                   ],
                 ),
@@ -328,15 +344,15 @@ class _SearchScreenState extends State<SearchScreen> {
             ),
             Expanded(
               child: _loading
-                  ? const Center(child: CupertinoActivityIndicator())
+                  ? const Center(child: CircularProgressIndicator())
                   : _filtered.isEmpty
                   ? (_controller.text.isEmpty
-                        ? AppEmptyState(
-                            icon: CupertinoIcons.search,
+                        ? const AppEmptyState(
+                            icon: Icons.search,
                             title: 'Type to search verses...',
                           )
                         : AppEmptyState(
-                            icon: CupertinoIcons.search,
+                            icon: Icons.search,
                             title: 'No verses found',
                             subtitle: _filterLabel(),
                           ))
@@ -352,7 +368,7 @@ class _SearchScreenState extends State<SearchScreen> {
                       itemCount: _filtered.length,
                       itemBuilder: (context, index) {
                         final verse = _filtered[index];
-                        return GlassCard(
+                        return AppCard(
                           margin: const EdgeInsets.only(bottom: AppSpacing.sm),
                           onTap: () => _navigateToVerse(verse),
                           child: Row(
@@ -381,7 +397,7 @@ class _SearchScreenState extends State<SearchScreen> {
                               ),
                               const SizedBox(width: AppSpacing.sm),
                               Icon(
-                                CupertinoIcons.chevron_right,
+                                Icons.chevron_right,
                                 size: AppIconSize.small + 2,
                                 color: secondaryLabel,
                               ),

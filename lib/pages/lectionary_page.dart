@@ -1,12 +1,12 @@
-import 'package:flutter/cupertino.dart';
+import 'package:flutter/material.dart';
 import 'package:openbible/providers/lectionary_provider.dart';
 import 'package:openbible/theme/app_theme.dart';
 import 'package:openbible/theme/tokens.dart';
 import 'package:openbible/utils/app_routes.dart';
 import 'package:openbible/utils/book_names.dart';
+import 'package:openbible/widgets/app_card.dart';
 import 'package:openbible/widgets/app_empty_state.dart';
-import 'package:openbible/widgets/glass_card.dart';
-import 'package:openbible/widgets/glass_navigation_bar.dart';
+import 'package:openbible/widgets/app_top_bar.dart';
 import 'package:provider/provider.dart';
 
 class LectionaryPage extends StatefulWidget {
@@ -37,28 +37,21 @@ class _LectionaryPageState extends State<LectionaryPage> {
 
   @override
   Widget build(BuildContext context) {
-    final primary = CupertinoTheme.of(context).primaryColor;
+    final primary = Theme.of(context).colorScheme.primary;
     final label = context.appThemeColors.textPrimary;
     final secondaryLabel = context.appThemeColors.textSecondary;
 
-    return CupertinoPageScaffold(
+    return Scaffold(
       backgroundColor: context.appThemeColors.surface,
-      navigationBar: GlassNavigationBar(
-        middle: Text(
-          'Lectionary',
-          style: TextStyle(
-            fontWeight: AppFontWeight.semibold,
-            color: label,
-            decoration: TextDecoration.none,
-          ),
-        ),
+      appBar: const AppTopBar(
+        titleText: 'Lectionary',
       ),
-      child: SafeArea(
+      body: SafeArea(
         bottom: false,
         child: Consumer<LectionaryProvider>(
           builder: (context, provider, _) {
             if (provider.isLoading) {
-              return const Center(child: CupertinoActivityIndicator());
+              return const Center(child: CircularProgressIndicator());
             }
 
             if (provider.error != null) {
@@ -69,8 +62,8 @@ class _LectionaryPageState extends State<LectionaryPage> {
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
                       Icon(
-                        CupertinoIcons.exclamationmark_triangle,
-                        size: AppIconSize.hero,
+                        Icons.warning_amber_rounded,
+                        size: 48,
                         color: secondaryLabel,
                       ),
                       const SizedBox(height: AppSpacing.lg),
@@ -78,13 +71,12 @@ class _LectionaryPageState extends State<LectionaryPage> {
                         provider.error!,
                         textAlign: TextAlign.center,
                         style: TextStyle(
-                          fontSize: AppFontSize.body,
+                          fontSize: 16,
                           color: secondaryLabel,
-                          decoration: TextDecoration.none,
                         ),
                       ),
                       const SizedBox(height: AppSpacing.lg),
-                      CupertinoButton.filled(
+                      FilledButton(
                         child: const Text('Open Study Resources'),
                         onPressed: () => Navigator.pushNamed(
                           context,
@@ -99,26 +91,22 @@ class _LectionaryPageState extends State<LectionaryPage> {
 
             return Column(
               children: [
-                Container(
-                  margin: const EdgeInsets.fromLTRB(
-                    AppSpacing.lg,
-                    AppSpacing.sm,
-                    AppSpacing.lg,
-                    AppSpacing.sm,
-                  ),
-                  decoration: BoxDecoration(
-                    color: context.appThemeColors.cardBackground.withValues(
-                      alpha: 0.5,
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+                  child: SizedBox(
+                    width: double.infinity,
+                    child: SegmentedButton<int>(
+                      segments: const [
+                        ButtonSegment(value: 0, label: Text('EOTC')),
+                        ButtonSegment(value: 1, label: Text('EECMY')),
+                      ],
+                      selected: {_selectedTab},
+                      onSelectionChanged: (val) {
+                        if (val.isNotEmpty) {
+                          setState(() => _selectedTab = val.first);
+                        }
+                      },
                     ),
-                    borderRadius: BorderRadius.circular(AppRadius.md),
-                    border: Border.all(
-                      color: context.appThemeColors.divider.withValues(
-                        alpha: 0.15,
-                      ),
-                    ),
-                  ),
-                  child: Row(
-                    children: [_tabButton('EOTC', 0), _tabButton('EECMY', 1)],
                   ),
                 ),
                 Expanded(
@@ -138,37 +126,6 @@ class _LectionaryPageState extends State<LectionaryPage> {
     );
   }
 
-  Widget _tabButton(String label, int index) {
-    final isSelected = _selectedTab == index;
-    final primary = CupertinoTheme.of(context).primaryColor;
-    return Expanded(
-      child: GestureDetector(
-        onTap: () => setState(() => _selectedTab = index),
-        child: Container(
-          padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm + 2),
-          decoration: BoxDecoration(
-            color: isSelected ? primary.withValues(alpha: 0.12) : null,
-            borderRadius: BorderRadius.circular(AppRadius.md),
-          ),
-          child: Text(
-            label,
-            textAlign: TextAlign.center,
-            style: TextStyle(
-              fontSize: AppFontSize.caption + 1,
-              fontWeight: isSelected
-                  ? AppFontWeight.semibold
-                  : AppFontWeight.regular,
-              color: isSelected
-                  ? primary
-                  : context.appThemeColors.textSecondary,
-              decoration: TextDecoration.none,
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-
   Widget _buildEotcTab(
     LectionaryProvider provider,
     Color primary,
@@ -176,22 +133,25 @@ class _LectionaryPageState extends State<LectionaryPage> {
   ) {
     final readings = provider.eotcReadings;
     return readings.isEmpty
-        ? AppEmptyState(
-            icon: CupertinoIcons.calendar,
+        ? const AppEmptyState(
+            icon: Icons.calendar_today_rounded,
             title: 'No Readings Today',
             subtitle: 'Ethiopian Orthodox readings',
           )
         : ListView.builder(
             padding: const EdgeInsets.fromLTRB(
-              AppSpacing.md,
-              0,
-              AppSpacing.md,
+              16,
+              8,
+              16,
               160,
             ),
             itemCount: readings.length,
             itemBuilder: (context, index) {
               final r = readings[index];
-              return GlassCard(
+              return AppCard(
+                margin: const EdgeInsets.only(bottom: 12),
+                padding: const EdgeInsets.all(16),
+                borderRadius: 16,
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -200,43 +160,41 @@ class _LectionaryPageState extends State<LectionaryPage> {
                         if (r.slot.isNotEmpty)
                           Container(
                             padding: const EdgeInsets.symmetric(
-                              horizontal: AppSpacing.sm,
-                              vertical: 2,
+                              horizontal: 8,
+                              vertical: 3,
                             ),
                             decoration: BoxDecoration(
                               color: primary.withValues(alpha: 0.1),
-                              borderRadius: AppRadius.xsBr,
+                              borderRadius: BorderRadius.circular(6),
                             ),
                             child: Text(
                               r.slot,
                               style: TextStyle(
-                                fontSize: AppFontSize.micro,
-                                fontWeight: AppFontWeight.semibold,
+                                fontSize: 11,
+                                fontWeight: FontWeight.bold,
                                 color: primary,
-                                decoration: TextDecoration.none,
                               ),
                             ),
                           ),
                         if (r.category?.isNotEmpty == true) ...[
-                          const SizedBox(width: AppSpacing.sm),
+                          const SizedBox(width: 8),
                           Text(
                             r.category!,
                             style: TextStyle(
-                              fontSize: AppFontSize.caption,
+                              fontSize: 13,
                               color: context.appThemeColors.textSecondary,
-                              decoration: TextDecoration.none,
                             ),
                           ),
                         ],
                       ],
                     ),
-                    const SizedBox(height: AppSpacing.sm),
+                    const SizedBox(height: 8),
                     Text(
                       '${getEotcBookName(r.bookId, category: r.category ?? '')} · Chapter ${r.chapter} · Verse ${r.verseStart}${r.verseEnd != null ? '-${r.verseEnd}' : ''}',
                       style: TextStyle(
-                        fontSize: AppFontSize.body,
+                        fontSize: 15,
                         color: label,
-                        decoration: TextDecoration.none,
+                        height: 1.5,
                       ),
                     ),
                   ],
@@ -255,17 +213,19 @@ class _LectionaryPageState extends State<LectionaryPage> {
     final readings = provider.mekaneReadings;
 
     if (day == null) {
-      return AppEmptyState(
-        icon: CupertinoIcons.calendar,
+      return const AppEmptyState(
+        icon: Icons.calendar_today_rounded,
         title: 'No Readings Today',
         subtitle: 'EECMY Mekane Yesus readings',
       );
     }
 
     return ListView(
-      padding: const EdgeInsets.fromLTRB(AppSpacing.md, 0, AppSpacing.md, 160),
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 160),
       children: [
-        GlassCard(
+        AppCard(
+          padding: const EdgeInsets.all(16),
+          borderRadius: 16,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -273,73 +233,72 @@ class _LectionaryPageState extends State<LectionaryPage> {
                 Text(
                   day.nameEng!,
                   style: TextStyle(
-                    fontSize: AppFontSize.title,
-                    fontWeight: AppFontWeight.semibold,
+                    fontSize: 18,
+                    fontWeight: FontWeight.bold,
                     color: label,
-                    decoration: TextDecoration.none,
                   ),
                 ),
               if (day.themeEng != null && day.themeEng!.isNotEmpty) ...[
-                const SizedBox(height: AppSpacing.sm),
+                const SizedBox(height: 6),
                 Text(
                   day.themeEng!,
                   style: TextStyle(
-                    fontSize: AppFontSize.body,
+                    fontSize: 14,
                     color: context.appThemeColors.textSecondary,
                     fontStyle: FontStyle.italic,
-                    decoration: TextDecoration.none,
                   ),
                 ),
               ],
               if (day.color != null && day.color!.isNotEmpty) ...[
-                const SizedBox(height: AppSpacing.sm),
+                const SizedBox(height: 8),
                 Container(
                   padding: const EdgeInsets.symmetric(
-                    horizontal: AppSpacing.sm,
-                    vertical: 2,
+                    horizontal: 8,
+                    vertical: 3,
                   ),
                   decoration: BoxDecoration(
                     color: primary.withValues(alpha: 0.1),
-                    borderRadius: AppRadius.xsBr,
+                    borderRadius: BorderRadius.circular(6),
                   ),
                   child: Text(
                     'Liturgical Color: ${day.color}',
                     style: TextStyle(
-                      fontSize: AppFontSize.caption,
+                      fontSize: 12,
+                      fontWeight: FontWeight.w500,
                       color: primary,
-                      decoration: TextDecoration.none,
                     ),
                   ),
                 ),
               ],
               if (day.prayerEng != null && day.prayerEng!.isNotEmpty) ...[
-                const SizedBox(height: AppSpacing.md),
+                const SizedBox(height: 12),
                 Text(
                   'Prayer',
                   style: TextStyle(
-                    fontSize: AppFontSize.caption + 1,
-                    fontWeight: AppFontWeight.semibold,
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
                     color: context.appThemeColors.textSecondary,
-                    decoration: TextDecoration.none,
                   ),
                 ),
-                const SizedBox(height: AppSpacing.xs),
+                const SizedBox(height: 4),
                 Text(
                   day.prayerEng!,
                   style: TextStyle(
-                    fontSize: AppFontSize.body,
+                    fontSize: 14,
                     color: label,
                     height: 1.5,
-                    decoration: TextDecoration.none,
                   ),
                 ),
               ],
             ],
           ),
         ),
-        const SizedBox(height: AppSpacing.md),
+        const SizedBox(height: 12),
         ...readings.map(
-          (r) => GlassCard(
+          (r) => AppCard(
+            margin: const EdgeInsets.only(bottom: 8),
+            padding: const EdgeInsets.all(14),
+            borderRadius: 12,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -347,41 +306,38 @@ class _LectionaryPageState extends State<LectionaryPage> {
                   children: [
                     Container(
                       padding: const EdgeInsets.symmetric(
-                        horizontal: AppSpacing.sm,
+                        horizontal: 8,
                         vertical: 2,
                       ),
                       decoration: BoxDecoration(
                         color: primary.withValues(alpha: 0.1),
-                        borderRadius: AppRadius.xsBr,
+                        borderRadius: BorderRadius.circular(6),
                       ),
                       child: Text(
                         r.section?.toUpperCase() ?? 'READING',
                         style: TextStyle(
-                          fontSize: AppFontSize.micro,
-                          fontWeight: AppFontWeight.semibold,
+                          fontSize: 11,
+                          fontWeight: FontWeight.bold,
                           color: primary,
-                          decoration: TextDecoration.none,
                         ),
                       ),
                     ),
-                    const SizedBox(width: AppSpacing.sm),
+                    const SizedBox(width: 8),
                     Text(
                       '#${r.position}',
                       style: TextStyle(
-                        fontSize: AppFontSize.caption,
+                        fontSize: 12,
                         color: context.appThemeColors.textSecondary,
-                        decoration: TextDecoration.none,
                       ),
                     ),
                   ],
                 ),
-                const SizedBox(height: AppSpacing.sm),
+                const SizedBox(height: 8),
                 Text(
                   r.reference,
                   style: TextStyle(
-                    fontSize: AppFontSize.body,
+                    fontSize: 15,
                     color: label,
-                    decoration: TextDecoration.none,
                   ),
                 ),
               ],
@@ -392,4 +348,3 @@ class _LectionaryPageState extends State<LectionaryPage> {
     );
   }
 }
-

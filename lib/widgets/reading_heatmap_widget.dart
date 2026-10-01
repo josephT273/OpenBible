@@ -1,7 +1,7 @@
-import 'package:flutter/cupertino.dart';
+import 'package:flutter/material.dart';
 import 'package:openbible/models/reading_plan.dart';
 import 'package:openbible/theme/app_theme.dart';
-import 'package:openbible/widgets/glass_card.dart';
+import 'package:openbible/widgets/app_card.dart';
 
 class ReadingHeatmapWidget extends StatelessWidget {
   final List<ReadingRecord> records;
@@ -18,8 +18,7 @@ class ReadingHeatmapWidget extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final primary = CupertinoTheme.of(context).primaryColor;
-    final cardColor = context.appThemeColors.surface;
+    final primary = Theme.of(context).colorScheme.primary;
     final label = context.appThemeColors.textPrimary;
     final secondaryLabel = context.appThemeColors.textSecondary;
     final fillColor = context.appThemeColors.cardBackground;
@@ -81,9 +80,8 @@ class ReadingHeatmapWidget extends StatelessWidget {
       monthCols.putIfAbsent(col, () => _monthNames[m]);
     }
 
-    return GlassCard(
+    return AppCard(
       padding: const EdgeInsets.all(16),
-      color: cardColor,
       borderRadius: 16,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,

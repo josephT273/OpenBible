@@ -1,12 +1,11 @@
 import 'dart:io';
 
-import 'package:flutter/cupertino.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:fluttertoast/fluttertoast.dart';
 import 'package:openbible/database/app_database.dart';
 import 'package:openbible/models/verse_bookmark.dart';
 import 'package:openbible/theme/app_theme.dart';
-import 'package:openbible/widgets/glass_toast.dart';
 import 'package:share_plus/share_plus.dart';
 
 class VerseActionsNotes extends StatefulWidget {
@@ -79,39 +78,48 @@ class _VerseActionsNotesState extends State<VerseActionsNotes> {
   }
 
   void _showToast(String message) {
-    GlassToast.show(context, message);
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(message),
+        behavior: SnackBarBehavior.floating,
+        duration: const Duration(seconds: 2),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+      ),
+    );
   }
 
   @override
   Widget build(BuildContext context) {
-    final primary = CupertinoTheme.of(context).primaryColor;
+    final primary = Theme.of(context).colorScheme.primary;
     final label = context.appThemeColors.textPrimary;
     return Wrap(
       spacing: 4,
       children: [
-        CupertinoButton(
+        IconButton(
           padding: EdgeInsets.zero,
+          constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
+          icon: Icon(Icons.copy, color: primary, size: 20),
+          tooltip: 'Copy',
           onPressed: _copy,
-          minimumSize: Size(0, 0),
-          child: Icon(CupertinoIcons.doc_on_doc, color: primary, size: 22),
         ),
-        CupertinoButton(
+        IconButton(
           padding: EdgeInsets.zero,
+          constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
+          icon: Icon(Icons.share, color: primary, size: 20),
+          tooltip: 'Share',
           onPressed: _share,
-          minimumSize: Size(0, 0),
-          child: Icon(CupertinoIcons.share, color: primary, size: 22),
         ),
-        CupertinoButton(
+        IconButton(
           padding: EdgeInsets.zero,
-          onPressed: _toggleBookmark,
-          minimumSize: Size(0, 0),
-          child: Icon(
-            _isBookmarked
-                ? CupertinoIcons.bookmark_fill
-                : CupertinoIcons.bookmark,
+          constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
+          icon: Icon(
+            _isBookmarked ? Icons.bookmark : Icons.bookmark_border,
             color: _isBookmarked ? primary : label,
-            size: 22,
+            size: 20,
           ),
+          tooltip: 'Bookmark',
+          onPressed: _toggleBookmark,
         ),
       ],
     );

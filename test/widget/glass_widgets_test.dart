@@ -1,4 +1,4 @@
-import 'package:flutter/cupertino.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:openbible/widgets/glass_button.dart';
 import 'package:openbible/widgets/glass_card.dart';
@@ -132,7 +132,7 @@ void main() {
         )),
       );
 
-      await tester.tap(find.widgetWithText(CupertinoButton, 'Confirm'));
+      await tester.tap(find.widgetWithText(GlassDialogAction, 'Confirm'));
       expect(confirmed, isTrue);
     });
   });
@@ -182,7 +182,7 @@ void main() {
         )),
       );
 
-      await tester.enterText(find.byType(CupertinoTextField), 'faith');
+      await tester.enterText(find.byType(TextField), 'faith');
       expect(searchText, 'faith');
     });
   });

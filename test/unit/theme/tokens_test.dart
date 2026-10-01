@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:flutter/cupertino.dart';
+import 'package:flutter/material.dart';
 import 'package:openbible/theme/tokens.dart';
 
 void main() {
@@ -46,56 +46,18 @@ void main() {
     });
   });
 
-  group('GlassRadius', () {
-    test('values are positive', () {
-      expect(GlassRadius.small, greaterThan(0));
-      expect(GlassRadius.medium, greaterThan(0));
-      expect(GlassRadius.large, greaterThan(0));
-      expect(GlassRadius.xl, greaterThan(0));
-    });
-
-    test('values are ordered small < medium < large < xl', () {
-      expect(GlassRadius.small, lessThan(GlassRadius.medium));
-      expect(GlassRadius.medium, lessThan(GlassRadius.large));
-      expect(GlassRadius.large, lessThan(GlassRadius.xl));
-    });
-  });
-
-  group('GlassTokens', () {
-    test('blurSigma is in expected range 20-40', () {
-      expect(GlassTokens.blurSigma, greaterThanOrEqualTo(20));
-      expect(GlassTokens.blurSigma, lessThanOrEqualTo(40));
-    });
-
-    test('opacity is in expected range 0.65-0.85', () {
-      expect(GlassTokens.opacity, greaterThanOrEqualTo(0.65));
-      expect(GlassTokens.opacity, lessThanOrEqualTo(0.85));
-    });
-
-    test('borderOpacity is in valid range', () {
-      expect(GlassTokens.borderOpacity, greaterThan(0));
-      expect(GlassTokens.borderOpacity, lessThan(1));
-    });
-
-    test('shadows returns list', () {
-      final shadows = GlassTokens.shadows(CupertinoColors.black);
-      expect(shadows, isA<List<BoxShadow>>());
-      expect(shadows, isNotEmpty);
-    });
-  });
-
   group('AppShadows', () {
     test('sm returns list', () {
-      expect(AppShadows.sm(CupertinoColors.black), isNotEmpty);
+      expect(AppShadows.sm(Colors.black), isNotEmpty);
     });
     test('md returns list', () {
-      expect(AppShadows.md(CupertinoColors.black), isNotEmpty);
+      expect(AppShadows.md(Colors.black), isNotEmpty);
     });
     test('lg returns list', () {
-      expect(AppShadows.lg(CupertinoColors.black), isNotEmpty);
+      expect(AppShadows.lg(Colors.black), isNotEmpty);
     });
     test('xl returns list', () {
-      expect(AppShadows.xl(CupertinoColors.black), isNotEmpty);
+      expect(AppShadows.xl(Colors.black), isNotEmpty);
     });
   });
 

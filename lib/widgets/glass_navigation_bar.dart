@@ -1,9 +1,9 @@
-import 'dart:ui' as ui;
-import 'package:flutter/cupertino.dart';
+import 'package:flutter/material.dart';
 import 'package:openbible/theme/app_theme.dart';
-import 'package:openbible/theme/tokens.dart';
+import 'package:openbible/widgets/app_top_bar.dart';
 
-class GlassNavigationBar extends StatelessWidget implements ObstructingPreferredSizeWidget {
+/// Legacy GlassNavigationBar wrapper migrated to Material 3 [AppTopBar].
+class GlassNavigationBar extends StatelessWidget implements PreferredSizeWidget {
   final Widget? leading;
   final Widget? middle;
   final Widget? trailing;
@@ -31,39 +31,24 @@ class GlassNavigationBar extends StatelessWidget implements ObstructingPreferred
   Widget build(BuildContext context) {
     final themeColors = context.appThemeColors;
     final baseColor = backgroundColor ?? themeColors.navBarBackground;
-    final double activeOpacity = opacity ?? GlassTokens.opacity;
-    final double activeBlur = blurSigma ?? GlassTokens.blurSigma;
-    
-    final borderCol = themeColors.divider.withValues(alpha: GlassTokens.borderOpacity);
-    final activeBorder = border ?? Border(
-      bottom: BorderSide(
-        color: borderCol,
-        width: 0.5,
-      ),
-    );
 
-    return ClipRect(
-      child: BackdropFilter(
-        filter: ui.ImageFilter.blur(sigmaX: activeBlur, sigmaY: activeBlur),
-        child: Container(
-          color: baseColor.withValues(alpha: activeOpacity),
-          child: CupertinoNavigationBar(
-            leading: leading,
-            middle: middle,
-            trailing: trailing,
-            previousPageTitle: previousPageTitle,
-            automaticallyImplyLeading: automaticallyImplyLeading,
-            backgroundColor: CupertinoColors.transparent,
-            border: activeBorder,
-          ),
-        ),
-      ),
+    return AppTopBar(
+      leading: leading,
+      title: middle,
+      actions: trailing != null ? [trailing!] : null,
+      automaticallyImplyLeading: automaticallyImplyLeading,
+      backgroundColor: baseColor,
+      bottom: border != null
+          ? PreferredSize(
+              preferredSize: const Size.fromHeight(0.5),
+              child: Container(
+                decoration: BoxDecoration(border: border),
+              ),
+            )
+          : null,
     );
   }
 
   @override
   Size get preferredSize => const Size.fromHeight(44.0);
-
-  @override
-  bool shouldFullyObstruct(BuildContext context) => true;
 }

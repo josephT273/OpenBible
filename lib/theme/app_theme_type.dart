@@ -1,4 +1,4 @@
-import 'package:flutter/cupertino.dart';
+import 'package:flutter/material.dart';
 
 enum AppThemeType {
   classicLight,
@@ -70,27 +70,27 @@ enum AppThemeType {
   IconData get icon {
     switch (this) {
       case classicLight:
-        return CupertinoIcons.sun_max_fill;
+        return Icons.wb_sunny_rounded;
       case classicDark:
-        return CupertinoIcons.moon_fill;
+        return Icons.nightlight_round;
       case sepia:
-        return CupertinoIcons.book_fill;
+        return Icons.menu_book_rounded;
       case parchment:
-        return CupertinoIcons.doc_text_fill;
+        return Icons.description_rounded;
       case oceanBlue:
-        return CupertinoIcons.drop_fill;
+        return Icons.water_drop_rounded;
       case forest:
-        return CupertinoIcons.leaf_arrow_circlepath;
+        return Icons.forest_rounded;
       case royalPurple:
-        return CupertinoIcons.star_fill;
+        return Icons.star_rounded;
       case midnightNavy:
-        return CupertinoIcons.moon_stars_fill;
+        return Icons.bedtime_rounded;
       case burgundy:
-        return CupertinoIcons.heart_fill;
+        return Icons.favorite_rounded;
       case slateMinimal:
-        return CupertinoIcons.square_favorites_fill;
+        return Icons.auto_stories_rounded;
       case desertSand:
-        return CupertinoIcons.flame_fill;
+        return Icons.local_fire_department_rounded;
     }
   }
 
