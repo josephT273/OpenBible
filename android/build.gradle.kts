@@ -6,6 +6,13 @@ allprojects {
 }
 
 subprojects {
+    if (project.path != ":app") {
+        project.evaluationDependsOn(":app")
+        val appFlutter = rootProject.findProject(":app")?.extensions?.findByName("flutter")
+        if (appFlutter != null && extensions.findByName("flutter") == null) {
+            extensions.add("flutter", appFlutter)
+        }
+    }
     configurations.all {
         resolutionStrategy {
             force("androidx.glance:glance-appwidget:1.1.0")
