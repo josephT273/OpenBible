@@ -196,17 +196,23 @@ class BibleProvider extends ChangeNotifier {
 
     // Initialize reading progress for this new version if not already set
     final settingsBox = await Hive.openBox("settings");
-    if (!settingsBox.containsKey("lastBook_${version.file}")) {
-      await settingsBox.put("lastBook_${version.file}", "");
+    final currentBook = settingsBox.get("lastBook");
+    final currentChapter = settingsBox.get("lastChapter");
+
+    if (!settingsBox.containsKey("lastBook_${version.file}") && currentBook != null) {
+      await settingsBox.put("lastBook_${version.file}", currentBook);
+    }
+    if (!settingsBox.containsKey("lastChapter_${version.file}") && currentChapter != null) {
+      await settingsBox.put("lastChapter_${version.file}", currentChapter);
     }
 
-    // Always update the global pointers to this version's last known state
-    final stored = settingsBox.get("lastBook_${version.file}");
-    await settingsBox.put("lastBook", stored ?? "");
-    await settingsBox.put(
-      "lastChapter",
-      1,
-    ); // We can default chapter to 1 or load if we saved it per version. For now, chapter 1.
+    final storedBook = settingsBox.get("lastBook_${version.file}") ?? currentBook;
+    final storedChapter = settingsBox.get("lastChapter_${version.file}") ?? currentChapter ?? 1;
+
+    if (storedBook != null) {
+      await settingsBox.put("lastBook", storedBook);
+    }
+    await settingsBox.put("lastChapter", storedChapter);
     await settingsBox.put("lastVersion", version.file);
 
     await setCurrentVersion(version);
