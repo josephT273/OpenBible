@@ -52,5 +52,32 @@ void main() {
       expect(splitA.id, 'bsb');
       expect(splitA.file, 'bsb.sqlite');
     });
+
+    test('navigateToVerse sets pendingNavigation and switchToBibleTab', () {
+      provider.navigateToVerse(book: 'Psalms', chapter: 23, verse: '1');
+      expect(provider.pendingNavigation, isNotNull);
+      expect(provider.pendingNavigation?['book'], 'Psalms');
+      expect(provider.pendingNavigation?['chapter'], 23);
+      expect(provider.pendingNavigation?['verse'], '1');
+      expect(provider.switchToBibleTab, isTrue);
+
+      provider.clearPendingNavigation();
+      expect(provider.pendingNavigation, isNull);
+      expect(provider.switchToBibleTab, isFalse);
+    });
+
+    test('changeBibleVersion preserves current reading state', () async {
+      final settingsBox = await Hive.openBox('settings');
+      await settingsBox.put('lastBook', 19); // Psalms
+      await settingsBox.put('lastChapter', 23); // Chapter 23
+
+      await provider.changeBibleVersion('asv.sqlite');
+
+      expect(settingsBox.get('lastBook'), 19);
+      expect(settingsBox.get('lastChapter'), 23);
+      expect(settingsBox.get('lastVersion'), 'asv.sqlite');
+      expect(settingsBox.get('lastBook_asv.sqlite'), 19);
+      expect(settingsBox.get('lastChapter_asv.sqlite'), 23);
+    });
   });
 }
