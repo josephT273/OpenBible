@@ -131,10 +131,7 @@ class VerseSelectionBar extends StatelessWidget {
             ),
           ),
           IconButton(
-            icon: const Icon(
-              Icons.close_rounded,
-              size: AppIconSize.medium,
-            ),
+            icon: const Icon(Icons.close_rounded, size: AppIconSize.medium),
             tooltip: 'Clear selection',
             onPressed: onExit,
           ),
@@ -177,10 +174,9 @@ class VerseSelectionBar extends StatelessWidget {
                           color: c,
                           shape: BoxShape.circle,
                           border: Border.all(
-                            color: Theme.of(context)
-                                .colorScheme
-                                .outlineVariant
-                                .withValues(alpha: 0.5),
+                            color: Theme.of(
+                              context,
+                            ).colorScheme.outlineVariant.withValues(alpha: 0.5),
                             width: 1.5,
                           ),
                         ),
@@ -197,91 +193,56 @@ class VerseSelectionBar extends StatelessWidget {
             runSpacing: 4,
             alignment: WrapAlignment.center,
             children: [
-              _pillBtn(
-                context,
-                Icons.copy,
-                'Copy',
-                primary,
-                () {
-                  _haptic();
-                  Clipboard.setData(
-                    ClipboardData(text: '$combinedText\n\n$reference'),
-                  );
-                  _showToast('Copied');
-                  onExit();
-                },
-                labelColor: secondaryLabel,
-              ),
-              _pillBtn(
-                context,
-                Icons.share,
-                'Share',
-                primary,
-                () {
-                  _haptic();
-                  SharePlus.instance.share(
-                    ShareParams(
-                      text: '$combinedText\n\n$reference',
-                      title: 'Bible: $reference',
-                    ),
-                  );
-                  onExit();
-                },
-                labelColor: secondaryLabel,
-              ),
-              _pillBtn(
-                context,
-                Icons.image_outlined,
-                'Image',
-                primary,
-                () {
-                  _haptic();
-                  Navigator.pushNamed(
-                    context,
-                    AppRoutes.shareImage,
-                    arguments: {
-                      'text': combinedText,
-                      'reference': reference,
-                      'book': book,
-                      'chapter': chapter,
-                    },
-                  );
-                  onExit();
-                },
-                labelColor: secondaryLabel,
-              ),
-              _pillBtn(
-                context,
-                Icons.note_add_outlined,
-                'Note',
-                primary,
-                () {
-                  _haptic();
-                  _showNoteDialog(context);
-                },
-                labelColor: secondaryLabel,
-              ),
-              _pillBtn(
-                context,
-                Icons.compare_arrows,
-                'Compare',
-                primary,
-                () {
-                  _haptic();
-                  Navigator.pushNamed(
-                    context,
-                    AppRoutes.verseComparison,
-                    arguments: {
-                      'bookName': book,
-                      'bookId': bookKey,
-                      'chapter': chapter,
-                      'verseNumber': verseNumbers.join(','),
-                    },
-                  );
-                  onExit();
-                },
-                labelColor: secondaryLabel,
-              ),
+              _pillBtn(context, Icons.copy, 'Copy', primary, () {
+                _haptic();
+                Clipboard.setData(
+                  ClipboardData(text: '$combinedText\n\n$reference'),
+                );
+                _showToast('Copied');
+                onExit();
+              }, labelColor: secondaryLabel),
+              _pillBtn(context, Icons.share, 'Share', primary, () {
+                _haptic();
+                SharePlus.instance.share(
+                  ShareParams(
+                    text: '$combinedText\n\n$reference',
+                    title: 'Bible: $reference',
+                  ),
+                );
+                onExit();
+              }, labelColor: secondaryLabel),
+              _pillBtn(context, Icons.image_outlined, 'Image', primary, () {
+                _haptic();
+                Navigator.pushNamed(
+                  context,
+                  AppRoutes.shareImage,
+                  arguments: {
+                    'text': combinedText,
+                    'reference': reference,
+                    'book': book,
+                    'chapter': chapter,
+                  },
+                );
+                onExit();
+              }, labelColor: secondaryLabel),
+              _pillBtn(context, Icons.note_add_outlined, 'Note', primary, () {
+                _haptic();
+                _showNoteDialog(context);
+              }, labelColor: secondaryLabel),
+              _pillBtn(context, Icons.compare_arrows, 'Compare', primary, () {
+                _haptic();
+                Navigator.pushNamed(
+                  context,
+                  AppRoutes.verseComparison,
+                  arguments: {
+                    'bookName': book,
+                    'bookId': bookKey,
+                    'chapter': chapter,
+                    'verseNumber': verseNumbers.join(','),
+                  },
+                );
+                onExit();
+              }, labelColor: secondaryLabel),
               _pillBtn(
                 context,
                 Icons.menu_book_outlined,
@@ -333,7 +294,9 @@ class VerseSelectionBar extends StatelessWidget {
               width: 40,
               height: 40,
               decoration: BoxDecoration(
-                color: theme.colorScheme.primaryContainer.withValues(alpha: 0.5),
+                color: theme.colorScheme.primaryContainer.withValues(
+                  alpha: 0.5,
+                ),
                 borderRadius: BorderRadius.circular(20),
               ),
               child: Icon(icon, size: 20, color: theme.colorScheme.primary),
@@ -386,10 +349,7 @@ class VerseSelectionBar extends StatelessWidget {
           },
           child: Text(
             'Save',
-            style: TextStyle(
-              fontWeight: FontWeight.bold,
-              color: primary,
-            ),
+            style: TextStyle(fontWeight: FontWeight.bold, color: primary),
           ),
         ),
       ],
