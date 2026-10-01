@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:openbible/providers/lectionary_provider.dart';
 import 'package:openbible/theme/app_theme.dart';
 import 'package:openbible/theme/tokens.dart';
-import 'package:openbible/utils/app_routes.dart';
 import 'package:openbible/utils/book_names.dart';
 import 'package:openbible/widgets/app_card.dart';
 import 'package:openbible/widgets/app_empty_state.dart';
@@ -10,7 +9,8 @@ import 'package:openbible/widgets/app_top_bar.dart';
 import 'package:provider/provider.dart';
 
 class LectionaryPage extends StatefulWidget {
-  const LectionaryPage({super.key});
+  final bool embedded;
+  const LectionaryPage({super.key, this.embedded = false});
 
   @override
   State<LectionaryPage> createState() => _LectionaryPageState();
@@ -39,90 +39,71 @@ class _LectionaryPageState extends State<LectionaryPage> {
   Widget build(BuildContext context) {
     final primary = Theme.of(context).colorScheme.primary;
     final label = context.appThemeColors.textPrimary;
-    final secondaryLabel = context.appThemeColors.textSecondary;
+
+    final content = SafeArea(
+      bottom: false,
+      child: Consumer<LectionaryProvider>(
+        builder: (context, provider, _) {
+          if (provider.isLoading) {
+            return const Center(child: CircularProgressIndicator());
+          }
+
+          if (provider.error != null) {
+            return const Center(
+              child: Padding(
+                padding: EdgeInsets.all(AppSpacing.xl),
+                child: AppEmptyState(
+                  icon: Icons.calendar_today_outlined,
+                  title: 'No Lectionary Installed',
+                  subtitle:
+                      'Download Ethiopian Orthodox or EECMY lectionaries from Study Resources to view daily readings.',
+                ),
+              ),
+            );
+          }
+
+          return Column(
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+                child: SizedBox(
+                  width: double.infinity,
+                  child: SegmentedButton<int>(
+                    segments: const [
+                      ButtonSegment(value: 0, label: Text('EOTC')),
+                      ButtonSegment(value: 1, label: Text('EECMY')),
+                    ],
+                    selected: {_selectedTab},
+                    onSelectionChanged: (val) {
+                      if (val.isNotEmpty) {
+                        setState(() => _selectedTab = val.first);
+                      }
+                    },
+                  ),
+                ),
+              ),
+              Expanded(
+                child: IndexedStack(
+                  index: _selectedTab,
+                  children: [
+                    _buildEotcTab(provider, primary, label),
+                    _buildMekaneTab(provider, primary, label),
+                  ],
+                ),
+              ),
+            ],
+          );
+        },
+      ),
+    );
+
+    if (widget.embedded) {
+      return content;
+    }
 
     return Scaffold(
-      backgroundColor: context.appThemeColors.surface,
-      appBar: const AppTopBar(
-        titleText: 'Lectionary',
-      ),
-      body: SafeArea(
-        bottom: false,
-        child: Consumer<LectionaryProvider>(
-          builder: (context, provider, _) {
-            if (provider.isLoading) {
-              return const Center(child: CircularProgressIndicator());
-            }
-
-            if (provider.error != null) {
-              return Center(
-                child: Padding(
-                  padding: const EdgeInsets.all(AppSpacing.xl),
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Icon(
-                        Icons.warning_amber_rounded,
-                        size: 48,
-                        color: secondaryLabel,
-                      ),
-                      const SizedBox(height: AppSpacing.lg),
-                      Text(
-                        provider.error!,
-                        textAlign: TextAlign.center,
-                        style: TextStyle(
-                          fontSize: 16,
-                          color: secondaryLabel,
-                        ),
-                      ),
-                      const SizedBox(height: AppSpacing.lg),
-                      FilledButton(
-                        child: const Text('Open Study Resources'),
-                        onPressed: () => Navigator.pushNamed(
-                          context,
-                          AppRoutes.studyResources,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              );
-            }
-
-            return Column(
-              children: [
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
-                  child: SizedBox(
-                    width: double.infinity,
-                    child: SegmentedButton<int>(
-                      segments: const [
-                        ButtonSegment(value: 0, label: Text('EOTC')),
-                        ButtonSegment(value: 1, label: Text('EECMY')),
-                      ],
-                      selected: {_selectedTab},
-                      onSelectionChanged: (val) {
-                        if (val.isNotEmpty) {
-                          setState(() => _selectedTab = val.first);
-                        }
-                      },
-                    ),
-                  ),
-                ),
-                Expanded(
-                  child: IndexedStack(
-                    index: _selectedTab,
-                    children: [
-                      _buildEotcTab(provider, primary, label),
-                      _buildMekaneTab(provider, primary, label),
-                    ],
-                  ),
-                ),
-              ],
-            );
-          },
-        ),
-      ),
+      appBar: const AppTopBar(titleText: 'Daily Readings'),
+      body: content,
     );
   }
 
@@ -139,12 +120,7 @@ class _LectionaryPageState extends State<LectionaryPage> {
             subtitle: 'Ethiopian Orthodox readings',
           )
         : ListView.builder(
-            padding: const EdgeInsets.fromLTRB(
-              16,
-              8,
-              16,
-              160,
-            ),
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 160),
             itemCount: readings.length,
             itemBuilder: (context, index) {
               final r = readings[index];
@@ -191,11 +167,7 @@ class _LectionaryPageState extends State<LectionaryPage> {
                     const SizedBox(height: 8),
                     Text(
                       '${getEotcBookName(r.bookId, category: r.category ?? '')} · Chapter ${r.chapter} · Verse ${r.verseStart}${r.verseEnd != null ? '-${r.verseEnd}' : ''}',
-                      style: TextStyle(
-                        fontSize: 15,
-                        color: label,
-                        height: 1.5,
-                      ),
+                      style: TextStyle(fontSize: 15, color: label, height: 1.5),
                     ),
                   ],
                 ),
@@ -283,11 +255,7 @@ class _LectionaryPageState extends State<LectionaryPage> {
                 const SizedBox(height: 4),
                 Text(
                   day.prayerEng!,
-                  style: TextStyle(
-                    fontSize: 14,
-                    color: label,
-                    height: 1.5,
-                  ),
+                  style: TextStyle(fontSize: 14, color: label, height: 1.5),
                 ),
               ],
             ],
@@ -333,13 +301,7 @@ class _LectionaryPageState extends State<LectionaryPage> {
                   ],
                 ),
                 const SizedBox(height: 8),
-                Text(
-                  r.reference,
-                  style: TextStyle(
-                    fontSize: 15,
-                    color: label,
-                  ),
-                ),
+                Text(r.reference, style: TextStyle(fontSize: 15, color: label)),
               ],
             ),
           ),

@@ -59,6 +59,22 @@ void main() {
     test('themeGallery route is correct', () {
       expect(AppRoutes.themeGallery, '/theme-gallery');
     });
+
+    test('fontSettings route is correct', () {
+      expect(AppRoutes.fontSettings, '/settings/fonts');
+    });
+
+    test('resourcesHub route is correct', () {
+      expect(AppRoutes.resourcesHub, '/resources');
+    });
+
+    test('about route is correct', () {
+      expect(AppRoutes.about, '/about');
+    });
+
+    test('backup route is correct', () {
+      expect(AppRoutes.backup, '/backup');
+    });
   });
 
   group('onGenerateRoute', () {
@@ -114,6 +130,34 @@ void main() {
     test('themeGallery returns ThemeGalleryScreen route', () {
       final route = AppRoutes.onGenerateRoute(
         const RouteSettings(name: '/theme-gallery'),
+      );
+      expect(route, isA<MaterialPageRoute>());
+    });
+
+    test('fontSettings returns FontSettingsScreen route', () {
+      final route = AppRoutes.onGenerateRoute(
+        const RouteSettings(name: '/settings/fonts'),
+      );
+      expect(route, isA<MaterialPageRoute>());
+    });
+
+    test('resourcesHub returns BibleResourcesScreen route', () {
+      final route = AppRoutes.onGenerateRoute(
+        const RouteSettings(name: '/resources'),
+      );
+      expect(route, isA<MaterialPageRoute>());
+    });
+
+    test('about returns AboutScreen route', () {
+      final route = AppRoutes.onGenerateRoute(
+        const RouteSettings(name: '/about'),
+      );
+      expect(route, isA<MaterialPageRoute>());
+    });
+
+    test('backup returns BackupAndStorageScreen route', () {
+      final route = AppRoutes.onGenerateRoute(
+        const RouteSettings(name: '/backup'),
       );
       expect(route, isA<MaterialPageRoute>());
     });

@@ -5,6 +5,7 @@ import 'package:openbible/services/database_download_service.dart';
 import 'package:openbible/services/database_registry_service.dart';
 import 'package:openbible/services/database_release_service.dart';
 import 'package:openbible/services/database_verification_service.dart';
+import 'package:openbible/services/data_transfer_service.dart';
 import 'package:openbible/services/resource_service.dart';
 import 'package:openbible/theme/app_theme.dart';
 import 'package:openbible/theme/tokens.dart';
@@ -13,7 +14,8 @@ import 'package:openbible/widgets/app_top_bar.dart';
 import 'package:path/path.dart' as p;
 
 class StudyResourcesScreen extends StatefulWidget {
-  const StudyResourcesScreen({super.key});
+  final bool embedded;
+  const StudyResourcesScreen({super.key, this.embedded = false});
 
   @override
   State<StudyResourcesScreen> createState() => _StudyResourcesScreenState();
@@ -183,6 +185,32 @@ class _StudyResourcesScreenState extends State<StudyResourcesScreen> {
     }
   }
 
+  Future<void> _shareResource(DatabaseAsset asset) async {
+    final dir = await _getResourceDir();
+    final file = File(p.join(dir, asset.name));
+    if (await file.exists()) {
+      await DataTransferService().shareFile(
+        file,
+        title: _displayName(asset.name),
+      );
+    } else {
+      _showError('Resource file not found on disk.');
+    }
+  }
+
+  Future<void> _importResource() async {
+    try {
+      final file = await DataTransferService().pickFileToImport();
+      if (file == null || !mounted) return;
+      final detection = await DataTransferService().inspectFile(file);
+      final msg = await DataTransferService().executeImport(file, detection);
+      await _fetchResources();
+      _showToast(msg);
+    } catch (e) {
+      _showError('Import failed: $e');
+    }
+  }
+
   String _displayName(String name) {
     return DatabaseReleaseService.displayNames[name] ?? name;
   }
@@ -220,14 +248,10 @@ class _StudyResourcesScreenState extends State<StudyResourcesScreen> {
     final secondaryLabel = context.appThemeColors.textSecondary;
     final fillColor = context.appThemeColors.surface;
 
-    return Scaffold(
-      appBar: const AppTopBar(
-        titleText: 'Study Resources',
-      ),
-      body: SafeArea(
-        child: _isLoading
-            ? const Center(child: CircularProgressIndicator())
-            : _error != null
+    final content = SafeArea(
+      child: _isLoading
+          ? const Center(child: CircularProgressIndicator())
+          : _error != null
                 ? Center(
                     child: Padding(
                       padding: const EdgeInsets.all(AppSpacing.xl),
@@ -350,13 +374,28 @@ class _StudyResourcesScreenState extends State<StudyResourcesScreen> {
                                 child: CircularProgressIndicator(strokeWidth: 2),
                               )
                             else if (installed)
-                              IconButton(
-                                onPressed: () => _delete(asset),
-                                icon: const Icon(
-                                  Icons.delete_outline_rounded,
-                                  color: Colors.red,
-                                  size: 22,
-                                ),
+                              Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  IconButton(
+                                    tooltip: 'Share with friends',
+                                    onPressed: () => _shareResource(asset),
+                                    icon: Icon(
+                                      Icons.share_outlined,
+                                      color: primary,
+                                      size: 20,
+                                    ),
+                                  ),
+                                  IconButton(
+                                    tooltip: 'Delete resource',
+                                    onPressed: () => _delete(asset),
+                                    icon: const Icon(
+                                      Icons.delete_outline_rounded,
+                                      color: Colors.red,
+                                      size: 20,
+                                    ),
+                                  ),
+                                ],
                               )
                             else
                               IconButton(
@@ -372,7 +411,24 @@ class _StudyResourcesScreenState extends State<StudyResourcesScreen> {
                       );
                     },
                   ),
+      );
+
+    if (widget.embedded) {
+      return content;
+    }
+
+    return Scaffold(
+      appBar: AppTopBar(
+        titleText: 'Study Resources',
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.file_upload_outlined),
+            tooltip: 'Import Resource',
+            onPressed: _importResource,
+          ),
+        ],
       ),
+      body: content,
     );
   }
 }
