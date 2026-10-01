@@ -4,9 +4,11 @@ import 'dart:io' show Platform;
 import 'package:flutter/material.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 import 'package:http/http.dart' as http;
+import 'package:openbible/home_page.dart';
 import 'package:openbible/models/update_info.dart';
 import 'package:openbible/providers/reading_mode_provider.dart';
 import 'package:openbible/services/database_registry_service.dart';
+import 'package:openbible/services/walkthrough_service.dart';
 import 'package:openbible/theme/app_theme.dart';
 import 'package:openbible/theme/font_settings_provider.dart';
 import 'package:openbible/utils/app_routes.dart';
@@ -66,10 +68,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       barrierDismissible: false,
       builder: (_) => const AppDialog(
         title: Text('Checking...'),
-        content: Center(
-          heightFactor: 1.5,
-          child: CircularProgressIndicator(),
-        ),
+        content: Center(heightFactor: 1.5, child: CircularProgressIndicator()),
         actions: [],
       ),
     );
@@ -225,7 +224,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     ];
     final missing = registry.getMissing(required);
     if (missing.isEmpty) {
-      return 'All study resources are installed';
+      return 'Translations, daily readings & study resources';
     }
     return '${missing.length} resource(s) need download \u2014 Tap to manage';
   }
@@ -267,63 +266,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
             ],
           );
         }),
-      ),
-    );
-  }
-
-  void _showAboutDialog(BuildContext context) {
-    showDialog(
-      context: context,
-      builder: (_) => AppDialog(
-        title: const Text("About"),
-        content: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text('App Name: $appName'),
-            const SizedBox(height: 4),
-            Text('Package: $packageName'),
-            const SizedBox(height: 4),
-            Text('Version: $version'),
-            const SizedBox(height: 4),
-            Text('Build: $buildNumber'),
-          ],
-        ),
-        actions: [
-          AppDialogAction(
-            onPressed: () => Navigator.pop(context),
-            child: const Text("Close"),
-          ),
-        ],
-      ),
-    );
-  }
-
-  void _showResetDialog(
-    BuildContext context,
-    FontSettingsProvider fontSettings,
-  ) {
-    showDialog(
-      context: context,
-      builder: (_) => AppDialog(
-        title: const Text('Reset Font Settings'),
-        content: const Text(
-          'Are you sure you want to reset all font settings to default?',
-        ),
-        actions: [
-          AppDialogAction(
-            onPressed: () => Navigator.pop(context),
-            child: const Text('Cancel'),
-          ),
-          AppDialogAction(
-            isDestructiveAction: true,
-            onPressed: () {
-              fontSettings.resetToDefaults();
-              Navigator.pop(context);
-            },
-            child: const Text('Reset'),
-          ),
-        ],
       ),
     );
   }
@@ -384,293 +326,127 @@ class _SettingsScreenState extends State<SettingsScreen> {
             ),
             ?trailing,
             if (onTap != null && trailing == null)
-              Icon(
-                Icons.chevron_right,
-                size: 20,
-                color: secondaryLabel,
-              ),
+              Icon(Icons.chevron_right, size: 20, color: secondaryLabel),
           ],
         ),
       ),
     );
   }
 
-  Widget _buildFontPreview(FontSettingsProvider fontSettings) {
-    final label = context.appThemeColors.textPrimary;
-    final primary = Theme.of(context).colorScheme.primary;
-
-    return AppCard(
-      margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-      padding: const EdgeInsets.all(16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Icon(Icons.text_fields, color: primary),
-              const SizedBox(width: 8),
-              Text(
-                'Font Preview',
-                style: TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.w600,
-                  color: label,
-                  decoration: TextDecoration.none,
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 16),
-          Container(
-            padding: const EdgeInsets.all(16),
-            decoration: BoxDecoration(
-              color: context.appThemeColors.surface,
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(
-                color: context.appThemeColors.divider.withValues(alpha: 0.3),
-              ),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'In the beginning God created the heavens and the earth.',
-                  style: TextStyle(
-                    fontFamily: fontSettings.getFontFamily(),
-                    fontSize: fontSettings.fontSize,
-                    fontWeight: fontSettings.fontWeight,
-                    height: 1.5,
-                    color: label,
-                    decoration: TextDecoration.none,
-                  ),
-                ),
-                const SizedBox(height: 8),
-                Text(
-                  'Genesis 1:1',
-                  style: TextStyle(
-                    fontFamily: fontSettings.getFontFamily(),
-                    fontSize: fontSettings.fontSize * 0.75,
-                    fontWeight: FontWeight.bold,
-                    color: primary,
-                    decoration: TextDecoration.none,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildFontSizeSlider(FontSettingsProvider fontSettings) {
-    final label = context.appThemeColors.textPrimary;
-    final secondaryLabel = context.appThemeColors.textSecondary;
-    final primary = Theme.of(context).colorScheme.primary;
-
-    return AppCard(
-      margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-      padding: const EdgeInsets.all(16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Row(
-                children: [
-                  Icon(Icons.format_size, color: primary),
-                  const SizedBox(width: 8),
-                  Text(
-                    'Font Size',
-                    style: TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.w600,
-                      color: label,
-                      decoration: TextDecoration.none,
-                    ),
-                  ),
-                ],
-              ),
-              Text(
-                '${fontSettings.fontSize.toStringAsFixed(1)} pt',
-                style: TextStyle(
-                  fontSize: 14,
-                  color: primary,
-                  fontWeight: FontWeight.w600,
-                  decoration: TextDecoration.none,
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 16),
-          Slider(
-            value: fontSettings.fontSize,
-            min: FontSettingsProvider.minFontSize,
-            max: FontSettingsProvider.maxFontSize,
-            divisions:
-                ((FontSettingsProvider.maxFontSize -
-                            FontSettingsProvider.minFontSize) /
-                        0.5)
-                    .round(),
-            onChanged: (double value) => fontSettings.setFontSize(value),
-          ),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Text(
-                'Small',
-                style: TextStyle(
-                  fontSize: 13,
-                  color: secondaryLabel,
-                  decoration: TextDecoration.none,
-                ),
-              ),
-              Text(
-                'Large',
-                style: TextStyle(
-                  fontSize: 13,
-                  color: secondaryLabel,
-                  decoration: TextDecoration.none,
-                ),
-              ),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildFontWeightSelector(FontSettingsProvider fontSettings) {
-    final label = context.appThemeColors.textPrimary;
-    final primary = Theme.of(context).colorScheme.primary;
-    final onPrimary = Theme.of(context).colorScheme.onPrimary;
-
-    return AppCard(
-      margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-      padding: const EdgeInsets.all(16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Icon(Icons.format_bold, color: primary),
-              const SizedBox(width: 8),
-              Text(
-                'Font Weight',
-                style: TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.w600,
-                  color: label,
-                  decoration: TextDecoration.none,
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 16),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: FontSettingsProvider.availableFontWeights.map((
-              FontWeight weight,
-            ) {
-              final isSelected = fontSettings.fontWeight == weight;
-              return GestureDetector(
-                onTap: () => fontSettings.setFontWeight(weight),
-                child: Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 12,
-                    vertical: 6,
-                  ),
-                  decoration: BoxDecoration(
-                    color: isSelected
-                        ? primary
-                        : context.appThemeColors.divider.withValues(alpha: 0.3),
-                    borderRadius: BorderRadius.circular(16),
-                  ),
-                  child: Text(
-                    fontSettings.getFontWeightName(weight),
-                    style: TextStyle(
-                      fontWeight: weight,
-                      color: isSelected ? onPrimary : label,
-                      fontSize: 13,
-                      decoration: TextDecoration.none,
-                    ),
-                  ),
-                ),
-              );
-            }).toList(),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildFontFamilySelector(FontSettingsProvider fontSettings) {
-    final label = context.appThemeColors.textPrimary;
-    final primary = Theme.of(context).colorScheme.primary;
-    final onPrimary = Theme.of(context).colorScheme.onPrimary;
-
-    return AppCard(
-      margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-      padding: const EdgeInsets.all(16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Icon(Icons.text_fields, color: primary),
-              const SizedBox(width: 8),
-              Text(
-                'Font Family',
-                style: TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.w600,
-                  color: label,
-                  decoration: TextDecoration.none,
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 16),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: FontSettingsProvider.availableFonts.map((font) {
-              final name = font['name']!;
-              final isSelected = fontSettings.fontFamily == name;
-              return GestureDetector(
-                onTap: () => fontSettings.setFontFamily(name),
-                child: Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 12,
-                    vertical: 6,
-                  ),
-                  decoration: BoxDecoration(
-                    color: isSelected
-                        ? primary
-                        : context.appThemeColors.divider.withValues(alpha: 0.3),
-                    borderRadius: BorderRadius.circular(16),
-                  ),
-                  child: Text(
-                    name,
-                    style: TextStyle(
-                      color: isSelected ? onPrimary : label,
-                      fontSize: 13,
-                      decoration: TextDecoration.none,
-                    ),
-                  ),
-                ),
-              );
-            }).toList(),
-          ),
-        ],
-      ),
-    );
-  }
 
   void _showFeedbackSheet() {
     _FeedbackSheetContent.show(context);
+  }
+
+  void _showWalkthroughsSheet(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+    final textTheme = Theme.of(context).textTheme;
+
+    AppBottomSheet.show(
+      context,
+      title: 'Feature Walkthroughs',
+      subtitle: 'Spotlight tours & guides for OpenBible',
+      child: ListView(
+        shrinkWrap: true,
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+        children: [
+          Text(
+            'Explore the essential tools and controls in OpenBible. Tap any tour to launch the interactive spotlight tutorial.',
+            style: textTheme.bodyMedium?.copyWith(
+              color: colorScheme.onSurfaceVariant,
+            ),
+          ),
+          const SizedBox(height: 16),
+          ...WalkthroughService.availableTours.map((tour) {
+            return Container(
+              margin: const EdgeInsets.only(bottom: 12),
+              decoration: BoxDecoration(
+                color: colorScheme.surfaceContainer,
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(
+                  color: colorScheme.outlineVariant.withValues(alpha: 0.35),
+                ),
+              ),
+              child: ListTile(
+                contentPadding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 8,
+                ),
+                leading: Container(
+                  width: 44,
+                  height: 44,
+                  decoration: BoxDecoration(
+                    color: colorScheme.primaryContainer,
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Icon(
+                    tour.icon,
+                    color: colorScheme.onPrimaryContainer,
+                    size: 22,
+                  ),
+                ),
+                title: Text(
+                  tour.title,
+                  style: textTheme.titleSmall?.copyWith(
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                subtitle: Padding(
+                  padding: const EdgeInsets.only(top: 4),
+                  child: Text(
+                    tour.description,
+                    style: textTheme.bodySmall?.copyWith(
+                      color: colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                ),
+                trailing: FilledButton.tonalIcon(
+                  style: FilledButton.styleFrom(
+                    visualDensity: VisualDensity.compact,
+                    padding: const EdgeInsets.symmetric(horizontal: 12),
+                  ),
+                  onPressed: () async {
+                    Navigator.pop(context);
+                    await WalkthroughService.reset(tour.id);
+                    if (!context.mounted) return;
+                    final homeState = HomePageState.of(context);
+                    if (homeState != null) {
+                      homeState.replayTour(tour.id);
+                    }
+                  },
+                  icon: const Icon(Icons.play_arrow_rounded, size: 18),
+                  label: const Text('Start'),
+                ),
+              ),
+            );
+          }),
+          const SizedBox(height: 8),
+          Center(
+            child: TextButton.icon(
+              style: TextButton.styleFrom(
+                foregroundColor: colorScheme.error,
+              ),
+              onPressed: () async {
+                await WalkthroughService.resetAll();
+                if (!context.mounted) return;
+                Navigator.pop(context);
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(
+                    content: Text(
+                      'All feature walkthroughs reset. They will reappear when you visit each page.',
+                    ),
+                    behavior: SnackBarBehavior.floating,
+                  ),
+                );
+              },
+              icon: const Icon(Icons.refresh_rounded, size: 18),
+              label: const Text('Reset All Walkthroughs'),
+            ),
+          ),
+          const SizedBox(height: 16),
+        ],
+      ),
+    );
   }
 
   List<Widget> _buildContent(BuildContext context) {
@@ -681,35 +457,23 @@ class _SettingsScreenState extends State<SettingsScreen> {
       _buildSectionCard(
         children: [
           _buildRow(
-            icon: Icons.cloud_download,
-            title: 'Study Resources',
-            subtitle: _getDatabaseStatusSubtitle(),
-            onTap: () => Navigator.pushNamed(context, AppRoutes.studyResources),
-          ),
-        ],
-      ),
-      _buildFontPreview(fontSettings),
-      _buildFontFamilySelector(fontSettings),
-      _buildFontSizeSlider(fontSettings),
-      _buildFontWeightSelector(fontSettings),
-
-      _buildSectionCard(
-        children: [
-          _buildRow(
-            icon: Icons.palette,
+            icon: Icons.palette_outlined,
             title: 'Theme',
             subtitle: '${appThemeProvider.type.displayName} — Tap to browse',
             onTap: () => Navigator.pushNamed(context, AppRoutes.themeGallery),
-            trailing: Icon(
-              Icons.chevron_right,
-              color: primary,
-              size: 20,
-            ),
+            trailing: Icon(Icons.chevron_right, color: primary, size: 20),
           ),
           Container(height: 0.5, color: context.appThemeColors.divider),
-
           _buildRow(
-            icon: Icons.visibility,
+            icon: Icons.format_size_rounded,
+            title: 'Font & Typography',
+            subtitle:
+                '${fontSettings.fontFamily} · ${fontSettings.fontSize.toStringAsFixed(1)} pt',
+            onTap: () => Navigator.pushNamed(context, AppRoutes.fontSettings),
+          ),
+          Container(height: 0.5, color: context.appThemeColors.divider),
+          _buildRow(
+            icon: Icons.visibility_outlined,
             title: 'Reading Mode',
             subtitle: 'Keep screen awake and reduce distractions',
             trailing: Consumer<ReadingModeProvider>(
@@ -719,48 +483,51 @@ class _SettingsScreenState extends State<SettingsScreen> {
               ),
             ),
           ),
-          Container(height: 0.5, color: context.appThemeColors.divider),
-
-          _buildRow(
-            icon: Icons.menu_book,
-            title: 'Bible Manager',
-            subtitle: 'Download and manage Bible versions',
-            onTap: () => Navigator.pushNamed(context, AppRoutes.manager),
-          ),
-          Container(height: 0.5, color: context.appThemeColors.divider),
-
-          _buildRow(
-            icon: Icons.notifications,
-            title: 'Notifications',
-            subtitle: 'Daily verse & reading plan reminders',
-            onTap: () => Navigator.pushNamed(
-              context,
-              AppRoutes.notificationSettings,
-            ),
-          ),
-
-          if (testerModeEnabled) ...[
-            Container(height: 0.5, color: context.appThemeColors.divider),
-            _buildRow(
-              icon: Icons.calendar_today,
-              title: 'Daily Readings',
-              subtitle: 'EOTC & EECMY lectionary',
-              onTap: () => Navigator.pushNamed(context, AppRoutes.lectionary),
-            ),
-          ],
         ],
       ),
       _buildSectionCard(
         children: [
           _buildRow(
-            icon: Icons.info_outline,
-            title: 'About',
-            subtitle: 'App version and information',
-            onTap: () => _showAboutDialog(context),
+            icon: Icons.auto_stories_rounded,
+            title: 'Bibles & Study Resources',
+            subtitle: _getDatabaseStatusSubtitle(),
+            onTap: () => Navigator.pushNamed(context, AppRoutes.resourcesHub),
           ),
           Container(height: 0.5, color: context.appThemeColors.divider),
           _buildRow(
-            icon: Icons.download,
+            icon: Icons.sync_alt_rounded,
+            title: 'Backup, Export & Share',
+            subtitle: 'Share Bibles & resources, export/import databases & Hive data',
+            onTap: () => Navigator.pushNamed(context, AppRoutes.backup),
+          ),
+          Container(height: 0.5, color: context.appThemeColors.divider),
+          _buildRow(
+            icon: Icons.notifications_outlined,
+            title: 'Notifications',
+            subtitle: 'Daily verse & reading plan reminders',
+            onTap: () =>
+                Navigator.pushNamed(context, AppRoutes.notificationSettings),
+          ),
+        ],
+      ),
+      _buildSectionCard(
+        children: [
+          _buildRow(
+            icon: Icons.tour_outlined,
+            title: 'Feature Walkthroughs',
+            subtitle: 'Replay in-app spotlight guides & tutorials',
+            onTap: () => _showWalkthroughsSheet(context),
+          ),
+          Container(height: 0.5, color: context.appThemeColors.divider),
+          _buildRow(
+            icon: Icons.info_outline,
+            title: 'About OpenBible',
+            subtitle: 'Developer, designer & app information',
+            onTap: () => Navigator.pushNamed(context, AppRoutes.about),
+          ),
+          Container(height: 0.5, color: context.appThemeColors.divider),
+          _buildRow(
+            icon: Icons.download_outlined,
             title: 'Check for Update',
             subtitle: 'Check if a new version is available',
             onTap: _checkForUpdate,
@@ -774,24 +541,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
           ),
           Container(height: 0.5, color: context.appThemeColors.divider),
           _buildRow(
-            icon: Icons.favorite,
+            icon: Icons.favorite_outline,
             title: 'Support the Developer',
             subtitle: 'Buy me a coffee via Gursha',
             onTap: () => launchUrl(
               Uri.parse('https://www.gurshaplus.com/josepht273'),
               mode: LaunchMode.externalApplication,
             ),
-          ),
-        ],
-      ),
-      _buildSectionCard(
-        children: [
-          _buildRow(
-            icon: Icons.restart_alt,
-            title: 'Reset Font Settings',
-            subtitle: 'Restore default font settings',
-            onTap: () => _showResetDialog(context, fontSettings),
-            isDestructive: true,
           ),
         ],
       ),
@@ -802,7 +558,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: context.appThemeColors.surface,
       appBar: AppTopBar(
         title: GestureDetector(
           onTap: () => _showBetaTesterDialog(context),
@@ -944,12 +699,16 @@ class _FeedbackSheetContentState extends State<_FeedbackSheetContent> {
         if (response.statusCode == 200) {
           setState(() => _sent = true);
         } else {
-          setState(() => _error = "Server returned error (${response.statusCode}).");
+          setState(
+            () => _error = "Server returned error (${response.statusCode}).",
+          );
         }
       }
     } catch (_) {
       if (mounted) {
-        setState(() => _error = "Could not connect. Please check your connection.");
+        setState(
+          () => _error = "Could not connect. Please check your connection.",
+        );
       }
     } finally {
       if (mounted) setState(() => _sending = false);
