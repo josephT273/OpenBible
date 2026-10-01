@@ -1,7 +1,7 @@
 ; Inno Setup script for Open Bible
 ; Override defines via iscc: iscc /dAppVersion=1.0.2 /dAppSourceDir="C:\path" openbible.iss
 
-#define AppVersion "1.0.0"
+#define AppVersion "1.2.0"
 #define AppSourceDir "build\windows\x64\runner\Release"
 #define AppOutputDir "."
 #define AppIconFile "windows\runner\resources\app_icon.ico"
@@ -39,10 +39,10 @@ Source: "{#AppSourceDir}\openbible.exe"; DestDir: "{app}"; Flags: ignoreversion
 Source: "{#AppSourceDir}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 
 [Registry]
-Root: HKA; Subkey: "Software\Classes\.myp\OpenWithProgids"; ValueType: string; ValueName: "OpenBibleFile.myp"; ValueData: ""; Flags: uninsdeletevalue
-Root: HKA; Subkey: "Software\Classes\OpenBibleFile.myp"; ValueType: string; ValueName: ""; ValueData: "Open Bible File"; Flags: uninsdeletekey
-Root: HKA; Subkey: "Software\Classes\OpenBibleFile.myp\DefaultIcon"; ValueType: string; ValueName: ""; ValueData: "{app}\openbible.exe,0"
-Root: HKA; Subkey: "Software\Classes\OpenBibleFile.myp\shell\open\command"; ValueType: string; ValueName: ""; ValueData: """{app}\openbible.exe"" ""%1"""
+Root: HKA; Subkey: "Software\Classes\.openbible\OpenWithProgids"; ValueType: string; ValueName: "OpenBibleFile.openbible"; ValueData: ""; Flags: uninsdeletevalue
+Root: HKA; Subkey: "Software\Classes\OpenBibleFile.openbible"; ValueType: string; ValueName: ""; ValueData: "OpenBible Package"; Flags: uninsdeletekey
+Root: HKA; Subkey: "Software\Classes\OpenBibleFile.openbible\DefaultIcon"; ValueType: string; ValueName: ""; ValueData: "{app}\openbible.exe,0"
+Root: HKA; Subkey: "Software\Classes\OpenBibleFile.openbible\shell\open\command"; ValueType: string; ValueName: ""; ValueData: """{app}\openbible.exe"" ""%1"""
 
 [Icons]
 Name: "{autoprograms}\Open Bible"; Filename: "{app}\openbible.exe"
