@@ -103,10 +103,10 @@ class _NotesScreenState extends State<NotesScreen> {
     await box.put('lastVerse', bookmark.verse.toString());
     if (mounted) {
       context.read<BibleProvider>().navigateToVerse(
-            book: bookmark.book,
-            chapter: bookmark.chapter,
-            verse: bookmark.verse.toString(),
-          );
+        book: bookmark.book,
+        chapter: bookmark.chapter,
+        verse: bookmark.verse.toString(),
+      );
     }
   }
 
@@ -148,7 +148,6 @@ class _NotesScreenState extends State<NotesScreen> {
           ),
         ],
       ),
-      backgroundColor: context.appThemeColors.surface,
       body: SafeArea(
         child: Column(
           children: [

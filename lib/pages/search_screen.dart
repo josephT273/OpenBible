@@ -272,7 +272,6 @@ class _SearchScreenState extends State<SearchScreen> {
     final secondaryLabel = context.appThemeColors.textSecondary;
 
     return Scaffold(
-      backgroundColor: context.appThemeColors.surface,
       resizeToAvoidBottomInset: false,
       appBar: AppTopBar(
         title: SizedBox(
@@ -292,12 +291,7 @@ class _SearchScreenState extends State<SearchScreen> {
                       },
                     )
                   : null,
-              contentPadding: const EdgeInsets.symmetric(horizontal: 16),
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(24),
-                borderSide: BorderSide.none,
-              ),
-              filled: true,
+              filled: false,
             ),
           ),
         ),

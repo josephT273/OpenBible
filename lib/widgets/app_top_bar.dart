@@ -29,21 +29,27 @@ class AppTopBar extends StatelessWidget implements PreferredSizeWidget {
     this.elevation = 0,
     this.scrolledUnderElevation = 2.0,
     this.automaticallyImplyLeading = true,
-  }) : assert(title == null || titleText == null, 'Provide either title or titleText, not both');
+  }) : assert(
+         title == null || titleText == null,
+         'Provide either title or titleText, not both',
+       );
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
 
-    final effectiveTitle = title ?? (titleText != null
-        ? Text(
-            titleText!,
-            style: theme.textTheme.titleMedium?.copyWith(
-              fontWeight: FontWeight.w600,
-            ),
-          )
-        : null);
+    final effectiveTitle =
+        title ??
+        (titleText != null
+            ? Text(
+                titleText!,
+                style: theme.textTheme.titleMedium?.copyWith(
+                  fontWeight: FontWeight.w600,
+                  fontSize: 20,
+                ),
+              )
+            : null);
 
     return AppBar(
       title: effectiveTitle,
@@ -60,9 +66,8 @@ class AppTopBar extends StatelessWidget implements PreferredSizeWidget {
   }
 
   @override
-  Size get preferredSize => Size.fromHeight(
-        kToolbarHeight + (bottom?.preferredSize.height ?? 0.0),
-      );
+  Size get preferredSize =>
+      Size.fromHeight(kToolbarHeight + (bottom?.preferredSize.height ?? 0.0));
 }
 
 /// Sliver variant of [AppTopBar] for CustomScrollView / NestedScrollView.
@@ -98,21 +103,26 @@ class AppSliverTopBar extends StatelessWidget {
     this.floating = false,
     this.expandedHeight,
     this.flexibleSpace,
-  }) : assert(title == null || titleText == null, 'Provide either title or titleText, not both');
+  }) : assert(
+         title == null || titleText == null,
+         'Provide either title or titleText, not both',
+       );
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
 
-    final effectiveTitle = title ?? (titleText != null
-        ? Text(
-            titleText!,
-            style: theme.textTheme.titleMedium?.copyWith(
-              fontWeight: FontWeight.w600,
-            ),
-          )
-        : null);
+    final effectiveTitle =
+        title ??
+        (titleText != null
+            ? Text(
+                titleText!,
+                style: theme.textTheme.titleMedium?.copyWith(
+                  fontWeight: FontWeight.w600,
+                ),
+              )
+            : null);
 
     return SliverAppBar(
       title: effectiveTitle,
