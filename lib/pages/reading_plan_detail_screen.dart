@@ -4,6 +4,7 @@ import 'package:openbible/pages/reading_plan_reader_screen.dart';
 import 'package:openbible/pages/reading_plan_setup_screen.dart';
 import 'package:openbible/providers/reading_plan_provider.dart';
 import 'package:openbible/theme/app_theme.dart';
+import 'package:openbible/widgets/app_bottom_sheet.dart';
 import 'package:openbible/widgets/app_card.dart';
 import 'package:openbible/widgets/app_dialog.dart';
 import 'package:openbible/widgets/app_top_bar.dart';
@@ -229,82 +230,65 @@ class ReadingPlanDetailScreen extends StatelessWidget {
     int localHour = currentPlan.reminderHour;
     int localMinute = currentPlan.reminderMinute;
 
-    await showModalBottomSheet(
-      context: context,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
-      ),
-      builder: (ctx) => StatefulBuilder(
+    await AppBottomSheet.show(
+      context,
+      title: 'Reminder Settings',
+      actions: [
+        FilledButton(
+          onPressed: () {
+            Navigator.pop(context);
+            provider.updatePlanReminder(
+              planId: currentPlan.id,
+              reminderEnabled: localEnabled,
+              reminderHour: localHour,
+              reminderMinute: localMinute,
+            );
+          },
+          child: const Text('Save'),
+        ),
+      ],
+      child: StatefulBuilder(
         builder: (ctx, setDialogState) {
           final primary = Theme.of(ctx).colorScheme.primary;
-          final label = ctx.appThemeColors.textPrimary;
 
-          return SafeArea(
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Text(
-                        'Reminder Settings',
-                        style: TextStyle(
-                          fontSize: 18,
-                          fontWeight: FontWeight.bold,
-                          color: label,
-                        ),
+          return Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                SwitchListTile(
+                  title: const Text('Enable Daily Reminder'),
+                  value: localEnabled,
+                  onChanged: (v) => setDialogState(() => localEnabled = v),
+                ),
+                if (localEnabled) ...[
+                  const SizedBox(height: 12),
+                  ListTile(
+                    leading: const Icon(Icons.schedule_rounded),
+                    title: const Text('Reminder Time'),
+                    trailing: Text(
+                      '${localHour.toString().padLeft(2, '0')}:${localMinute.toString().padLeft(2, '0')}',
+                      style: TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.bold,
+                        color: primary,
                       ),
-                      FilledButton(
-                        onPressed: () {
-                          Navigator.pop(ctx);
-                          provider.updatePlanReminder(
-                            planId: currentPlan.id,
-                            reminderEnabled: localEnabled,
-                            reminderHour: localHour,
-                            reminderMinute: localMinute,
-                          );
-                        },
-                        child: const Text('Save'),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 16),
-                  SwitchListTile(
-                    title: const Text('Enable Daily Reminder'),
-                    value: localEnabled,
-                    onChanged: (v) => setDialogState(() => localEnabled = v),
-                  ),
-                  if (localEnabled) ...[
-                    const SizedBox(height: 12),
-                    ListTile(
-                      leading: const Icon(Icons.schedule_rounded),
-                      title: const Text('Reminder Time'),
-                      trailing: Text(
-                        '${localHour.toString().padLeft(2, '0')}:${localMinute.toString().padLeft(2, '0')}',
-                        style: TextStyle(
-                          fontSize: 16,
-                          fontWeight: FontWeight.bold,
-                          color: primary,
-                        ),
-                      ),
-                      onTap: () async {
-                        final time = await showTimePicker(
-                          context: ctx,
-                          initialTime: TimeOfDay(hour: localHour, minute: localMinute),
-                        );
-                        if (time != null) {
-                          setDialogState(() {
-                            localHour = time.hour;
-                            localMinute = time.minute;
-                          });
-                        }
-                      },
                     ),
-                  ],
+                    onTap: () async {
+                      final time = await showTimePicker(
+                        context: ctx,
+                        initialTime: TimeOfDay(hour: localHour, minute: localMinute),
+                      );
+                      if (time != null) {
+                        setDialogState(() {
+                          localHour = time.hour;
+                          localMinute = time.minute;
+                        });
+                      }
+                    },
+                  ),
                 ],
-              ),
+              ],
             ),
           );
         },

@@ -48,10 +48,7 @@ class _CommentaryPageState extends State<CommentaryPage> {
     final secondaryLabel = context.appThemeColors.textSecondary;
 
     return Scaffold(
-      backgroundColor: context.appThemeColors.surface,
-      appBar: const AppTopBar(
-        titleText: 'Commentary',
-      ),
+      appBar: const AppTopBar(titleText: 'Commentary'),
       body: SafeArea(
         bottom: false,
         child: Consumer<CommentaryProvider>(
@@ -76,10 +73,7 @@ class _CommentaryPageState extends State<CommentaryPage> {
                       Text(
                         provider.error!,
                         textAlign: TextAlign.center,
-                        style: TextStyle(
-                          fontSize: 16,
-                          color: secondaryLabel,
-                        ),
+                        style: TextStyle(fontSize: 16, color: secondaryLabel),
                       ),
                       const SizedBox(height: AppSpacing.lg),
                       FilledButton(
@@ -99,12 +93,7 @@ class _CommentaryPageState extends State<CommentaryPage> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Padding(
-                  padding: const EdgeInsets.fromLTRB(
-                    16,
-                    12,
-                    16,
-                    8,
-                  ),
+                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
                   child: AppCard(
                     padding: const EdgeInsets.all(16),
                     borderRadius: 12,
@@ -131,16 +120,18 @@ class _CommentaryPageState extends State<CommentaryPage> {
                             child: FilterChip(
                               label: const Text('All'),
                               selected: _selectedSource == null,
-                              onSelected: (_) => setState(() => _selectedSource = null),
+                              onSelected: (_) =>
+                                  setState(() => _selectedSource = null),
                             ),
                           ),
-                          ...provider.availableSources.map((source) =>
-                            Padding(
+                          ...provider.availableSources.map(
+                            (source) => Padding(
                               padding: const EdgeInsets.only(right: 8),
                               child: FilterChip(
                                 label: Text(source),
                                 selected: _selectedSource == source,
-                                onSelected: (_) => setState(() => _selectedSource = source),
+                                onSelected: (_) =>
+                                    setState(() => _selectedSource = source),
                               ),
                             ),
                           ),
@@ -159,12 +150,7 @@ class _CommentaryPageState extends State<CommentaryPage> {
                 else
                   Expanded(
                     child: ListView.builder(
-                      padding: const EdgeInsets.fromLTRB(
-                        16,
-                        8,
-                        16,
-                        160,
-                      ),
+                      padding: const EdgeInsets.fromLTRB(16, 8, 16, 160),
                       itemCount: _filteredEntries(provider).length,
                       itemBuilder: (context, index) {
                         final entry = _filteredEntries(provider)[index];
@@ -269,8 +255,6 @@ class _CommentaryPageState extends State<CommentaryPage> {
 
   List _filteredEntries(CommentaryProvider provider) {
     if (_selectedSource == null) return provider.entries;
-    return provider.entries
-        .where((e) => e.source == _selectedSource)
-        .toList();
+    return provider.entries.where((e) => e.source == _selectedSource).toList();
   }
 }
