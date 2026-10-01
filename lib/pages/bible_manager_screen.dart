@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:io';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:hive_flutter/hive_flutter.dart';
@@ -6,6 +7,7 @@ import 'package:http/http.dart' as http;
 import 'package:flutter_html/flutter_html.dart';
 import 'package:provider/provider.dart';
 import 'package:openbible/providers/bible_provider.dart';
+import 'package:openbible/services/data_transfer_service.dart';
 import 'package:openbible/theme/app_theme.dart';
 import 'package:openbible/theme/tokens.dart';
 import 'package:openbible/widgets/app_bottom_sheet.dart';
@@ -48,7 +50,8 @@ class BibleManifestItem {
 }
 
 class BibleManagerScreen extends StatefulWidget {
-  const BibleManagerScreen({super.key});
+  final bool embedded;
+  const BibleManagerScreen({super.key, this.embedded = false});
 
   @override
   State<BibleManagerScreen> createState() => _BibleManagerScreenState();
@@ -246,6 +249,36 @@ class _BibleManagerScreenState extends State<BibleManagerScreen> {
     }
   }
 
+  Future<void> _shareBible(BibleManifestItem bible) async {
+    try {
+      final dir = await loader.getBibleDirPublic();
+      final file = File('${dir.path}/${bible.file}');
+      if (await file.exists()) {
+        await DataTransferService().shareFile(file, title: bible.name);
+      } else {
+        _showToast('Bible file not found on disk', isError: true);
+      }
+    } catch (e) {
+      if (mounted) _showToast('Failed to share: $e', isError: true);
+    }
+  }
+
+  Future<void> _importBible() async {
+    try {
+      final file = await DataTransferService().pickFileToImport();
+      if (file == null || !mounted) return;
+      final detection = await DataTransferService().inspectFile(file);
+      final msg = await DataTransferService().executeImport(file, detection);
+      await _checkDownloadedBibles();
+      if (mounted) {
+        await Provider.of<BibleProvider>(context, listen: false).loadVersions();
+        _showToast(msg);
+      }
+    } catch (e) {
+      if (mounted) _showToast('Import failed: $e', isError: true);
+    }
+  }
+
   void _openBible(BibleManifestItem bible) {
     if (downloadStatus[bible.file] == true) {
       Provider.of<BibleProvider>(
@@ -367,22 +400,43 @@ class _BibleManagerScreenState extends State<BibleManagerScreen> {
     final secondaryLabel = context.appThemeColors.textSecondary;
     final fillColor = context.appThemeColors.surface;
 
-    return Scaffold(
-      appBar: AppTopBar(
-        title: TextField(
-          controller: _searchController,
-          onChanged: _filterBibles,
-          decoration: const InputDecoration(
-            hintText: 'Search by name or language...',
-            border: InputBorder.none,
+    final searchField = Padding(
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+      child: TextField(
+        controller: _searchController,
+        onChanged: _filterBibles,
+        decoration: InputDecoration(
+          hintText: 'Search by name or language...',
+          prefixIcon: const Icon(Icons.search, size: 20),
+          suffixIcon: _searchController.text.isNotEmpty
+              ? IconButton(
+                  icon: const Icon(Icons.clear, size: 18),
+                  onPressed: () {
+                    _searchController.clear();
+                    _filterBibles('');
+                  },
+                )
+              : null,
+          filled: true,
+          fillColor: Theme.of(context)
+              .colorScheme
+              .surfaceContainerHighest
+              .withValues(alpha: 0.5),
+          contentPadding:
+              const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+          border: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(12),
+            borderSide: BorderSide.none,
           ),
-          style: TextStyle(color: label, fontSize: 16),
         ),
+        style: TextStyle(color: label, fontSize: 15),
       ),
-      body: SafeArea(
-        child: Column(
-          children: [
-            _buildConnectivityBanner(),
+    );
+
+    final content = Column(
+      children: [
+        if (widget.embedded) searchField,
+        _buildConnectivityBanner(),
             if (kIsWeb)
               Container(
                 padding: const EdgeInsets.symmetric(
@@ -520,13 +574,28 @@ class _BibleManagerScreenState extends State<BibleManagerScreen> {
                                       child: CircularProgressIndicator(strokeWidth: 2),
                                     )
                                   else if (isDownloaded)
-                                    IconButton(
-                                      onPressed: () => _deleteBible(bible),
-                                      icon: const Icon(
-                                        Icons.delete_outline_rounded,
-                                        color: Colors.red,
-                                        size: 22,
-                                      ),
+                                    Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        IconButton(
+                                          tooltip: 'Share with friends',
+                                          onPressed: () => _shareBible(bible),
+                                          icon: Icon(
+                                            Icons.share_outlined,
+                                            color: primary,
+                                            size: 20,
+                                          ),
+                                        ),
+                                        IconButton(
+                                          tooltip: 'Delete Bible',
+                                          onPressed: () => _deleteBible(bible),
+                                          icon: const Icon(
+                                            Icons.delete_outline_rounded,
+                                            color: Colors.red,
+                                            size: 20,
+                                          ),
+                                        ),
+                                      ],
                                     )
                                   else
                                     IconButton(
@@ -545,7 +614,34 @@ class _BibleManagerScreenState extends State<BibleManagerScreen> {
                     ),
             ),
           ],
+        );
+
+    if (widget.embedded) {
+      return content;
+    }
+
+    return Scaffold(
+      appBar: AppTopBar(
+        title: TextField(
+          controller: _searchController,
+          onChanged: _filterBibles,
+          decoration: const InputDecoration(
+            hintText: 'Search by name or language...',
+            border: InputBorder.none,
+          ),
+          style: TextStyle(color: label, fontSize: 16),
         ),
+        actions: [
+          if (!kIsWeb)
+            IconButton(
+              icon: const Icon(Icons.file_upload_outlined),
+              tooltip: 'Import Bible (.sqlite)',
+              onPressed: _importBible,
+            ),
+        ],
+      ),
+      body: SafeArea(
+        child: content,
       ),
     );
   }
