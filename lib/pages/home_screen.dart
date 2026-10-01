@@ -3,9 +3,12 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 import 'package:openbible/database/note_database.dart';
+import 'package:openbible/home_page.dart';
 import 'package:openbible/models/notes.dart';
 import 'package:openbible/models/update_info.dart';
+import 'package:openbible/models/walkthrough_step.dart';
 import 'package:openbible/providers/app_streak_provider.dart';
+import 'package:openbible/services/walkthrough_service.dart';
 import 'package:openbible/theme/app_theme.dart';
 import 'package:openbible/utils/app_routes.dart';
 import 'package:openbible/utils/installer.dart';
@@ -210,13 +213,18 @@ class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
 
   @override
-  State<HomeScreen> createState() => _HomeScreenState();
+  State<HomeScreen> createState() => HomeScreenState();
 }
 
-class _HomeScreenState extends State<HomeScreen> {
+class HomeScreenState extends State<HomeScreen> {
   List<Note> _recentNotes = [];
   bool _isLoadingNotes = true;
   bool _isBetaTester = false;
+
+  final GlobalKey _streakKey = GlobalKey();
+  final GlobalKey _quickActionsKey = GlobalKey();
+  final GlobalKey _dailyVerseKey = GlobalKey();
+  final GlobalKey _readingPlanKey = GlobalKey();
 
   @override
   void initState() {
@@ -226,6 +234,77 @@ class _HomeScreenState extends State<HomeScreen> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _startBackgroundCheck();
     });
+  }
+
+  Future<void> _triggerWalkthroughIfFirstTime() async {
+    if (!mounted) return;
+    final homeState = HomePageState.of(context);
+    if (homeState != null && homeState.currentIndex != 0) return;
+    final route = ModalRoute.of(context);
+    if (route != null && !route.isCurrent) return;
+
+    await WalkthroughService.showIfFirstTime(
+      context,
+      featureId: WalkthroughService.tourHome,
+      steps: _buildHomeWalkthroughSteps(),
+      initialDelay: const Duration(milliseconds: 1000),
+    );
+  }
+
+  /// Triggers or replays the Home screen feature walkthrough.
+  Future<void> startTour({bool force = true}) async {
+    if (!mounted) return;
+    if (force) {
+      await WalkthroughService.reset(WalkthroughService.tourHome);
+      await WalkthroughService.show(
+        context,
+        featureId: WalkthroughService.tourHome,
+        steps: _buildHomeWalkthroughSteps(),
+      );
+    } else {
+      await _triggerWalkthroughIfFirstTime();
+    }
+  }
+
+  List<WalkthroughStep> _buildHomeWalkthroughSteps() {
+    return [
+      WalkthroughStep(
+        targetKey: _streakKey,
+        title: 'Daily Reading Streak',
+        description:
+            'Keep your Bible habit strong! Read scripture every day to build your streak and stay motivated.',
+        icon: Icons.local_fire_department_rounded,
+        shape: WalkthroughShape.roundedRectangle,
+        borderRadius: 20,
+      ),
+      WalkthroughStep(
+        targetKey: _quickActionsKey,
+        title: 'Quick Access',
+        description:
+            'Quickly jump into Bible reading, reading plans, church lectionaries, or the study resources hub.',
+        icon: Icons.explore_rounded,
+        shape: WalkthroughShape.roundedRectangle,
+        borderRadius: 16,
+      ),
+      WalkthroughStep(
+        targetKey: _dailyVerseKey,
+        title: 'Verse of the Day',
+        description:
+            'Receive daily inspiration from God\'s Word. Tap to open in context, bookmark, or share with friends.',
+        icon: Icons.auto_awesome_rounded,
+        shape: WalkthroughShape.roundedRectangle,
+        borderRadius: 16,
+      ),
+      WalkthroughStep(
+        targetKey: _readingPlanKey,
+        title: 'Reading Progress',
+        description:
+            'Follow structured Bible reading plans, track daily chapters, and monitor your spiritual journey.',
+        icon: Icons.track_changes_rounded,
+        shape: WalkthroughShape.roundedRectangle,
+        borderRadius: 16,
+      ),
+    ];
   }
 
   @override
@@ -296,13 +375,299 @@ class _HomeScreenState extends State<HomeScreen> {
     await _loadRecentNotes();
   }
 
+  String get _greeting {
+    final hour = DateTime.now().hour;
+    if (hour < 12) return 'Good morning';
+    if (hour < 17) return 'Good afternoon';
+    return 'Good evening';
+  }
+
+  IconData get _greetingIcon {
+    final hour = DateTime.now().hour;
+    if (hour < 12) return Icons.wb_sunny_rounded;
+    if (hour < 17) return Icons.wb_twilight_rounded;
+    return Icons.nights_stay_rounded;
+  }
+
+  String _formattedDate() {
+    final now = DateTime.now();
+    const weekdays = [
+      'Monday',
+      'Tuesday',
+      'Wednesday',
+      'Thursday',
+      'Friday',
+      'Saturday',
+      'Sunday'
+    ];
+    const months = [
+      'January',
+      'February',
+      'March',
+      'April',
+      'May',
+      'June',
+      'July',
+      'August',
+      'September',
+      'October',
+      'November',
+      'December'
+    ];
+    return '${weekdays[now.weekday - 1]}, ${months[now.month - 1]} ${now.day}';
+  }
+
+  Widget _buildDateHeader(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
+    final secondaryLabel = context.appThemeColors.textSecondary;
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+      child: Text(
+        _formattedDate(),
+        style: textTheme.labelLarge?.copyWith(
+          color: secondaryLabel,
+          fontWeight: FontWeight.w600,
+          letterSpacing: 0.2,
+        ),
+      ),
+    );
+  }
+
+  Widget _buildQuickActions(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+
+    return SizedBox(
+      key: _quickActionsKey,
+      height: 104,
+      child: ListView(
+        scrollDirection: Axis.horizontal,
+        physics: const BouncingScrollPhysics(),
+        padding: const EdgeInsets.symmetric(horizontal: 16),
+        children: [
+          _buildQuickActionItem(
+            context: context,
+            icon: Icons.menu_book_rounded,
+            title: 'Read Bible',
+            subtitle: 'Open Scripture',
+            iconColor: colorScheme.primary,
+            containerColor: colorScheme.primary.withValues(alpha: 0.12),
+            onTap: () => HomePageState.of(context)?.goToBible(),
+          ),
+          const SizedBox(width: 10),
+          _buildQuickActionItem(
+            context: context,
+            icon: Icons.track_changes_rounded,
+            title: 'Reading Plans',
+            subtitle: 'Daily guidance',
+            iconColor: Colors.teal,
+            containerColor: Colors.teal.withValues(alpha: 0.12),
+            onTap: () => Navigator.pushNamed(context, AppRoutes.readingPlans),
+          ),
+          const SizedBox(width: 10),
+          _buildQuickActionItem(
+            context: context,
+            icon: Icons.calendar_today_rounded,
+            title: 'Daily Readings',
+            subtitle: 'Church Lectionary',
+            iconColor: Colors.deepPurple,
+            containerColor: Colors.deepPurple.withValues(alpha: 0.12),
+            onTap: () => Navigator.pushNamed(context, AppRoutes.lectionary),
+          ),
+          const SizedBox(width: 10),
+          _buildQuickActionItem(
+            context: context,
+            icon: Icons.school_rounded,
+            title: 'Study Hub',
+            subtitle: 'Resources & Tools',
+            iconColor: Colors.indigo,
+            containerColor: Colors.indigo.withValues(alpha: 0.12),
+            onTap: () => Navigator.pushNamed(context, AppRoutes.resourcesHub),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildQuickActionItem({
+    required BuildContext context,
+    required IconData icon,
+    required String title,
+    required String subtitle,
+    required Color iconColor,
+    required Color containerColor,
+    required VoidCallback onTap,
+  }) {
+    final theme = Theme.of(context);
+
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(16),
+        child: Container(
+          width: 136,
+          padding: const EdgeInsets.all(12),
+          decoration: BoxDecoration(
+            color: theme.colorScheme.surfaceContainerLow,
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(
+              color: theme.colorScheme.outlineVariant.withValues(alpha: 0.35),
+            ),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Container(
+                padding: const EdgeInsets.all(7),
+                decoration: BoxDecoration(
+                  color: containerColor,
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Icon(icon, color: iconColor, size: 18),
+              ),
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    title,
+                    style: const TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w700,
+                    ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    subtitle,
+                    style: TextStyle(
+                      fontSize: 11,
+                      color: context.appThemeColors.textSecondary,
+                    ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildSectionHeader({
+    required BuildContext context,
+    required IconData icon,
+    required String title,
+    Widget? trailing,
+  }) {
+    final colorScheme = Theme.of(context).colorScheme;
+    final labelColor = context.appThemeColors.textPrimary;
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 6),
+      child: Row(
+        children: [
+          Icon(icon, size: 18, color: colorScheme.primary),
+          const SizedBox(width: 8),
+          Text(
+            title,
+            style: TextStyle(
+              fontSize: 14.5,
+              fontWeight: FontWeight.w700,
+              color: labelColor,
+              letterSpacing: 0.2,
+            ),
+          ),
+          if (trailing != null) ...[
+            const Spacer(),
+            trailing,
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _buildStudyBanner(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+
+    return AppCard(
+      margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+      padding: const EdgeInsets.all(14),
+      borderRadius: 16,
+      child: InkWell(
+        onTap: () => Navigator.pushNamed(context, AppRoutes.resourcesHub),
+        borderRadius: BorderRadius.circular(12),
+        child: Row(
+          children: [
+            Container(
+              padding: const EdgeInsets.all(10),
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  colors: [
+                    colorScheme.primary.withValues(alpha: 0.16),
+                    colorScheme.secondary.withValues(alpha: 0.16),
+                  ],
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                ),
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Icon(
+                Icons.auto_stories_rounded,
+                color: colorScheme.primary,
+                size: 24,
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Study Resources Hub',
+                    style: TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.bold,
+                      color: context.appThemeColors.textPrimary,
+                    ),
+                  ),
+                  const SizedBox(height: 3),
+                  Text(
+                    'Concordance, Catena commentaries, cross-references & translations.',
+                    style: TextStyle(
+                      fontSize: 11.5,
+                      color: context.appThemeColors.textSecondary,
+                      height: 1.3,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 6),
+            Icon(
+              Icons.chevron_right_rounded,
+              color: context.appThemeColors.textSecondary,
+              size: 20,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   Widget _buildRecentNotes(BuildContext context) {
     final primary = Theme.of(context).colorScheme.primary;
     final labelColor = context.appThemeColors.textPrimary;
     final secondaryLabel = context.appThemeColors.textSecondary;
+    final theme = Theme.of(context);
 
     return AppCard(
-      margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+      margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
       padding: const EdgeInsets.all(16),
       borderRadius: 16,
       child: Column(
@@ -310,21 +675,33 @@ class _HomeScreenState extends State<HomeScreen> {
         children: [
           Row(
             children: [
-              Icon(Icons.note_alt_outlined, color: primary, size: 22),
-              const SizedBox(width: 10),
+              Icon(Icons.edit_note_rounded, color: primary, size: 22),
+              const SizedBox(width: 8),
               Text(
-                "Recent Notes",
+                "Personal Notes",
                 style: TextStyle(
-                  fontSize: 17,
-                  fontWeight: FontWeight.w600,
+                  fontSize: 15.5,
+                  fontWeight: FontWeight.bold,
                   color: labelColor,
-                  decoration: TextDecoration.none,
                 ),
               ),
               const Spacer(),
+              if (_recentNotes.isNotEmpty)
+                TextButton(
+                  style: TextButton.styleFrom(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 4,
+                    ),
+                    minimumSize: Size.zero,
+                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  ),
+                  onPressed: () => HomePageState.of(context)?.goToTab(3),
+                  child: const Text('View All', style: TextStyle(fontSize: 12)),
+                ),
               IconButton(
                 padding: EdgeInsets.zero,
-                constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
+                constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
                 onPressed: () async {
                   final result = await Navigator.pushNamed(
                     context,
@@ -335,113 +712,186 @@ class _HomeScreenState extends State<HomeScreen> {
                   }
                 },
                 icon: Icon(
-                  Icons.add_circle_outline,
+                  Icons.add_circle_outline_rounded,
                   color: primary,
-                  size: 24,
+                  size: 22,
                 ),
                 tooltip: 'Add note',
               ),
             ],
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: 10),
           if (_isLoadingNotes)
             const Center(
               child: Padding(
-                padding: EdgeInsets.all(20),
+                padding: EdgeInsets.all(16),
                 child: CircularProgressIndicator(),
               ),
             )
           else if (_recentNotes.isEmpty)
-            AppCard(
-              padding: const EdgeInsets.all(20),
-              borderRadius: 12,
+            Container(
+              padding: const EdgeInsets.symmetric(
+                vertical: 20,
+                horizontal: 16,
+              ),
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: theme.colorScheme.surfaceContainerLowest,
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(
+                  color: theme.colorScheme.outlineVariant.withValues(
+                    alpha: 0.25,
+                  ),
+                ),
+              ),
               child: Column(
+                mainAxisSize: MainAxisSize.min,
                 children: [
                   Icon(
-                    Icons.notes,
-                    size: 40,
-                    color: secondaryLabel,
+                    Icons.edit_note_rounded,
+                    size: 34,
+                    color: secondaryLabel.withValues(alpha: 0.4),
                   ),
-                  const SizedBox(height: 8),
+                  const SizedBox(height: 6),
                   Text(
-                    "No notes yet",
+                    "No personal notes yet",
                     style: TextStyle(
-                      fontSize: 14,
-                      color: secondaryLabel,
-                      decoration: TextDecoration.none,
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
+                      color: labelColor,
                     ),
+                  ),
+                  const SizedBox(height: 3),
+                  Text(
+                    "Jot down prayers, insights, or thoughts as you read.",
+                    style: TextStyle(fontSize: 11.5, color: secondaryLabel),
                     textAlign: TextAlign.center,
+                  ),
+                  const SizedBox(height: 10),
+                  FilledButton.tonalIcon(
+                    style: FilledButton.styleFrom(
+                      visualDensity: VisualDensity.compact,
+                      textStyle: const TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    onPressed: () async {
+                      final result = await Navigator.pushNamed(
+                        context,
+                        AppRoutes.noteEdit,
+                      );
+                      if (result != null && result is Map<String, dynamic>) {
+                        await _addNote(result);
+                      }
+                    },
+                    icon: const Icon(Icons.add_rounded, size: 16),
+                    label: const Text("New Note"),
                   ),
                 ],
               ),
             )
           else
-            ConstrainedBox(
-              constraints: const BoxConstraints(maxHeight: 400),
-              child: ListView(
-                shrinkWrap: true,
-                physics: const NeverScrollableScrollPhysics(),
-                children: _recentNotes
-                    .map(
-                      (note) => AppCard(
-                        margin: const EdgeInsets.only(bottom: 10),
-                        padding: const EdgeInsets.all(12),
-                        borderRadius: 12,
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Row(
-                              children: [
-                                Expanded(
-                                  child: Text(
-                                    note.title,
-                                    style: TextStyle(
-                                      fontSize: 15,
-                                      fontWeight: FontWeight.w600,
-                                      color: labelColor,
-                                      decoration: TextDecoration.none,
-                                    ),
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
+            Column(
+              children: _recentNotes.map((note) {
+                return Padding(
+                  padding: const EdgeInsets.only(bottom: 8),
+                  child: InkWell(
+                    onTap: () async {
+                      final result = await Navigator.pushNamed(
+                        context,
+                        AppRoutes.noteEdit,
+                        arguments: {'note': note.toJson()},
+                      );
+                      if (result != null && result is Map<String, dynamic>) {
+                        await _addNote(result);
+                      }
+                      await _loadRecentNotes();
+                    },
+                    borderRadius: BorderRadius.circular(12),
+                    child: Container(
+                      padding: const EdgeInsets.all(12),
+                      decoration: BoxDecoration(
+                        color: theme.colorScheme.surfaceContainerLowest,
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(
+                          color: theme.colorScheme.outlineVariant.withValues(
+                            alpha: 0.3,
+                          ),
+                        ),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: [
+                              Expanded(
+                                child: Text(
+                                  note.title.isNotEmpty
+                                      ? note.title
+                                      : 'Untitled Note',
+                                  style: TextStyle(
+                                    fontSize: 13.5,
+                                    fontWeight: FontWeight.bold,
+                                    color: labelColor,
                                   ),
-                                ),
-                                if (note.isBookmark)
-                                  Icon(
-                                    Icons.bookmark,
-                                    size: 14,
-                                    color: primary,
-                                  ),
-                              ],
-                            ),
-                            if (note.verseReference != null) ...[
-                              const SizedBox(height: 3),
-                              Text(
-                                note.verseReference!,
-                                style: TextStyle(
-                                  fontSize: 12,
-                                  color: primary,
-                                  fontStyle: FontStyle.italic,
-                                  decoration: TextDecoration.none,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
                                 ),
                               ),
+                              if (note.verseReference != null) ...[
+                                const SizedBox(width: 8),
+                                Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 6,
+                                    vertical: 2,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: primary.withValues(alpha: 0.08),
+                                    borderRadius: BorderRadius.circular(6),
+                                  ),
+                                  child: Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      Icon(
+                                        Icons.bookmark_rounded,
+                                        size: 11,
+                                        color: primary,
+                                      ),
+                                      const SizedBox(width: 3),
+                                      Text(
+                                        note.verseReference!,
+                                        style: TextStyle(
+                                          fontSize: 11,
+                                          fontWeight: FontWeight.w600,
+                                          color: primary,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ],
                             ],
-                            const SizedBox(height: 3),
+                          ),
+                          if (note.content.isNotEmpty) ...[
+                            const SizedBox(height: 5),
                             Text(
                               note.content,
                               style: TextStyle(
-                                fontSize: 13,
+                                fontSize: 12,
                                 color: secondaryLabel,
-                                decoration: TextDecoration.none,
+                                height: 1.35,
                               ),
                               maxLines: 2,
                               overflow: TextOverflow.ellipsis,
                             ),
                           ],
-                        ),
+                        ],
                       ),
-                    )
-                    .toList(),
-              ),
+                    ),
+                  ),
+                );
+              }).toList(),
             ),
         ],
       ),
@@ -452,94 +902,212 @@ class _HomeScreenState extends State<HomeScreen> {
   Widget build(BuildContext context) {
     final screenWidth = MediaQuery.of(context).size.width;
     final isWideContent = screenWidth > 800;
+    final colorScheme = Theme.of(context).colorScheme;
 
     return Scaffold(
       backgroundColor: context.appThemeColors.background,
       appBar: AppTopBar(
-        leading: Row(
+        title: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Icon(
-              Icons.local_fire_department,
-              color: Colors.deepOrange,
-              size: 20,
+            Icon(_greetingIcon, size: 20, color: colorScheme.primary),
+            const SizedBox(width: 8),
+            Text(
+              _greeting,
+              style: const TextStyle(
+                fontWeight: FontWeight.bold,
+                fontSize: 17,
+              ),
             ),
-            const SizedBox(width: 3),
-            Consumer<AppStreakProvider>(
-              builder: (context, provider, _) => Text(
-                '${provider.currentStreak}',
-                style: const TextStyle(
-                  fontWeight: FontWeight.bold,
-                  color: Colors.deepOrange,
-                  decoration: TextDecoration.none,
-                  fontSize: 13,
+            if (_isBetaTester) ...[
+              const SizedBox(width: 8),
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 5,
+                  vertical: 2,
+                ),
+                decoration: BoxDecoration(
+                  color: Colors.amber.withValues(alpha: 0.2),
+                  border: Border.all(color: Colors.amber.shade700, width: 0.8),
+                  borderRadius: BorderRadius.circular(4),
+                ),
+                child: Text(
+                  "BETA",
+                  style: TextStyle(
+                    fontSize: 9.5,
+                    fontWeight: FontWeight.w800,
+                    color: Colors.amber.shade900,
+                    letterSpacing: 0.5,
+                  ),
+                ),
+              ),
+            ],
+          ],
+        ),
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.search_rounded),
+            tooltip: 'Search scripture',
+            onPressed: () => HomePageState.of(context)?.goToTab(2),
+          ),
+          Consumer<AppStreakProvider>(
+            builder: (context, provider, _) => KeyedSubtree(
+              key: _streakKey,
+              child: Container(
+                margin: const EdgeInsets.only(right: 12),
+                padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+                decoration: BoxDecoration(
+                  color: Colors.deepOrange.withValues(alpha: 0.1),
+                  borderRadius: BorderRadius.circular(20),
+                  border: Border.all(
+                    color: Colors.deepOrange.withValues(alpha: 0.25),
+                    width: 0.8,
+                  ),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Icon(
+                      Icons.local_fire_department_rounded,
+                      color: Colors.deepOrange,
+                      size: 16,
+                    ),
+                    const SizedBox(width: 4),
+                    Text(
+                      '${provider.currentStreak}',
+                      style: const TextStyle(
+                        fontWeight: FontWeight.bold,
+                        color: Colors.deepOrange,
+                        fontSize: 12.5,
+                      ),
+                    ),
+                  ],
                 ),
               ),
             ),
-          ],
-        ),
-        title: _isBetaTester
-            ? Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  const Text("Welcome"),
-                  const SizedBox(width: 6),
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 4,
-                      vertical: 2,
-                    ),
-                    decoration: BoxDecoration(
-                      color: Colors.amber,
-                      borderRadius: BorderRadius.circular(4),
-                    ),
-                    child: const Text(
-                      "BETA",
-                      style: TextStyle(
-                        fontSize: 10,
-                        fontWeight: FontWeight.bold,
-                        color: Colors.black87,
-                      ),
-                    ),
-                  ),
-                ],
-              )
-            : const Text("Welcome"),
+          ),
+        ],
       ),
       body: SafeArea(
         child: isWideContent
             ? SingleChildScrollView(
+                physics: const BouncingScrollPhysics(),
                 child: Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 16, 16, 160),
+                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 140),
                   child: Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
+                      Expanded(
+                        flex: 3,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            _buildDateHeader(context),
+                            const SizedBox(height: 8),
+                            _buildSectionHeader(
+                              context: context,
+                              icon: Icons.auto_awesome_rounded,
+                              title: 'Verse of the Day',
+                            ),
+                            DailyVerseWidget(key: _dailyVerseKey),
+                            const SizedBox(height: 8),
+                            _buildSectionHeader(
+                              context: context,
+                              icon: Icons.track_changes_rounded,
+                              title: 'Reading Progress',
+                              trailing: TextButton(
+                                style: TextButton.styleFrom(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 8,
+                                    vertical: 4,
+                                  ),
+                                  minimumSize: Size.zero,
+                                  tapTargetSize:
+                                      MaterialTapTargetSize.shrinkWrap,
+                                ),
+                                onPressed: () => Navigator.pushNamed(
+                                  context,
+                                  AppRoutes.readingPlans,
+                                ),
+                                child: const Text(
+                                  'All Plans',
+                                  style: TextStyle(fontSize: 12),
+                                ),
+                              ),
+                            ),
+                            ReadingPlanProgressWidget(key: _readingPlanKey),
+                            const SizedBox(height: 8),
+                            _buildStudyBanner(context),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(width: 16),
                       Expanded(
                         flex: 2,
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
-                            const DailyVerseWidget(),
+                            _buildSectionHeader(
+                              context: context,
+                              icon: Icons.explore_rounded,
+                              title: 'Quick Access',
+                            ),
+                            _buildQuickActions(context),
                             const SizedBox(height: 8),
-                            const ReadingPlanProgressWidget(),
+                            _buildRecentNotes(context),
                           ],
                         ),
                       ),
-                      const SizedBox(width: 16),
-                      Expanded(flex: 1, child: _buildRecentNotes(context)),
                     ],
                   ),
                 ),
               )
             : SingleChildScrollView(
+                physics: const BouncingScrollPhysics(),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    const DailyVerseWidget(),
+                    const SizedBox(height: 4),
+                    _buildDateHeader(context),
                     const SizedBox(height: 8),
-                    const ReadingPlanProgressWidget(),
+                    _buildQuickActions(context),
+                    const SizedBox(height: 8),
+                    _buildSectionHeader(
+                      context: context,
+                      icon: Icons.auto_awesome_rounded,
+                      title: 'Verse of the Day',
+                    ),
+                    DailyVerseWidget(key: _dailyVerseKey),
+                    const SizedBox(height: 8),
+                    _buildSectionHeader(
+                      context: context,
+                      icon: Icons.track_changes_rounded,
+                      title: 'Reading Goals',
+                      trailing: TextButton(
+                        style: TextButton.styleFrom(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 4,
+                          ),
+                          minimumSize: Size.zero,
+                          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                        ),
+                        onPressed: () => Navigator.pushNamed(
+                          context,
+                          AppRoutes.readingPlans,
+                        ),
+                        child: const Text(
+                          'Manage',
+                          style: TextStyle(fontSize: 12),
+                        ),
+                      ),
+                    ),
+                    ReadingPlanProgressWidget(key: _readingPlanKey),
+                    const SizedBox(height: 8),
                     _buildRecentNotes(context),
-                    const SizedBox(height: 160),
+                    const SizedBox(height: 8),
+                    _buildStudyBanner(context),
+                    const SizedBox(height: 140),
                   ],
                 ),
               ),
