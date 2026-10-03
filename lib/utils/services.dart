@@ -1,6 +1,7 @@
 import 'package:openbible/utils/bible_class.dart';
 import 'package:openbible/utils/bible_models.dart' as bible_models;
 import 'package:openbible/utils/bible_loader.dart';
+import 'package:openbible/utils/book_names.dart';
 
 Future<BibleBook> loadBibleBook(int bookId, String versionId) async {
   final loader = BibleLoader();
@@ -62,7 +63,15 @@ Future<BibleBook> loadBibleBook(int bookId, String versionId) async {
 
 Future<int?> getBookId(String bookName, String versionId) async {
   final books = await getBooksList(versionId);
-  return books[bookName]?['id'] as int?;
+  final direct = books[bookName]?['id'] as int?;
+  if (direct != null) return direct;
+  final trimmed = bookName.trim().toLowerCase();
+  for (final entry in books.entries) {
+    if (entry.key.trim().toLowerCase() == trimmed) {
+      return entry.value['id'] as int?;
+    }
+  }
+  return getCanonicalBookId(bookName);
 }
 
 Future<String?> getVerseText(int bookId, int chapter, int verse, {String versionId = 'KJV.sqlite'}) async {

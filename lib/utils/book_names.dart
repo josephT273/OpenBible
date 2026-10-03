@@ -69,6 +69,16 @@ const _bookNames = <int, String>{
 
 String getBookName(int bookId) => _bookNames[bookId] ?? 'Book $bookId';
 
+int? getCanonicalBookId(String bookName) {
+  final lower = bookName.trim().toLowerCase();
+  for (final entry in _bookNames.entries) {
+    if (entry.value.toLowerCase() == lower) {
+      return entry.key;
+    }
+  }
+  return null;
+}
+
 String _eotcCategoryName(String category) {
   switch (category) {
     case 'gospel':
