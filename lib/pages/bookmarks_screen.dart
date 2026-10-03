@@ -1,12 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:hive_flutter/hive_flutter.dart';
-import 'package:openbible/database/app_database.dart';
 import 'package:openbible/models/verse_bookmark.dart';
+import 'package:openbible/providers/verse_bookmark_provider.dart';
 import 'package:openbible/theme/app_theme.dart';
 import 'package:openbible/theme/tokens.dart';
 import 'package:openbible/widgets/app_card.dart';
 import 'package:openbible/widgets/app_empty_state.dart';
 import 'package:openbible/widgets/app_top_bar.dart';
+import 'package:provider/provider.dart';
 
 class BookmarksScreen extends StatefulWidget {
   const BookmarksScreen({super.key});
@@ -16,17 +17,9 @@ class BookmarksScreen extends StatefulWidget {
 }
 
 class _BookmarksScreenState extends State<BookmarksScreen> {
-  final List<VerseBookmark> _bookmarks = [];
-  bool _isLoading = true;
   bool _isSearching = false;
   final TextEditingController _searchController = TextEditingController();
   String _searchQuery = '';
-
-  @override
-  void initState() {
-    super.initState();
-    _loadBookmarks();
-  }
 
   @override
   void dispose() {
@@ -34,23 +27,8 @@ class _BookmarksScreenState extends State<BookmarksScreen> {
     super.dispose();
   }
 
-  Future<void> _loadBookmarks() async {
-    setState(() => _isLoading = true);
-    final bookmarks = await AppDatabase.instance.getAllBookmarks();
-    bookmarks.sort((a, b) => b.dateAdded.compareTo(a.dateAdded));
-    if (mounted) {
-      setState(() {
-        _bookmarks
-          ..clear()
-          ..addAll(bookmarks);
-        _isLoading = false;
-      });
-    }
-  }
-
   Future<void> _deleteBookmark(VerseBookmark bookmark) async {
-    await AppDatabase.instance.deleteBookmark(bookmark);
-    await _loadBookmarks();
+    await context.read<VerseBookmarkProvider>().removeBookmark(bookmark);
   }
 
   Future<void> _navigateToVerse(VerseBookmark bookmark) async {
@@ -68,10 +46,10 @@ class _BookmarksScreenState extends State<BookmarksScreen> {
     }
   }
 
-  List<VerseBookmark> get _filtered {
-    if (_searchQuery.isEmpty) return _bookmarks;
+  List<VerseBookmark> _filterBookmarks(List<VerseBookmark> all) {
+    if (_searchQuery.isEmpty) return all;
     final q = _searchQuery.toLowerCase();
-    return _bookmarks
+    return all
         .where(
           (b) =>
               b.verseReference.toLowerCase().contains(q) ||
@@ -110,6 +88,9 @@ class _BookmarksScreenState extends State<BookmarksScreen> {
     final secondaryLabel = context.appThemeColors.textSecondary;
     final errorColor = Theme.of(context).colorScheme.error;
 
+    final bookmarkProvider = context.watch<VerseBookmarkProvider>();
+    final bookmarks = _filterBookmarks(bookmarkProvider.bookmarks);
+
     return Scaffold(
       backgroundColor: surface,
       appBar: AppTopBar(
@@ -147,9 +128,7 @@ class _BookmarksScreenState extends State<BookmarksScreen> {
         ],
       ),
       body: SafeArea(
-        child: _isLoading
-            ? const Center(child: CircularProgressIndicator())
-            : _filtered.isEmpty
+        child: bookmarks.isEmpty
                 ? (_searchQuery.isNotEmpty
                     ? const AppEmptyState(
                         icon: Icons.search,
@@ -163,9 +142,9 @@ class _BookmarksScreenState extends State<BookmarksScreen> {
                       ))
                 : ListView.builder(
                     padding: const EdgeInsets.all(AppSpacing.lg),
-                    itemCount: _filtered.length,
+                    itemCount: bookmarks.length,
                     itemBuilder: (context, index) {
-                      final bookmark = _filtered[index];
+                      final bookmark = bookmarks[index];
                       final accentColor = bookmark.color != null
                           ? Color(bookmark.color!)
                           : primary;

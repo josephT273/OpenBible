@@ -3,9 +3,10 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:fluttertoast/fluttertoast.dart';
-import 'package:openbible/database/app_database.dart';
 import 'package:openbible/models/verse_bookmark.dart';
+import 'package:openbible/providers/verse_bookmark_provider.dart';
 import 'package:openbible/theme/app_theme.dart';
+import 'package:provider/provider.dart';
 import 'package:share_plus/share_plus.dart';
 
 class VerseActionsNotes extends StatefulWidget {
@@ -31,34 +32,16 @@ class VerseActionsNotes extends StatefulWidget {
 }
 
 class _VerseActionsNotesState extends State<VerseActionsNotes> {
-  bool _isBookmarked = false;
-
-  @override
-  void initState() {
-    super.initState();
-    _checkBookmark();
-  }
-
-  Future<void> _checkBookmark() async {
-    final bookmarks = await AppDatabase.instance.getAllBookmarks();
-    if (mounted) {
-      setState(
-        () => _isBookmarked = bookmarks.any(
-          (b) => b.verseReference == widget.verseReference,
-        ),
-      );
-    }
-  }
-
   Future<void> _toggleBookmark() async {
-    if (_isBookmarked) {
-      final bookmarks = await AppDatabase.instance.getAllBookmarks();
-      final bookmark = bookmarks.firstWhere(
-        (b) => b.verseReference == widget.verseReference,
-      );
-      await AppDatabase.instance.deleteBookmark(bookmark);
+    final provider = context.read<VerseBookmarkProvider>();
+    final isBookmarked = provider.isBookmarked(widget.verseReference);
+    if (isBookmarked) {
+      final bookmark = provider.getBookmarkByReference(widget.verseReference);
+      if (bookmark != null) {
+        await provider.removeBookmark(bookmark);
+      }
     } else {
-      await AppDatabase.instance.addBookmark(
+      await provider.addBookmark(
         VerseBookmark(
           verseText: widget.verseText,
           verseReference: widget.verseReference,
@@ -69,11 +52,9 @@ class _VerseActionsNotesState extends State<VerseActionsNotes> {
         ),
       );
     }
-    final wasBookmarked = _isBookmarked;
-    setState(() => _isBookmarked = !_isBookmarked);
     widget.onBookmarkChanged?.call();
     if (mounted) {
-      _showToast(wasBookmarked ? 'Bookmark removed' : 'Verse bookmarked');
+      _showToast(isBookmarked ? 'Bookmark removed' : 'Verse bookmarked');
     }
   }
 
@@ -93,6 +74,7 @@ class _VerseActionsNotesState extends State<VerseActionsNotes> {
   Widget build(BuildContext context) {
     final primary = Theme.of(context).colorScheme.primary;
     final label = context.appThemeColors.textPrimary;
+    final isBookmarked = context.watch<VerseBookmarkProvider>().isBookmarked(widget.verseReference);
     return Wrap(
       spacing: 4,
       children: [
@@ -114,8 +96,8 @@ class _VerseActionsNotesState extends State<VerseActionsNotes> {
           padding: EdgeInsets.zero,
           constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
           icon: Icon(
-            _isBookmarked ? Icons.bookmark : Icons.bookmark_border,
-            color: _isBookmarked ? primary : label,
+            isBookmarked ? Icons.bookmark : Icons.bookmark_border,
+            color: isBookmarked ? primary : label,
             size: 20,
           ),
           tooltip: 'Bookmark',

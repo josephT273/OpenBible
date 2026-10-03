@@ -1,28 +1,28 @@
+import 'package:flutter/foundation.dart';
 import 'package:openbible/models/notes.dart' as note_model;
 import 'app_database.dart'
     if (dart.library.html) 'app_database_web.dart'
     as drift_db;
 
-class NoteDatabase {
+class NoteDatabase extends ChangeNotifier {
   static final NoteDatabase _instance = NoteDatabase._internal();
   factory NoteDatabase() => _instance;
   NoteDatabase._internal();
 
-  late drift_db.AppDatabase _db;
+  drift_db.AppDatabase get _db => drift_db.AppDatabase.instance;
   List<note_model.Note> notes = [];
   List<int> deletedNoteIds = [];
   bool _isInitialized = false;
+  bool get isInitialized => _isInitialized;
 
   Future<void> init() async {
     if (_isInitialized) return;
-    _db = drift_db.AppDatabase.instance;
     await loadNotes();
     await _loadDeletedIds();
     _isInitialized = true;
   }
 
   Future<void> reload() async {
-    _db = drift_db.AppDatabase.instance;
     await loadNotes();
     await _loadDeletedIds();
     _isInitialized = true;
@@ -35,6 +35,7 @@ class NoteDatabase {
 
   Future<void> loadNotes() async {
     notes = await _db.getAllNotes();
+    notifyListeners();
   }
 
   Future<void> addNote(note_model.Note note) async {

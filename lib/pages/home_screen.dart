@@ -230,6 +230,7 @@ class HomeScreenState extends State<HomeScreen> {
   void initState() {
     super.initState();
     _loadRecentNotes();
+    NoteDatabase().addListener(_loadRecentNotes);
     _loadBetaMode();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _startBackgroundCheck();
@@ -309,6 +310,7 @@ class HomeScreenState extends State<HomeScreen> {
 
   @override
   void dispose() {
+    NoteDatabase().removeListener(_loadRecentNotes);
     _backgroundTimer?.cancel();
     super.dispose();
   }

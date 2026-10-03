@@ -6,8 +6,9 @@ import 'package:openbible/database/app_database.dart'
 import 'package:openbible/models/verse_bookmark.dart' as bookmark_model;
 
 class _AppDatabaseAdapter implements BookmarkDatabase {
-  final drift_db.AppDatabase _db;
-  _AppDatabaseAdapter(this._db);
+  _AppDatabaseAdapter();
+
+  drift_db.AppDatabase get _db => drift_db.AppDatabase.instance;
 
   @override
   Future<List<bookmark_model.VerseBookmark>> getAllBookmarks() =>
@@ -35,7 +36,7 @@ class VerseBookmarkProvider extends ChangeNotifier {
   bool _isInitialized = false;
 
   VerseBookmarkProvider({BookmarkDatabase? database})
-      : _db = database ?? _AppDatabaseAdapter(drift_db.AppDatabase.instance);
+      : _db = database ?? _AppDatabaseAdapter();
 
   List<bookmark_model.VerseBookmark> get bookmarks =>
       List.unmodifiable(_bookmarks);
@@ -43,12 +44,16 @@ class VerseBookmarkProvider extends ChangeNotifier {
 
   Future<void> initialize() async {
     if (_isInitialized) return;
-    await _loadBookmarks();
+    await loadBookmarks();
     _isInitialized = true;
-    notifyListeners();
   }
 
-  Future<void> _loadBookmarks() async {
+  Future<void> reload() async {
+    await loadBookmarks();
+    _isInitialized = true;
+  }
+
+  Future<void> loadBookmarks() async {
     _bookmarks = await _db.getAllBookmarks();
     _bookmarks.sort((a, b) => b.dateAdded.compareTo(a.dateAdded));
     notifyListeners();
@@ -59,17 +64,22 @@ class VerseBookmarkProvider extends ChangeNotifier {
       return; // Already bookmarked
     }
     await _db.addBookmark(bookmark);
-    await _loadBookmarks();
+    await loadBookmarks();
   }
 
   Future<void> removeBookmark(bookmark_model.VerseBookmark bookmark) async {
     await _db.deleteBookmark(bookmark);
-    await _loadBookmarks();
+    await loadBookmarks();
   }
 
   Future<void> updateBookmark(bookmark_model.VerseBookmark bookmark) async {
     await _db.updateBookmark(bookmark);
-    await _loadBookmarks();
+    await loadBookmarks();
+  }
+
+  Future<void> clearAllBookmarks() async {
+    await _db.clearAllBookmarks();
+    await loadBookmarks();
   }
 
   Future<void> toggleFavorite(bookmark_model.VerseBookmark bookmark) async {
@@ -103,10 +113,5 @@ class VerseBookmarkProvider extends ChangeNotifier {
           bookmark.book.toLowerCase().contains(lowercaseQuery) ||
           (bookmark.note?.toLowerCase().contains(lowercaseQuery) ?? false);
     }).toList();
-  }
-
-  Future<void> clearAllBookmarks() async {
-    await _db.clearAllBookmarks();
-    await _loadBookmarks();
   }
 }

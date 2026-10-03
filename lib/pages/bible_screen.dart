@@ -9,6 +9,7 @@ import 'package:openbible/models/walkthrough_step.dart';
 import 'package:openbible/providers/bible_provider.dart';
 import 'package:openbible/providers/reading_mode_provider.dart';
 import 'package:openbible/providers/reading_plan_provider.dart';
+import 'package:openbible/providers/verse_bookmark_provider.dart';
 import 'package:openbible/services/walkthrough_service.dart';
 import 'package:openbible/repositories/cross_reference_repository.dart';
 import 'package:openbible/theme/app_theme.dart';
@@ -176,6 +177,8 @@ class BibleScreenState extends State<BibleScreen> with WidgetsBindingObserver {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
+    final bookmarkProvider = context.watch<VerseBookmarkProvider>();
+    _bookmarks = bookmarkProvider.bookmarks;
     final provider = context.watch<BibleProvider>();
     final pending = provider.pendingNavigation;
     if (pending != null && mounted) {
@@ -2156,17 +2159,18 @@ class BibleScreenState extends State<BibleScreen> with WidgetsBindingObserver {
     String bookTitle,
     int argb,
   ) async {
+    final bookmarkProvider = context.read<VerseBookmarkProvider>();
     for (final v in selectedVerses) {
       final vRef = '$bookTitle ${selectedChapter + 1}:${v.verse}';
-      final existingIndex = _bookmarks.indexWhere(
+      final existingIndex = bookmarkProvider.bookmarks.indexWhere(
         (b) => b.verseReference == vRef,
       );
       if (existingIndex >= 0) {
-        final existing = _bookmarks[existingIndex];
+        final existing = bookmarkProvider.bookmarks[existingIndex];
         final updated = existing.copyWith(color: argb);
-        await _db.updateBookmark(updated);
+        await bookmarkProvider.updateBookmark(updated);
       } else {
-        await _db.addBookmark(
+        await bookmarkProvider.addBookmark(
           VerseBookmark(
             verseText: _cleanVerseText(v.text),
             verseReference: vRef,
@@ -2179,7 +2183,6 @@ class BibleScreenState extends State<BibleScreen> with WidgetsBindingObserver {
         );
       }
     }
-    await _loadBookmarks();
     _exitMultiSelect();
   }
 

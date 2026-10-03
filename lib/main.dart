@@ -71,6 +71,7 @@ void main() async {
         ChangeNotifierProvider(
           create: (_) => VerseBookmarkProvider()..initialize(),
         ),
+        ChangeNotifierProvider.value(value: NoteDatabase()),
         ChangeNotifierProvider.value(value: dailyVerse),
         ChangeNotifierProvider.value(value: bibleProvider),
         ChangeNotifierProvider.value(value: appStreakProvider),

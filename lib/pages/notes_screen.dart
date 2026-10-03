@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:hive_flutter/hive_flutter.dart';
-import 'package:openbible/database/app_database.dart';
 import 'package:openbible/database/note_database.dart';
 import 'package:openbible/models/notes.dart';
 import 'package:openbible/models/verse_bookmark.dart';
 import 'package:openbible/providers/bible_provider.dart';
+import 'package:openbible/providers/verse_bookmark_provider.dart';
 import 'package:openbible/theme/app_theme.dart';
 import 'package:openbible/theme/tokens.dart';
 import 'package:openbible/utils/app_routes.dart';
@@ -21,25 +21,22 @@ class NotesScreen extends StatefulWidget {
 
 class _NotesScreenState extends State<NotesScreen> {
   int _tabIndex = 0;
-  List<Note> _notes = [];
-  List<VerseBookmark> _bookmarks = [];
-  bool _isLoading = true;
+  bool _isLoading = false;
 
   @override
   void initState() {
     super.initState();
-    _loadData();
+    if (!NoteDatabase().isInitialized) {
+      _loadInitialData();
+    }
   }
 
-  Future<void> _loadData() async {
+  Future<void> _loadInitialData() async {
     setState(() => _isLoading = true);
-    final allNotes = NoteDatabase().notes;
-    final allBookmarks = await AppDatabase.instance.getAllBookmarks();
-    setState(() {
-      _notes = allNotes.where((n) => !n.isBookmark).toList();
-      _bookmarks = allBookmarks;
-      _isLoading = false;
-    });
+    await NoteDatabase().init();
+    if (mounted) {
+      setState(() => _isLoading = false);
+    }
   }
 
   Future<void> _addNote(Map<String, dynamic> result) async {
@@ -83,17 +80,14 @@ class _NotesScreenState extends State<NotesScreen> {
         ),
       );
     }
-    await _loadData();
   }
 
   Future<void> _deleteNote(Note note) async {
     await NoteDatabase().deleteNoteById(note.id, note.localId);
-    await _loadData();
   }
 
   Future<void> _deleteBookmark(VerseBookmark bookmark) async {
-    await AppDatabase.instance.deleteBookmark(bookmark);
-    await _loadData();
+    await context.read<VerseBookmarkProvider>().removeBookmark(bookmark);
   }
 
   Future<void> _navigateToVerse(VerseBookmark bookmark) async {
@@ -136,6 +130,11 @@ class _NotesScreenState extends State<NotesScreen> {
     final label = context.appThemeColors.textPrimary;
     final secondaryLabel = context.appThemeColors.textSecondary;
     final fillColor = context.appThemeColors.surface;
+
+    final noteDb = context.watch<NoteDatabase>();
+    final notes = noteDb.notes.where((n) => !n.isBookmark).toList();
+    final bookmarkProvider = context.watch<VerseBookmarkProvider>();
+    final bookmarks = bookmarkProvider.bookmarks;
 
     return Scaffold(
       appBar: AppTopBar(
@@ -185,12 +184,14 @@ class _NotesScreenState extends State<NotesScreen> {
                       label,
                       secondaryLabel,
                       fillColor,
+                      notes,
                     )
                   : _buildBookmarksList(
                       primary,
                       surface,
                       label,
                       secondaryLabel,
+                      bookmarks,
                     ),
             ),
           ],
@@ -205,8 +206,9 @@ class _NotesScreenState extends State<NotesScreen> {
     Color label,
     Color secondaryLabel,
     Color fillColor,
+    List<Note> notes,
   ) {
-    if (_notes.isEmpty) {
+    if (notes.isEmpty) {
       return Center(
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
@@ -251,9 +253,9 @@ class _NotesScreenState extends State<NotesScreen> {
         AppSpacing.lg,
         80,
       ),
-      itemCount: _notes.length,
+      itemCount: notes.length,
       itemBuilder: (_, i) =>
-          _noteCard(_notes[i], primary, surface, label, secondaryLabel),
+          _noteCard(notes[i], primary, surface, label, secondaryLabel),
     );
   }
 
@@ -262,8 +264,9 @@ class _NotesScreenState extends State<NotesScreen> {
     Color surface,
     Color label,
     Color secondaryLabel,
+    List<VerseBookmark> bookmarks,
   ) {
-    if (_bookmarks.isEmpty) {
+    if (bookmarks.isEmpty) {
       return Center(
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
@@ -298,9 +301,9 @@ class _NotesScreenState extends State<NotesScreen> {
     }
     return ListView.builder(
       padding: const EdgeInsets.all(AppSpacing.lg),
-      itemCount: _bookmarks.length,
+      itemCount: bookmarks.length,
       itemBuilder: (_, i) =>
-          _bookmarkCard(_bookmarks[i], primary, surface, label, secondaryLabel),
+          _bookmarkCard(bookmarks[i], primary, surface, label, secondaryLabel),
     );
   }
 
