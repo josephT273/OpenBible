@@ -12,9 +12,13 @@ export 'theme_presets.dart';
 extension AppThemeContext on BuildContext {
   AppThemeColors get appThemeColors {
     try {
-      return Provider.of<AppThemeProvider>(this, listen: false).colors;
+      return Provider.of<AppThemeProvider>(this, listen: true).colors;
     } catch (_) {
-      return kThemePresets[AppThemeType.classicDark]!;
+      try {
+        return Provider.of<AppThemeProvider>(this, listen: false).colors;
+      } catch (_) {
+        return kThemePresets[AppThemeType.classicDark]!;
+      }
     }
   }
 

@@ -51,6 +51,7 @@ class ThemeGalleryScreen extends StatelessWidget {
     return Consumer<AppThemeProvider>(
       builder: (context, provider, _) {
         final currentType = provider.type;
+        final activeColors = provider.colors;
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -60,7 +61,7 @@ class ThemeGalleryScreen extends StatelessWidget {
               style: TextStyle(
                 fontSize: 28,
                 fontWeight: FontWeight.bold,
-                color: label,
+                color: activeColors.textPrimary,
                 decoration: TextDecoration.none,
               ),
             ),
@@ -69,7 +70,7 @@ class ThemeGalleryScreen extends StatelessWidget {
               'Select a theme to customize your reading experience',
               style: TextStyle(
                 fontSize: 14,
-                color: context.appThemeColors.textSecondary,
+                color: activeColors.textSecondary,
                 decoration: TextDecoration.none,
               ),
             ),
