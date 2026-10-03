@@ -30,16 +30,30 @@ class BibleLoader {
   // Public method to get Bible directory (used by other classes)
   Future<Directory> getBibleDirPublic() async => _getBibleDir();
 
-  Future<bool> isBibleDownloaded(String dbName) async {
+  Future<File?> _resolveBibleFile(String dbName) async {
     final dir = await _getBibleDir();
     final file = File(p.join(dir.path, dbName));
-    return file.exists();
+    if (await file.exists()) return file;
+    if (await dir.exists()) {
+      final list = await dir.list().toList();
+      for (final entity in list) {
+        if (entity is File &&
+            p.basename(entity.path).toLowerCase() == dbName.toLowerCase()) {
+          return entity;
+        }
+      }
+    }
+    return null;
+  }
+
+  Future<bool> isBibleDownloaded(String dbName) async {
+    final file = await _resolveBibleFile(dbName);
+    return file != null;
   }
 
   Future<void> openBible(String dbName) async {
-    final dir = await _getBibleDir();
-    final file = File(p.join(dir.path, dbName));
-    if (!await file.exists()) {
+    final file = await _resolveBibleFile(dbName);
+    if (file == null) {
       throw Exception(
         'Bible $dbName is not downloaded. '
         'Download it from the Bible Manager.',
