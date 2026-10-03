@@ -98,12 +98,16 @@ class BibleProvider extends ChangeNotifier {
 
       final settingsBox = await Hive.openBox("settings");
       final savedVersionId = settingsBox.get("currentVersion") as String?;
+      final savedVersionFile = settingsBox.get("lastVersion") as String?;
 
       _hasDownloadedBibles = _versions.isNotEmpty;
 
       if (savedVersionId != null &&
           _versions.any((v) => v.id == savedVersionId)) {
         _currentVersion = _versions.firstWhere((v) => v.id == savedVersionId);
+      } else if (savedVersionFile != null &&
+          _versions.any((v) => v.file == savedVersionFile)) {
+        _currentVersion = _versions.firstWhere((v) => v.file == savedVersionFile);
       } else if (_versions.isNotEmpty) {
         _currentVersion = _versions.first;
         await setCurrentVersion(_currentVersion!);
@@ -164,6 +168,7 @@ class BibleProvider extends ChangeNotifier {
 
     final settingsBox = await Hive.openBox("settings");
     await settingsBox.put("currentVersion", version.id);
+    await settingsBox.put("lastVersion", version.file);
 
     notifyListeners();
 
@@ -194,25 +199,17 @@ class BibleProvider extends ChangeNotifier {
       );
     }
 
-    // Initialize reading progress for this new version if not already set
+    // Retain currently selected book and chapter when switching Bible versions
     final settingsBox = await Hive.openBox("settings");
     final currentBook = settingsBox.get("lastBook");
-    final currentChapter = settingsBox.get("lastChapter");
+    final currentChapter = settingsBox.get("lastChapter") ?? 1;
 
-    if (!settingsBox.containsKey("lastBook_${version.file}") && currentBook != null) {
+    if (currentBook != null) {
+      await settingsBox.put("lastBook", currentBook);
       await settingsBox.put("lastBook_${version.file}", currentBook);
     }
-    if (!settingsBox.containsKey("lastChapter_${version.file}") && currentChapter != null) {
-      await settingsBox.put("lastChapter_${version.file}", currentChapter);
-    }
-
-    final storedBook = settingsBox.get("lastBook_${version.file}") ?? currentBook;
-    final storedChapter = settingsBox.get("lastChapter_${version.file}") ?? currentChapter ?? 1;
-
-    if (storedBook != null) {
-      await settingsBox.put("lastBook", storedBook);
-    }
-    await settingsBox.put("lastChapter", storedChapter);
+    await settingsBox.put("lastChapter", currentChapter);
+    await settingsBox.put("lastChapter_${version.file}", currentChapter);
     await settingsBox.put("lastVersion", version.file);
 
     await setCurrentVersion(version);

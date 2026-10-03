@@ -207,26 +207,17 @@ class BibleScreenState extends State<BibleScreen> with WidgetsBindingObserver {
   }
 
   Future<void> _reloadForNewVersion() async {
+    // Retain currently viewed book and chapter when switching Bible versions
+    final bookKey = currentBookKey;
+    final chapterIndex = selectedChapter >= 0 ? selectedChapter : 0;
+
     final bookBox = await Hive.openBox("settings");
-    final versionBookKey = "lastBook_$currentVersionId";
-    final versionChapterKey = "lastChapter_$currentVersionId";
-    final stored = bookBox.get(versionBookKey) ?? bookBox.get("lastBook");
-    final storedChapter =
-        bookBox.get(versionChapterKey) ?? bookBox.get("lastChapter");
-    int bookKey;
-    if (stored is int) {
-      bookKey = stored;
-    } else if (stored is String && stored.isNotEmpty) {
-      bookKey = await getBookId(stored, currentVersionId) ?? currentBookKey;
-    } else {
-      bookKey = currentBookKey;
-    }
-    int chapterIndex = 0;
-    if (storedChapter is int && storedChapter > 0) {
-      chapterIndex = storedChapter - 1;
-    } else if (selectedChapter >= 0) {
-      chapterIndex = selectedChapter;
-    }
+    await bookBox.put("lastVersion", currentVersionId);
+    await bookBox.put("lastBook", bookKey);
+    await bookBox.put("lastChapter", chapterIndex + 1);
+    await bookBox.put("lastBook_$currentVersionId", bookKey);
+    await bookBox.put("lastChapter_$currentVersionId", chapterIndex + 1);
+
     if (mounted) {
       _setBibleState(
         bookKey: bookKey,
@@ -2247,15 +2238,16 @@ class BibleScreenState extends State<BibleScreen> with WidgetsBindingObserver {
           return InkWell(
             onTap: () {
               Navigator.pop(context);
-              setState(() {
-                if (isA) {
-                  currentVersionId = v.file;
-                  bibleFuture = loadBibleBook(currentBookKey, currentVersionId);
-                } else {
+              if (isA) {
+                provider.setCurrentVersion(v);
+                currentVersionId = v.file;
+                _reloadForNewVersion();
+              } else {
+                setState(() {
                   _versionB = v.file;
                   _futureB = loadBibleBook(currentBookKey, _versionB);
-                }
-              });
+                });
+              }
             },
             child: Container(
               padding: const EdgeInsets.symmetric(

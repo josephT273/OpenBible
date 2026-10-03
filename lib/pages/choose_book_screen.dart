@@ -27,6 +27,8 @@ class _ChooseBookScreenState extends State<ChooseBookScreen> {
   int _testament = 0; // 0 = All, 1 = OT, 2 = NT
   late String _initialVersionFile;
   bool _initializedFromArgs = false;
+  int? _initialBookId;
+  int? _initialChapter;
 
   final TextEditingController _searchController = TextEditingController();
 
@@ -80,6 +82,9 @@ class _ChooseBookScreenState extends State<ChooseBookScreen> {
         initialChapter = rawChapter;
       }
     }
+
+    _initialBookId = initialBookId;
+    _initialChapter = initialChapter;
 
     if (initialBookId != null && _booksData.isNotEmpty) {
       for (final entry in _booksData.entries) {
@@ -230,17 +235,14 @@ class _ChooseBookScreenState extends State<ChooseBookScreen> {
     final currentVersionFile =
         context.read<BibleProvider>().currentVersion?.file ?? '';
     if (currentVersionFile != _initialVersionFile) {
+      final bookKey = _initialBookId ?? 1;
+      final chapter = _initialChapter ?? _selectedChapter;
       final bookBox = await Hive.openBox("settings");
-      final storedBook = bookBox.get("lastBook_$currentVersionFile");
-      final storedChapter =
-          bookBox.get("lastChapter_$currentVersionFile") ??
-          bookBox.get("lastChapter");
-      final bookKey = storedBook is int
-          ? storedBook
-          : (storedBook is String && storedBook.isNotEmpty
-              ? (await getBookId(storedBook, currentVersionFile) ?? 1)
-              : 1);
-      final chapter = storedChapter is int ? storedChapter : 1;
+      await bookBox.put("lastVersion", currentVersionFile);
+      await bookBox.put("lastBook", bookKey);
+      await bookBox.put("lastChapter", chapter);
+      await bookBox.put("lastBook_$currentVersionFile", bookKey);
+      await bookBox.put("lastChapter_$currentVersionFile", chapter);
       if (mounted) {
         Navigator.pop(context, {
           "bookFile": bookKey,

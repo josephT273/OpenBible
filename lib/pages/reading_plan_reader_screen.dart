@@ -29,13 +29,17 @@ class ReadingPlanReaderScreen extends StatefulWidget {
 class _ReadingPlanReaderScreenState extends State<ReadingPlanReaderScreen> {
   Future<BibleBook>? _future;
   bool _marked = false;
+  String? _lastVersion;
 
   @override
-  void initState() {
-    super.initState();
-    final provider = context.read<BibleProvider>();
-    final versionId = provider.currentVersion?.file ?? 'KJV';
-    _future = _loadBook(versionId);
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final provider = context.watch<BibleProvider>();
+    final versionId = provider.currentVersion?.file ?? 'KJV.sqlite';
+    if (_lastVersion != versionId) {
+      _lastVersion = versionId;
+      _future = _loadBook(versionId);
+    }
   }
 
   Future<BibleBook> _loadBook(String versionId) async {
