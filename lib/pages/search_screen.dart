@@ -6,6 +6,7 @@ import 'package:openbible/providers/bible_provider.dart';
 import 'package:openbible/theme/app_theme.dart';
 import 'package:openbible/theme/tokens.dart';
 import 'package:openbible/utils/bible_helper.dart';
+import 'package:openbible/utils/book_names.dart';
 import 'package:openbible/utils/services.dart';
 import 'package:openbible/widgets/app_card.dart';
 import 'package:openbible/widgets/app_empty_state.dart';
@@ -30,6 +31,10 @@ class _SearchScreenState extends State<SearchScreen> {
   _Filter _filter = _Filter.all;
   String? _currentBook;
   Map<String, Map<String, dynamic>> _booksData = {};
+  String? _lastVersionFile;
+  Map<String, int> _wordOccurrences = {};
+  String? _activeChip;
+  final Map<String, List<Map<String, dynamic>>> _cachedResults = {};
 
   String get _effectiveBook =>
       _currentBook ?? _booksData.keys.firstOrNull ?? "Book";
@@ -42,27 +47,94 @@ class _SearchScreenState extends State<SearchScreen> {
   }
 
   @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final bibleProvider = context.watch<BibleProvider>();
+    final currentVersionFile = bibleProvider.currentVersion?.file ?? 'KJV.sqlite';
+    if (_lastVersionFile != null && _lastVersionFile != currentVersionFile) {
+      _lastVersionFile = currentVersionFile;
+      _onVersionChanged(currentVersionFile);
+    } else {
+      _lastVersionFile = currentVersionFile;
+    }
+  }
+
+  @override
   void dispose() {
     _debounceTimer?.cancel();
     _controller.dispose();
     super.dispose();
   }
 
-  Future<void> _loadBooks() async {
+  Future<void> _onVersionChanged(String versionFile) async {
+    final oldBooksData = _booksData;
+    final oldBook = _currentBook;
+    int? currentBookId;
+    if (oldBook != null && oldBooksData.containsKey(oldBook)) {
+      currentBookId = oldBooksData[oldBook]?['id'] as int?;
+    } else if (oldBook != null) {
+      currentBookId = getCanonicalBookId(oldBook);
+    }
+
+    final books = await getBooksList(versionFile);
+    if (!mounted) return;
+
+    String? mappedBook;
+    if (currentBookId != null) {
+      final entry = books.entries.firstWhere(
+        (e) => (e.value['id'] as int?) == currentBookId,
+        orElse: () => const MapEntry("", <String, dynamic>{}),
+      );
+      if (entry.key.isNotEmpty) {
+        mappedBook = entry.key;
+      }
+    }
+
+    setState(() {
+      _booksData = books;
+      if (mappedBook != null) {
+        _currentBook = mappedBook;
+      } else if (!books.containsKey(_currentBook)) {
+        _currentBook = books.keys.firstOrNull;
+      }
+    });
+
+    if (_controller.text.trim().isNotEmpty) {
+      _search(_controller.text.trim());
+    }
+  }
+
+  Future<void> _loadBooks([String? file]) async {
     final provider = context.read<BibleProvider>();
-    final versionFile = provider.currentVersion?.file ?? 'KJV.sqlite';
+    final versionFile = file ?? provider.currentVersion?.file ?? 'KJV.sqlite';
     final books = await getBooksList(versionFile);
     if (mounted) {
       setState(() {
         _booksData = books;
-        if (_currentBook == null) {
+        if (_currentBook == null || !_booksData.containsKey(_currentBook)) {
           final val = Hive.box("settings").get("lastBook");
           if (val is int) {
             final entry = books.entries.firstWhere(
               (e) => (e.value['id'] as int?) == val,
-              orElse: () => MapEntry("", <String, dynamic>{}),
+              orElse: () => const MapEntry("", <String, dynamic>{}),
             );
             if (entry.key.isNotEmpty) _currentBook = entry.key;
+          } else if (val is String) {
+            if (books.containsKey(val)) {
+              _currentBook = val;
+            } else {
+              final canonId = getCanonicalBookId(val);
+              if (canonId != null) {
+                final entry = books.entries.firstWhere(
+                  (e) => (e.value['id'] as int?) == canonId,
+                  orElse: () => const MapEntry("", <String, dynamic>{}),
+                );
+                if (entry.key.isNotEmpty) _currentBook = entry.key;
+              }
+            }
+          }
+          if (_currentBook == null && books.isNotEmpty) {
+            _currentBook = books.keys.first;
           }
         }
       });
@@ -169,37 +241,22 @@ class _SearchScreenState extends State<SearchScreen> {
     );
   }
 
-  void _searchBooks() {
-    if (_controller.text.isNotEmpty) _search(_controller.text);
+  List<String> _cleanWords(String query) {
+    return query
+        .trim()
+        .split(RegExp(r'\s+'))
+        .map((w) => w
+            .replaceAll(
+              RegExp(r'^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$', unicode: true),
+              '',
+            )
+            .trim())
+        .where((w) => w.isNotEmpty)
+        .toSet()
+        .toList();
   }
 
-  void _onSearchChanged(String query) {
-    _debounceTimer?.cancel();
-    if (query.trim().isEmpty) {
-      setState(() {
-        _filtered = [];
-        _loading = false;
-      });
-      return;
-    }
-    _debounceTimer = Timer(const Duration(milliseconds: 300), () {
-      _search(query);
-    });
-  }
-
-  void _search(String query) async {
-    if (query.isEmpty) {
-      setState(() {
-        _filtered = [];
-        _loading = false;
-      });
-      return;
-    }
-    final seq = ++_searchSequence;
-    setState(() => _loading = true);
-    final provider = context.read<BibleProvider>();
-    final versionFile = provider.currentVersion?.file ?? 'KJV.sqlite';
-
+  ({String? bookName, Set<int>? bookIds}) _getBookFilter() {
     Set<int>? bookIds;
     String? bookName;
 
@@ -228,18 +285,273 @@ class _SearchScreenState extends State<SearchScreen> {
       case _Filter.all:
         break;
     }
+    return (bookName: bookName, bookIds: bookIds);
+  }
+
+  void _searchBooks() {
+    if (_controller.text.isNotEmpty) _search(_controller.text);
+  }
+
+  void _onSearchChanged(String query) {
+    _debounceTimer?.cancel();
+    final trimmed = query.trim();
+    if (trimmed.isEmpty) {
+      setState(() {
+        _filtered = [];
+        _wordOccurrences = {};
+        _activeChip = null;
+        _cachedResults.clear();
+        _loading = false;
+      });
+      return;
+    }
+    _debounceTimer = Timer(const Duration(milliseconds: 300), () {
+      _search(query);
+    });
+  }
+
+  void _search(String query) async {
+    final trimmed = query.trim();
+    if (trimmed.isEmpty) {
+      setState(() {
+        _filtered = [];
+        _wordOccurrences = {};
+        _activeChip = null;
+        _cachedResults.clear();
+        _loading = false;
+      });
+      return;
+    }
+    final seq = ++_searchSequence;
+    setState(() => _loading = true);
+    final provider = context.read<BibleProvider>();
+    final versionFile = provider.currentVersion?.file ?? 'KJV.sqlite';
+
+    final filter = _getBookFilter();
+    final words = _cleanWords(trimmed);
+
+    final futureResults = searchBible(
+      trimmed,
+      versionFile,
+      bookName: filter.bookName,
+      bookIds: filter.bookIds,
+    );
+
+    final futureOccurrences = countBibleWordOccurrences(
+      words,
+      versionFile,
+      fullQuery: words.length > 1 ? trimmed : null,
+      bookName: filter.bookName,
+      bookIds: filter.bookIds,
+    );
+
+    final responses = await Future.wait([futureResults, futureOccurrences]);
+    if (!mounted || seq != _searchSequence) return;
+
+    final results = responses[0] as List<Map<String, dynamic>>;
+    final occurrences = responses[1] as Map<String, int>;
+
+    _cachedResults.clear();
+    _cachedResults[trimmed] = results;
+
+    setState(() {
+      _filtered = results;
+      _wordOccurrences = occurrences;
+      _activeChip = trimmed;
+      _loading = false;
+    });
+  }
+
+  void _selectChip(String term) async {
+    if (_activeChip == term) return;
+    setState(() => _activeChip = term);
+
+    if (_cachedResults.containsKey(term)) {
+      setState(() => _filtered = _cachedResults[term]!);
+      return;
+    }
+
+    final seq = ++_searchSequence;
+    setState(() => _loading = true);
+    final provider = context.read<BibleProvider>();
+    final versionFile = provider.currentVersion?.file ?? 'KJV.sqlite';
+    final filter = _getBookFilter();
 
     final results = await searchBible(
-      query,
+      term,
       versionFile,
-      bookName: bookName,
-      bookIds: bookIds,
+      bookName: filter.bookName,
+      bookIds: filter.bookIds,
     );
     if (!mounted || seq != _searchSequence) return;
+
+    _cachedResults[term] = results;
     setState(() {
       _filtered = results;
       _loading = false;
     });
+  }
+
+  String _capitalize(String s) {
+    if (s.isEmpty) return s;
+    return s.split(' ').map((word) {
+      if (word.isEmpty) return word;
+      return word[0].toUpperCase() + word.substring(1);
+    }).join(' ');
+  }
+
+  String _formatCount(int count) {
+    if (count < 1000) return '$count';
+    final s = count.toString();
+    final buffer = StringBuffer();
+    for (int i = 0; i < s.length; i++) {
+      if (i > 0 && (s.length - i) % 3 == 0) {
+        buffer.write(',');
+      }
+      buffer.write(s[i]);
+    }
+    return buffer.toString();
+  }
+
+  List<Widget> _buildOccurrencesChips(BuildContext context) {
+    final chips = <Widget>[];
+    final fullQuery = _controller.text.trim();
+    final words = _cleanWords(fullQuery);
+
+    if (words.length > 1) {
+      // Multi-word breakdown: show "God", "man", "hill", and combined "God man hill"
+      for (final word in words) {
+        final count = _wordOccurrences[word];
+        chips.add(
+          Padding(
+            padding: const EdgeInsets.only(right: 6),
+            child: _buildMiniChip(
+              label: _capitalize(word),
+              count: count,
+              isSelected: _activeChip == word,
+              onTap: () => _selectChip(word),
+              context: context,
+            ),
+          ),
+        );
+      }
+
+      final fullCount = _wordOccurrences[fullQuery];
+      chips.add(
+        Padding(
+          padding: const EdgeInsets.only(right: 6),
+          child: _buildMiniChip(
+            label: _capitalize(fullQuery),
+            count: fullCount,
+            isSelected: _activeChip == fullQuery,
+            onTap: () => _selectChip(fullQuery),
+            context: context,
+            isCombined: true,
+          ),
+        ),
+      );
+    } else if (words.isNotEmpty) {
+      // Single word query: "God"
+      final word = words.first;
+      final count = _wordOccurrences[word] ?? _wordOccurrences[fullQuery];
+      chips.add(
+        Padding(
+          padding: const EdgeInsets.only(right: 6),
+          child: _buildMiniChip(
+            label: _capitalize(word),
+            count: count,
+            isSelected: true,
+            onTap: () => _selectChip(word),
+            context: context,
+          ),
+        ),
+      );
+    }
+
+    return chips;
+  }
+
+  Widget _buildMiniChip({
+    required String label,
+    required int? count,
+    required bool isSelected,
+    required VoidCallback onTap,
+    required BuildContext context,
+    bool isCombined = false,
+  }) {
+    final theme = Theme.of(context);
+    final primary = theme.colorScheme.primary;
+
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(16),
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 180),
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+          decoration: BoxDecoration(
+            color: isSelected
+                ? primary
+                : theme.colorScheme.surfaceContainerHighest
+                    .withValues(alpha: 0.6),
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(
+              color: isSelected
+                  ? primary
+                  : theme.colorScheme.outlineVariant.withValues(alpha: 0.4),
+              width: 1,
+            ),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (isCombined) ...[
+                Icon(
+                  Icons.auto_awesome_rounded,
+                  size: 13,
+                  color: isSelected
+                      ? theme.colorScheme.onPrimary
+                      : primary,
+                ),
+                const SizedBox(width: 4),
+              ],
+              Text(
+                label,
+                style: TextStyle(
+                  fontSize: 12.5,
+                  fontWeight: isSelected ? FontWeight.bold : FontWeight.w600,
+                  color: isSelected
+                      ? theme.colorScheme.onPrimary
+                      : context.appThemeColors.textPrimary,
+                ),
+              ),
+              const SizedBox(width: 6),
+              Container(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 6, vertical: 1.5),
+                decoration: BoxDecoration(
+                  color: isSelected
+                      ? theme.colorScheme.onPrimary.withValues(alpha: 0.22)
+                      : primary.withValues(alpha: 0.12),
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Text(
+                  count != null ? _formatCount(count) : '...',
+                  style: TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.bold,
+                    color: isSelected
+                        ? theme.colorScheme.onPrimary
+                        : primary,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
   }
 
   void _navigateToVerse(Map<String, dynamic> verse) async {
@@ -247,12 +559,12 @@ class _SearchScreenState extends State<SearchScreen> {
     final chapter = verse['chapter'] as int?;
     if (book == null || chapter == null) return;
     final provider = context.read<BibleProvider>();
-    final versionId = provider.currentVersion?.file ?? "KJV";
-    final bookId = await getBookId(book, versionId);
+    final versionFile = provider.currentVersion?.file ?? "KJV.sqlite";
+    final bookId = await getBookId(book, versionFile);
     final settingsBox = await Hive.openBox("settings");
     await settingsBox.put(
       "lastVersion",
-      provider.currentVersion?.file ?? "KJV.sqlite",
+      versionFile,
     );
     await settingsBox.put("lastBook", book);
     await settingsBox.put("lastChapter", chapter);
@@ -264,6 +576,72 @@ class _SearchScreenState extends State<SearchScreen> {
   void _setFilter(_Filter filter) {
     setState(() => _filter = filter);
     _searchBooks();
+  }
+
+  void _pickBook() {
+    if (_booksData.isEmpty) return;
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      builder: (ctx) {
+        return DraggableScrollableSheet(
+          initialChildSize: 0.6,
+          maxChildSize: 0.85,
+          minChildSize: 0.4,
+          expand: false,
+          builder: (context, scrollController) {
+            return Column(
+              children: [
+                Padding(
+                  padding: const EdgeInsets.all(AppSpacing.md),
+                  child: Text(
+                    'Select Book',
+                    style: TextStyle(
+                      fontSize: AppFontSize.headline,
+                      fontWeight: FontWeight.bold,
+                      color: context.appThemeColors.textPrimary,
+                    ),
+                  ),
+                ),
+                Expanded(
+                  child: ListView(
+                    controller: scrollController,
+                    children: _booksData.keys.map((book) {
+                      final isSelected = book == _effectiveBook;
+                      return ListTile(
+                        title: Text(
+                          book,
+                          style: TextStyle(
+                            color: isSelected
+                                ? Theme.of(context).colorScheme.primary
+                                : context.appThemeColors.textPrimary,
+                            fontWeight: isSelected
+                                ? FontWeight.bold
+                                : FontWeight.normal,
+                          ),
+                        ),
+                        trailing: isSelected
+                            ? Icon(Icons.check,
+                                color: Theme.of(context).colorScheme.primary)
+                            : null,
+                        onTap: () {
+                          Navigator.pop(ctx);
+                          setState(() {
+                            _currentBook = book;
+                            _filter = _Filter.book;
+                          });
+                          _searchBooks();
+                        },
+                      );
+                    }).toList(),
+                  ),
+                ),
+              ],
+            );
+          },
+        );
+      },
+    );
   }
 
   @override
@@ -310,9 +688,22 @@ class _SearchScreenState extends State<SearchScreen> {
                 child: Row(
                   children: [
                     FilterChip(
-                      label: Text(_effectiveBook),
+                      label: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(_effectiveBook),
+                          const SizedBox(width: 4),
+                          const Icon(Icons.arrow_drop_down, size: 18),
+                        ],
+                      ),
                       selected: _filter == _Filter.book,
-                      onSelected: (_) => _setFilter(_Filter.book),
+                      onSelected: (_) {
+                        if (_filter == _Filter.book) {
+                          _pickBook();
+                        } else {
+                          _setFilter(_Filter.book);
+                        }
+                      },
                     ),
                     const SizedBox(width: AppSpacing.sm),
                     FilterChip(
@@ -336,6 +727,23 @@ class _SearchScreenState extends State<SearchScreen> {
                 ),
               ),
             ),
+            if (_controller.text.trim().isNotEmpty &&
+                (_wordOccurrences.isNotEmpty || _loading)) ...[
+              Padding(
+                padding: const EdgeInsets.fromLTRB(
+                  AppSpacing.md,
+                  0,
+                  AppSpacing.md,
+                  AppSpacing.sm,
+                ),
+                child: SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  child: Row(
+                    children: _buildOccurrencesChips(context),
+                  ),
+                ),
+              ),
+            ],
             Expanded(
               child: _loading
                   ? const Center(child: CircularProgressIndicator())
@@ -347,7 +755,10 @@ class _SearchScreenState extends State<SearchScreen> {
                           )
                         : AppEmptyState(
                             icon: Icons.search,
-                            title: 'No verses found',
+                            title: _activeChip != null &&
+                                    _activeChip != _controller.text.trim()
+                                ? 'No verses found for "$_activeChip"'
+                                : 'No verses found',
                             subtitle: _filterLabel(),
                           ))
                   : ListView.builder(
@@ -373,7 +784,7 @@ class _SearchScreenState extends State<SearchScreen> {
                                   children: [
                                     _highlightText(
                                       verse["text"]?.toString() ?? "",
-                                      _controller.text,
+                                      _activeChip ?? _controller.text,
                                       context,
                                     ),
                                     const SizedBox(height: AppSpacing.xs + 2),

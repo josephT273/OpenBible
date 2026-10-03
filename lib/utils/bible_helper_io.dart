@@ -90,3 +90,83 @@ Future<List<Map<String, dynamic>>> searchBible(
 
   return results;
 }
+
+Future<Map<String, int>> countBibleWordOccurrences(
+  List<String> words,
+  String versionId, {
+  String? fullQuery,
+  String? bookName,
+  Set<int>? bookIds,
+}) async {
+  final Map<String, int> counts = {};
+  final cleanWords = words
+      .map((w) => w.trim())
+      .where((w) => w.isNotEmpty)
+      .toSet()
+      .toList();
+  if (cleanWords.isEmpty) return counts;
+
+  final String dbName =
+      versionId.endsWith('.sqlite') ? versionId : '$versionId.sqlite';
+  final loader = BibleLoader();
+
+  try {
+    if (!await loader.isBibleDownloaded(dbName)) return counts;
+    await loader.openBible(dbName);
+
+    final selectClauses = <String>[];
+    final params = <Object?>[];
+
+    final bool hasFullQuery = fullQuery != null &&
+        cleanWords.length > 1 &&
+        fullQuery.trim().isNotEmpty;
+
+    if (hasFullQuery) {
+      final andClause = cleanWords.map((_) => 'v.text LIKE ?').join(' AND ');
+      selectClauses.add(
+        'COALESCE(SUM(CASE WHEN $andClause THEN 1 ELSE 0 END), 0) AS count_full',
+      );
+      for (final w in cleanWords) {
+        params.add('%$w%');
+      }
+    }
+
+    for (int i = 0; i < cleanWords.length; i++) {
+      selectClauses.add(
+        'COALESCE(SUM(CASE WHEN v.text LIKE ? THEN 1 ELSE 0 END), 0) AS count_$i',
+      );
+      params.add('%${cleanWords[i]}%');
+    }
+
+    String sql = 'SELECT ${selectClauses.join(', ')} FROM verses v';
+
+    if (bookIds != null && bookIds.isNotEmpty) {
+      final placeholders = bookIds.map((_) => '?').join(',');
+      sql +=
+          ' JOIN books b ON v.book_id = b.id WHERE b.id IN ($placeholders)';
+      params.addAll(bookIds);
+    } else if (bookName != null && bookName.isNotEmpty) {
+      sql += ' JOIN books b ON v.book_id = b.id WHERE b.name = ?';
+      params.add(bookName);
+    }
+
+    final resultSet = await loader.query(sql, params);
+    if (resultSet.isNotEmpty) {
+      final row = resultSet.first;
+      if (hasFullQuery) {
+        counts[fullQuery.trim()] =
+            (row['count_full'] as num?)?.toInt() ?? 0;
+      }
+      for (int i = 0; i < cleanWords.length; i++) {
+        counts[cleanWords[i]] =
+            (row['count_$i'] as num?)?.toInt() ?? 0;
+      }
+    }
+  } catch (e) {
+    debugPrint('Error counting bible word occurrences $dbName: $e');
+  } finally {
+    loader.close();
+  }
+
+  return counts;
+}
