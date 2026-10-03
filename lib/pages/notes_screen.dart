@@ -324,17 +324,18 @@ class _NotesScreenState extends State<NotesScreen> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Expanded(
                 child: Text(
-                  note.title,
+                  note.content,
                   style: TextStyle(
-                    fontSize: AppFontSize.body + 1,
-                    fontWeight: AppFontWeight.bold,
+                    fontSize: AppFontSize.body,
                     color: label,
                     decoration: TextDecoration.none,
+                    height: 1.45,
                   ),
-                  maxLines: 1,
+                  maxLines: 4,
                   overflow: TextOverflow.ellipsis,
                 ),
               ),
@@ -363,17 +364,6 @@ class _NotesScreenState extends State<NotesScreen> {
               ),
             ),
           ],
-          const SizedBox(height: AppSpacing.sm),
-          Text(
-            note.content,
-            style: TextStyle(
-              fontSize: AppFontSize.body,
-              color: label,
-              decoration: TextDecoration.none,
-            ),
-            maxLines: 3,
-            overflow: TextOverflow.ellipsis,
-          ),
           const SizedBox(height: AppSpacing.sm),
           Text(
             _formatDate(note.lastModified),
