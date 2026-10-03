@@ -9,6 +9,7 @@ import 'package:openbible/widgets/app_card.dart';
 import 'package:openbible/widgets/app_dialog.dart';
 import 'package:openbible/widgets/app_top_bar.dart';
 import 'package:provider/provider.dart';
+import 'package:share_plus/share_plus.dart';
 
 class ReadingPlanDetailScreen extends StatelessWidget {
   final ReadingPlan plan;
@@ -35,6 +36,11 @@ class ReadingPlanDetailScreen extends StatelessWidget {
           appBar: AppTopBar(
             titleText: currentPlan.name,
             actions: [
+              IconButton(
+                icon: const Icon(Icons.share_rounded),
+                onPressed: () => _sharePlan(context, currentPlan, completed, total),
+                tooltip: 'Share Plan',
+              ),
               IconButton(
                 icon: const Icon(Icons.edit_outlined),
                 onPressed: () => _editReminder(context),
@@ -522,6 +528,27 @@ class ReadingPlanDetailScreen extends StatelessWidget {
           book: book,
           chapter: chapter,
         ),
+      ),
+    );
+  }
+
+  void _sharePlan(
+    BuildContext context,
+    ReadingPlan plan,
+    int completed,
+    int total,
+  ) {
+    final progress = total > 0 ? ((completed / total) * 100).toInt() : 0;
+    final message = '📖 Bible Reading Plan on OpenBible\n\n'
+        'Plan: ${plan.name}\n'
+        'Duration: ${plan.totalDays} days\n'
+        'Progress: $progress% completed ($completed/$total chapters)\n\n'
+        'Join me in reading God\'s Word every day with OpenBible app!';
+
+    SharePlus.instance.share(
+      ShareParams(
+        text: message,
+        title: 'OpenBible Reading Plan',
       ),
     );
   }

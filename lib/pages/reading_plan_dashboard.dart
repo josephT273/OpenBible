@@ -8,6 +8,7 @@ import 'package:openbible/widgets/app_card.dart';
 import 'package:openbible/widgets/app_top_bar.dart';
 import 'package:openbible/widgets/reading_heatmap_widget.dart';
 import 'package:provider/provider.dart';
+import 'package:share_plus/share_plus.dart';
 
 class ReadingPlanDashboard extends StatelessWidget {
   const ReadingPlanDashboard({super.key});
@@ -30,6 +31,12 @@ class ReadingPlanDashboard extends StatelessWidget {
           appBar: AppTopBar(
             titleText: 'Reading Plans',
             actions: [
+              if (plans.isNotEmpty)
+                IconButton(
+                  icon: const Icon(Icons.share_rounded),
+                  onPressed: () => _shareOverallProgress(context, provider),
+                  tooltip: 'Share Progress',
+                ),
               IconButton(
                 icon: const Icon(Icons.add_rounded),
                 onPressed: () => Navigator.pushNamed(context, AppRoutes.readingPlanNew),
@@ -463,6 +470,35 @@ class ReadingPlanDashboard extends StatelessWidget {
       context,
       AppRoutes.readingPlanDetail,
       arguments: {'plan': plan.toJson()},
+    );
+  }
+
+  void _shareOverallProgress(
+    BuildContext context,
+    ReadingPlanProvider provider,
+  ) {
+    final plans = provider.plans;
+    if (plans.isEmpty) return;
+    final plan = plans.first;
+    final entries = provider.getEntriesForPlan(plan.id);
+    int progress = 0;
+    if (entries.isNotEmpty) {
+      final completed =
+          entries.where((e) => e.status == EntryStatus.completed).length;
+      progress = ((completed / entries.length) * 100).toInt();
+    }
+
+    final message = '📖 Bible Reading Plan on OpenBible\n\n'
+        'Plan: ${plan.name}\n'
+        'Duration: ${plan.totalDays} days\n'
+        'Progress: $progress% completed\n\n'
+        'Join me in reading God\'s Word every day with OpenBible app!';
+
+    SharePlus.instance.share(
+      ShareParams(
+        text: message,
+        title: 'OpenBible Reading Plan',
+      ),
     );
   }
 }
