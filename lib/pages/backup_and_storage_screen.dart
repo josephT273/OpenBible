@@ -1,6 +1,10 @@
 import 'dart:io';
 import 'package:flutter/material.dart';
+import 'package:openbible/database/note_database.dart';
+import 'package:openbible/providers/app_streak_provider.dart';
 import 'package:openbible/providers/bible_provider.dart';
+import 'package:openbible/providers/reading_plan_provider.dart';
+import 'package:openbible/providers/verse_bookmark_provider.dart';
 import 'package:openbible/services/data_transfer_service.dart';
 import 'package:openbible/theme/app_theme.dart';
 import 'package:openbible/theme/tokens.dart';
@@ -231,10 +235,23 @@ class _BackupAndStorageScreenState extends State<BackupAndStorageScreen> {
 
       final successMsg = await _service.executeImport(pickedFile, detection);
 
-      // Refresh Bibles in BibleProvider
+      // Instantly reload all in-memory providers so notes, bookmarks,
+      // reading plans, and Bible versions update immediately across all screens.
       if (mounted) {
-        final bibleProvider = Provider.of<BibleProvider>(context, listen: false);
-        await bibleProvider.loadVersions();
+        await NoteDatabase().reload();
+        try {
+          await context.read<VerseBookmarkProvider>().reload();
+        } catch (_) {}
+        try {
+          await context.read<ReadingPlanProvider>().load();
+        } catch (_) {}
+        try {
+          await context.read<AppStreakProvider>().load();
+        } catch (_) {}
+        try {
+          final bibleProvider = Provider.of<BibleProvider>(context, listen: false);
+          await bibleProvider.loadVersions();
+        } catch (_) {}
       }
 
       await _loadInstalledData();

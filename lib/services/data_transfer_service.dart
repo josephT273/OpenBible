@@ -8,6 +8,7 @@ import 'package:openbible/database/app_database.dart'
     if (dart.library.html) 'package:openbible/database/app_database_web.dart'
     as drift_db;
 import 'package:openbible/database/note_database.dart';
+import 'package:openbible/models/notes.dart' as note_model;
 import 'package:openbible/services/database_registry_service.dart';
 import 'package:openbible/services/resource_service.dart';
 import 'package:openbible/utils/bible_loader.dart';
@@ -615,15 +616,25 @@ class DataTransferService {
           );
         }
 
-        // Check if it's a raw User Data Drift Database
-        if (tables.contains('notes') && tables.contains('verse_bookmarks')) {
+        // Check if it's a raw User Data Drift Database or Notes Database
+        if (tables.contains('notes') || tables.contains('verse_bookmarks')) {
+          final hasNotes = tables.contains('notes');
+          final hasBookmarks = tables.contains('verse_bookmarks');
           return ImportDetectionResult(
             type: ImportType.userDataBackup,
-            title: 'OpenBible User Database (db.sqlite)',
+            title: hasNotes && hasBookmarks
+                ? 'OpenBible User Database (db.sqlite)'
+                : hasNotes
+                    ? 'OpenBible Notes Database'
+                    : 'OpenBible Bookmarks Database',
             description:
-                'SQLite database with notes, verse bookmarks, and highlights.',
+                'SQLite database containing ${[if (hasNotes) "notes", if (hasBookmarks) "bookmarks", if (tables.contains("highlights")) "highlights"].join(", ")}.',
             fileSizeBytes: size,
-            metadata: {'tables': tables.toList()},
+            metadata: {
+              'tables': tables.toList(),
+              'hasNotes': hasNotes,
+              'hasBookmarks': hasBookmarks,
+            },
           );
         }
 
@@ -781,6 +792,87 @@ class DataTransferService {
   }
 
   /// Restores user data from a .openbible archive or raw SQLite database.
+  /// Deletes stale SQLite Write-Ahead Log (.wal) and Shared Memory (.shm) files
+  /// to ensure the SQLite engine re-reads the restored database from scratch rather
+  /// than recovering stale pages from the prior session.
+  Future<void> _cleanWalAndShmFiles(Directory docDir) async {
+    final walFile = File(p.join(docDir.path, 'db.sqlite-wal'));
+    if (await walFile.exists()) {
+      try {
+        await walFile.delete();
+      } catch (_) {}
+    }
+    final shmFile = File(p.join(docDir.path, 'db.sqlite-shm'));
+    if (await shmFile.exists()) {
+      try {
+        await shmFile.delete();
+      } catch (_) {}
+    }
+  }
+
+  /// Imports note rows from a standalone or external SQLite database into the
+  /// active OpenBible database.
+  Future<int> _importNotesFromSqlite(File file) async {
+    final db = sqlite3.sqlite3.open(file.path);
+    int imported = 0;
+    try {
+      final rows = db.select("SELECT * FROM notes;");
+      for (final row in rows) {
+        try {
+          final title = row['title']?.toString() ?? '';
+          final content = row['content']?.toString() ?? '';
+          if (title.isEmpty && content.isEmpty) continue;
+
+          final verse = row['verse']?.toString();
+          final verseReference = row['verseReference']?.toString() ??
+              row['verse_reference']?.toString();
+          final book = row['book']?.toString();
+          final chapter = row['chapter'] is int
+              ? row['chapter'] as int
+              : int.tryParse(row['chapter']?.toString() ?? '');
+          final verseNumber = row['verseNumber']?.toString() ??
+              row['verse_number']?.toString();
+          final isBookmark = row['isBookmark'] == 1 ||
+              row['is_bookmark'] == 1 ||
+              row['isBookmark'] == true;
+
+          DateTime date = DateTime.now();
+          if (row['date'] != null) {
+            date = DateTime.tryParse(row['date'].toString()) ?? DateTime.now();
+          }
+          DateTime lastModified = date;
+          if (row['lastModified'] != null || row['last_modified'] != null) {
+            final lmStr =
+                (row['lastModified'] ?? row['last_modified']).toString();
+            lastModified = DateTime.tryParse(lmStr) ?? date;
+          }
+
+          final note = note_model.Note(
+            title: title,
+            content: content,
+            verse: verse,
+            verseReference: verseReference,
+            book: book,
+            chapter: chapter,
+            verseNumber: verseNumber,
+            date: date,
+            lastModified: lastModified,
+            isBookmark: isBookmark,
+            isLocalOnly: true,
+          );
+          await drift_db.AppDatabase.instance.addNote(note);
+          imported++;
+        } catch (e) {
+          debugPrint('Error importing note row: $e');
+        }
+      }
+    } finally {
+      db.close();
+    }
+    return imported;
+  }
+
+  /// Restores user data from a .openbible archive or raw SQLite database.
   Future<RestoreSummary> restoreUserDataBackup(File backupFile) async {
     final fileName = p.basename(backupFile.path);
 
@@ -789,9 +881,38 @@ class DataTransferService {
       final docDir = await getApplicationDocumentsDirectory();
       final targetDb = File(p.join(docDir.path, 'db.sqlite'));
 
-      await drift_db.AppDatabase.resetInstance();
-      await _safeCopyOrWriteFile(backupFile, targetDb);
-      await NoteDatabase().reload();
+      bool isFullDriftDb = false;
+      bool hasNotesTable = false;
+      try {
+        final dbCheck = sqlite3.sqlite3.open(backupFile.path);
+        try {
+          final tRows = dbCheck
+              .select("SELECT name FROM sqlite_master WHERE type='table';");
+          final tSet =
+              tRows.map((r) => r['name'].toString().toLowerCase()).toSet();
+          hasNotesTable = tSet.contains('notes');
+          isFullDriftDb = hasNotesTable && tSet.contains('verse_bookmarks');
+        } finally {
+          dbCheck.close();
+        }
+      } catch (_) {}
+
+      if (isFullDriftDb) {
+        await drift_db.AppDatabase.resetInstance();
+        await _cleanWalAndShmFiles(docDir);
+        await _safeCopyOrWriteFile(backupFile, targetDb);
+        await _cleanWalAndShmFiles(docDir);
+        await NoteDatabase().reload();
+      } else if (hasNotesTable) {
+        await _importNotesFromSqlite(backupFile);
+        await NoteDatabase().reload();
+      } else {
+        await drift_db.AppDatabase.resetInstance();
+        await _cleanWalAndShmFiles(docDir);
+        await _safeCopyOrWriteFile(backupFile, targetDb);
+        await _cleanWalAndShmFiles(docDir);
+        await NoteDatabase().reload();
+      }
 
       final notes = await drift_db.AppDatabase.instance.getAllNotes();
       final bookmarks = await drift_db.AppDatabase.instance.getAllBookmarks();
@@ -832,7 +953,9 @@ class DataTransferService {
       final targetDb = File(p.join(docDir.path, 'db.sqlite'));
 
       await drift_db.AppDatabase.resetInstance();
+      await _cleanWalAndShmFiles(docDir);
       await targetDb.writeAsBytes(sqliteFile.content as List<int>);
+      await _cleanWalAndShmFiles(docDir);
       await NoteDatabase().reload();
     }
 
