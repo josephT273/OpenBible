@@ -1,15 +1,18 @@
+import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:http/http.dart' as http;
 import 'package:openbible/models/contributor_profile.dart';
 import 'package:openbible/theme/tokens.dart';
 import 'package:openbible/widgets/app_card.dart';
 import 'package:openbible/widgets/app_top_bar.dart';
 import 'package:package_info_plus/package_info_plus.dart';
+import 'package:path_provider/path_provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 /// Clean, modern Material 3 About page featuring OpenBible developer
 /// and logo designer profiles, contact information, social channels,
-/// and extensible media gallery sections.
+/// and local storage caching for contributor photos.
 class AboutScreen extends StatefulWidget {
   const AboutScreen({super.key});
 
@@ -22,11 +25,13 @@ class _AboutScreenState extends State<AboutScreen> {
   String _packageName = '';
   String _version = '';
   String _buildNumber = '';
+  final Map<String, String> _localImagePaths = {};
 
   @override
   void initState() {
     super.initState();
     _loadPackageInfo();
+    _checkAndCacheImages();
   }
 
   Future<void> _loadPackageInfo() async {
@@ -39,6 +44,49 @@ class _AboutScreenState extends State<AboutScreen> {
           _version = info.version;
           _buildNumber = info.buildNumber;
         });
+      }
+    } catch (_) {}
+  }
+
+  Future<void> _checkAndCacheImages() async {
+    try {
+      final dir = await getApplicationDocumentsDirectory();
+      final avatarDir = Directory('${dir.path}/contributor_avatars');
+      if (!await avatarDir.exists()) {
+        await avatarDir.create(recursive: true);
+      }
+
+      for (final profile in ContributorData.allContributors) {
+        final filePath = '${avatarDir.path}/${profile.id}.png';
+        final file = File(filePath);
+        if (await file.exists() && await file.length() > 0) {
+          _localImagePaths[profile.id] = filePath;
+        } else {
+          _downloadAndSaveImage(profile.avatarUrl, filePath, profile.id);
+        }
+      }
+      if (mounted) setState(() {});
+    } catch (_) {}
+  }
+
+  Future<void> _downloadAndSaveImage(
+    String url,
+    String localPath,
+    String profileId,
+  ) async {
+    try {
+      final uri = Uri.tryParse(url);
+      if (uri == null) return;
+      final response =
+          await http.get(uri).timeout(const Duration(seconds: 15));
+      if (response.statusCode == 200 && response.bodyBytes.isNotEmpty) {
+        final file = File(localPath);
+        await file.writeAsBytes(response.bodyBytes);
+        if (mounted) {
+          setState(() {
+            _localImagePaths[profileId] = localPath;
+          });
+        }
       }
     } catch (_) {}
   }
@@ -152,7 +200,7 @@ class _AboutScreenState extends State<AboutScreen> {
                     ),
                     const SizedBox(height: AppSpacing.xl),
 
-                    // App Information & Version Card
+                    // Section 3: App Information & Version Card
                     _buildAppInfoCard(context, colorScheme),
                     const SizedBox(height: AppSpacing.xxl),
                   ],
@@ -255,6 +303,51 @@ class _AboutScreenState extends State<AboutScreen> {
               ),
             ),
           ),
+          const SizedBox(height: AppSpacing.md),
+
+          // Official Website Button
+          InkWell(
+            onTap: () =>
+                _launchUrl(context, 'https://open-bible-mu.vercel.app'),
+            borderRadius: BorderRadius.circular(20),
+            child: Container(
+              padding:
+                  const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+              decoration: BoxDecoration(
+                color: colorScheme.primary.withValues(alpha: 0.1),
+                borderRadius: BorderRadius.circular(20),
+                border: Border.all(
+                  color: colorScheme.primary.withValues(alpha: 0.25),
+                  width: 1,
+                ),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(
+                    Icons.language_rounded,
+                    size: 15,
+                    color: colorScheme.primary,
+                  ),
+                  const SizedBox(width: 6),
+                  Text(
+                    'open-bible-mu.vercel.app',
+                    style: TextStyle(
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w600,
+                      color: colorScheme.primary,
+                    ),
+                  ),
+                  const SizedBox(width: 4),
+                  Icon(
+                    Icons.open_in_new_rounded,
+                    size: 12,
+                    color: colorScheme.primary,
+                  ),
+                ],
+              ),
+            ),
+          ),
         ],
       ),
     );
@@ -268,32 +361,17 @@ class _AboutScreenState extends State<AboutScreen> {
   }) {
     final textTheme = Theme.of(context).textTheme;
 
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
-      child: Row(
-        children: [
-          Container(
-            padding: const EdgeInsets.all(6),
-            decoration: BoxDecoration(
-              color: colorScheme.primaryContainer.withValues(alpha: 0.7),
-              borderRadius: BorderRadius.circular(8),
-            ),
-            child: Icon(
-              icon,
-              size: 18,
-              color: colorScheme.onPrimaryContainer,
-            ),
+    return Row(
+      children: [
+        Icon(icon, size: 20, color: colorScheme.primary),
+        const SizedBox(width: 8),
+        Text(
+          title,
+          style: textTheme.titleMedium?.copyWith(
+            fontWeight: FontWeight.bold,
           ),
-          const SizedBox(width: 10),
-          Text(
-            title,
-            style: textTheme.titleMedium?.copyWith(
-              fontWeight: FontWeight.w700,
-              color: colorScheme.onSurface,
-            ),
-          ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 
@@ -309,11 +387,10 @@ class _AboutScreenState extends State<AboutScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Profile Header Row: Avatar + Details
+          // Profile header: Avatar + Name + Role + Subtitles
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // Avatar with fallback
               _buildAvatar(profile, colorScheme),
               const SizedBox(width: AppSpacing.md),
 
@@ -438,39 +515,30 @@ class _AboutScreenState extends State<AboutScreen> {
                           ),
                         ),
                         const SizedBox(height: 1),
-                        Text(
+                        SelectableText(
                           profile.phone!,
                           style: textTheme.bodyMedium?.copyWith(
-                            fontWeight: FontWeight.w700,
-                            letterSpacing: 0.3,
+                            fontWeight: FontWeight.w600,
+                            letterSpacing: 0.2,
                           ),
                         ),
                       ],
                     ),
                   ),
-                  // Call button
-                  IconButton.filledTonal(
-                    iconSize: 18,
-                    visualDensity: VisualDensity.compact,
-                    tooltip: 'Call',
-                    onPressed: () => _launchUrl(
-                      context,
-                      'tel:${profile.phone!.replaceAll(RegExp(r'[^+\d]'), '')}',
-                    ),
-                    icon: const Icon(Icons.call_rounded),
-                  ),
-                  const SizedBox(width: 4),
-                  // Copy button
                   IconButton(
-                    iconSize: 18,
-                    visualDensity: VisualDensity.compact,
+                    icon: const Icon(Icons.copy_rounded, size: 18),
                     tooltip: 'Copy Phone',
                     onPressed: () => _copyToClipboard(
                       context,
                       profile.phone!,
                       'Phone number',
                     ),
-                    icon: const Icon(Icons.copy_rounded),
+                  ),
+                  IconButton(
+                    icon: const Icon(Icons.call_rounded, size: 18),
+                    tooltip: 'Call Phone',
+                    onPressed: () =>
+                        _launchUrl(context, 'tel:${profile.phone}'),
                   ),
                 ],
               ),
@@ -480,14 +548,6 @@ class _AboutScreenState extends State<AboutScreen> {
           // Social & External Links
           if (profile.links.isNotEmpty) ...[
             const SizedBox(height: AppSpacing.md),
-            Text(
-              'Links & Socials',
-              style: textTheme.labelMedium?.copyWith(
-                fontWeight: FontWeight.w700,
-                color: colorScheme.onSurfaceVariant,
-              ),
-            ),
-            const SizedBox(height: 8),
             Wrap(
               spacing: 8,
               runSpacing: 8,
@@ -497,7 +557,7 @@ class _AboutScreenState extends State<AboutScreen> {
                     visualDensity: VisualDensity.compact,
                     padding: const EdgeInsets.symmetric(
                       horizontal: 12,
-                      vertical: 6,
+                      vertical: 8,
                     ),
                     side: BorderSide(
                       color: colorScheme.outlineVariant.withValues(alpha: 0.5),
@@ -591,6 +651,8 @@ class _AboutScreenState extends State<AboutScreen> {
 
   Widget _buildAvatar(ContributorProfile profile, ColorScheme colorScheme) {
     const double size = 74;
+    final localPath = _localImagePaths[profile.id];
+    final hasLocalImage = localPath != null && File(localPath).existsSync();
 
     return Container(
       width: size,
@@ -610,53 +672,67 @@ class _AboutScreenState extends State<AboutScreen> {
         ],
       ),
       child: ClipOval(
-        child: Image.network(
-          profile.avatarUrl,
-          width: size,
-          height: size,
-          fit: BoxFit.cover,
-          loadingBuilder: (context, child, loadingProgress) {
-            if (loadingProgress == null) return child;
-            return Container(
-              color: colorScheme.surfaceContainerHighest,
-              child: Center(
-                child: SizedBox(
-                  width: 24,
-                  height: 24,
-                  child: CircularProgressIndicator(
-                    strokeWidth: 2,
-                    value: loadingProgress.expectedTotalBytes != null
-                        ? loadingProgress.cumulativeBytesLoaded /
-                            loadingProgress.expectedTotalBytes!
-                        : null,
-                  ),
-                ),
+        child: hasLocalImage
+            ? Image.file(
+                File(localPath),
+                width: size,
+                height: size,
+                fit: BoxFit.cover,
+                errorBuilder: (context, error, stackTrace) =>
+                    _buildAvatarFallback(profile, colorScheme),
+              )
+            : Image.network(
+                profile.avatarUrl,
+                width: size,
+                height: size,
+                fit: BoxFit.cover,
+                loadingBuilder: (context, child, loadingProgress) {
+                  if (loadingProgress == null) return child;
+                  return Container(
+                    color: colorScheme.surfaceContainerHighest,
+                    child: Center(
+                      child: SizedBox(
+                        width: 24,
+                        height: 24,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          value: loadingProgress.expectedTotalBytes != null
+                              ? loadingProgress.cumulativeBytesLoaded /
+                                  loadingProgress.expectedTotalBytes!
+                              : null,
+                        ),
+                      ),
+                    ),
+                  );
+                },
+                errorBuilder: (context, error, stackTrace) =>
+                    _buildAvatarFallback(profile, colorScheme),
               ),
-            );
-          },
-          errorBuilder: (context, error, stackTrace) {
-            // Initials fallback
-            final initials = profile.name
-                .split(' ')
-                .where((part) => part.isNotEmpty)
-                .map((part) => part[0].toUpperCase())
-                .take(2)
-                .join();
+      ),
+    );
+  }
 
-            return Container(
-              color: colorScheme.primaryContainer,
-              child: Center(
-                child: Text(
-                  initials,
-                  style: TextStyle(
-                    fontSize: 22,
-                    fontWeight: FontWeight.bold,
-                    color: colorScheme.onPrimaryContainer,
-                  ),
-                ),
-              ),
-            );
-          },
+  Widget _buildAvatarFallback(
+    ContributorProfile profile,
+    ColorScheme colorScheme,
+  ) {
+    final initials = profile.name
+        .split(' ')
+        .where((part) => part.isNotEmpty)
+        .map((part) => part[0].toUpperCase())
+        .take(2)
+        .join();
+
+    return Container(
+      color: colorScheme.primaryContainer,
+      child: Center(
+        child: Text(
+          initials,
+          style: TextStyle(
+            fontSize: 22,
+            fontWeight: FontWeight.bold,
+            color: colorScheme.onPrimaryContainer,
+          ),
         ),
       ),
     );
@@ -700,6 +776,45 @@ class _AboutScreenState extends State<AboutScreen> {
           if (_buildNumber.isNotEmpty)
             _buildInfoRow('Build', _buildNumber, colorScheme, textTheme),
           _buildInfoRow('License', 'Open Source (MIT)', colorScheme, textTheme),
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 3),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text(
+                  'Website',
+                  style: textTheme.bodySmall?.copyWith(
+                    color: colorScheme.onSurfaceVariant,
+                  ),
+                ),
+                InkWell(
+                  onTap: () => _launchUrl(
+                    context,
+                    'https://open-bible-mu.vercel.app',
+                  ),
+                  borderRadius: BorderRadius.circular(4),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        'open-bible-mu.vercel.app',
+                        style: textTheme.bodySmall?.copyWith(
+                          fontWeight: FontWeight.w600,
+                          color: colorScheme.primary,
+                        ),
+                      ),
+                      const SizedBox(width: 4),
+                      Icon(
+                        Icons.open_in_new_rounded,
+                        size: 13,
+                        color: colorScheme.primary,
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
           const SizedBox(height: AppSpacing.sm),
           Center(
             child: Text(
