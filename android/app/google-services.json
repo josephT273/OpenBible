@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "885334373938",
+    "project_id": "openbible-33040",
+    "storage_bucket": "openbible-33040.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:885334373938:android:680d1241cd142fd0d06e2b",
+        "android_client_info": {
+          "package_name": "com.joseph.openbible"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDV9fWSMAWgoB4UeqKwIUFnsVlkphWMQSs"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

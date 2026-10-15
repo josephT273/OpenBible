@@ -19,9 +19,12 @@ import 'package:openbible/utils/app_routes.dart';
 import 'package:openbible/utils/daily_verse.dart';
 import 'package:openbible/utils/home_widget_updater.dart';
 import 'package:provider/provider.dart';
+import 'package:firebase_core/firebase_core.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
+
+  await Firebase.initializeApp();
 
   await Hive.initFlutter();
 
