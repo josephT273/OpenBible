@@ -57,3 +57,6 @@ android/app/*.jks
 
 # Generated build reports
 android/build/reports/
+
+sentry.properties
+.sentry-native/*

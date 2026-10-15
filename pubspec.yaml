@@ -7,6 +7,7 @@ environment:
   sdk: ^3.8.1
 
 dependencies:
+  sentry_flutter: ^10.0.0
   crypto: ^3.0.7
   drift: ^2.18.0
   flutter:
@@ -39,6 +40,7 @@ dependencies:
   firebase_analytics: ^13.0.0
 
 dev_dependencies:
+  sentry_dart_plugin: ^3.4.0
   build_runner: ^2.4.11
   drift_dev: ^2.18.0
   flutter_launcher_icons: ^0.14.3
@@ -66,3 +68,9 @@ flutter:
     - assets/bible/cross_reference_targets.sqlite
   # Enable these for release builds to optimize size
   # Note: tree-shaking is enabled by default in release mode
+
+sentry:
+  upload_debug_symbols: true
+  upload_source_maps: true
+  project: openbible
+  org: openbible

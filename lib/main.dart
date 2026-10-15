@@ -19,13 +19,13 @@ import 'package:openbible/utils/app_routes.dart';
 import 'package:openbible/utils/daily_verse.dart';
 import 'package:openbible/utils/home_widget_updater.dart';
 import 'package:provider/provider.dart';
+import 'package:sentry_flutter/sentry_flutter.dart';
 import 'package:firebase_core/firebase_core.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
   await Firebase.initializeApp();
-
   await Hive.initFlutter();
 
   final registry = DatabaseRegistryService();
@@ -65,28 +65,46 @@ void main() async {
     HomeWidgetUpdater.updateTheme(appThemeProvider.colors);
   });
 
-  runApp(
-    MultiProvider(
-      providers: [
-        ChangeNotifierProvider.value(value: appThemeProvider),
-        ChangeNotifierProvider(create: (_) => FontSettingsProvider()),
-        ChangeNotifierProvider(create: (_) => ReadingModeProvider()),
-        ChangeNotifierProvider(
-          create: (_) => VerseBookmarkProvider()..initialize(),
+  await SentryFlutter.init(
+    (options) {
+      options.dsn =
+          'https://11f0604ac023139b0854fd80d6f3dab9@o4511848834138112.ingest.us.sentry.io/4512255981387776';
+      // Adds request headers and IP for users, for more info visit:
+      // https://docs.sentry.io/platforms/dart/guides/flutter/data-management/data-collected/
+      options.sendDefaultPii = true;
+      // Set tracesSampleRate to 1.0 to capture 100% of transactions for tracing.
+      // We recommend adjusting this value in production.
+      options.tracesSampleRate = 1.0;
+      // Note: sentry 10.x removed enableLogs (logs are always on) and
+      // profilesSampleRate (SDK profiling was removed).
+      // Configure Session Replay
+      options.replay.sessionSampleRate = 0.1;
+      options.replay.onErrorSampleRate = 1.0;
+    },
+    appRunner: () => runApp(
+      SentryWidget(
+        child: MultiProvider(
+          providers: [
+            ChangeNotifierProvider.value(value: appThemeProvider),
+            ChangeNotifierProvider(create: (_) => FontSettingsProvider()),
+            ChangeNotifierProvider(create: (_) => ReadingModeProvider()),
+            ChangeNotifierProvider(
+              create: (_) => VerseBookmarkProvider()..initialize(),
+            ),
+            ChangeNotifierProvider.value(value: NoteDatabase()),
+            ChangeNotifierProvider.value(value: dailyVerse),
+            ChangeNotifierProvider.value(value: bibleProvider),
+            ChangeNotifierProvider.value(value: appStreakProvider),
+            ChangeNotifierProvider.value(value: readingPlanProvider),
+            ChangeNotifierProvider(create: (_) => StrongProvider()),
+            ChangeNotifierProvider(create: (_) => CommentaryProvider()),
+            ChangeNotifierProvider(create: (_) => LectionaryProvider()),
+          ],
+          child: const MainPage(),
         ),
-        ChangeNotifierProvider.value(value: NoteDatabase()),
-        ChangeNotifierProvider.value(value: dailyVerse),
-        ChangeNotifierProvider.value(value: bibleProvider),
-        ChangeNotifierProvider.value(value: appStreakProvider),
-        ChangeNotifierProvider.value(value: readingPlanProvider),
-        ChangeNotifierProvider(create: (_) => StrongProvider()),
-        ChangeNotifierProvider(create: (_) => CommentaryProvider()),
-        ChangeNotifierProvider(create: (_) => LectionaryProvider()),
-      ],
-      child: const MainPage(),
+      ),
     ),
   );
-
 }
 
 class MainPage extends StatefulWidget {
