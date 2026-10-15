@@ -68,11 +68,17 @@ class NotificationService {
       requestBadgePermission: true,
       requestSoundPermission: true,
     );
+    const windowsSettings = WindowsInitializationSettings(
+      appName: 'OpenBible',
+      appUserModelId: 'com.openbible.app',
+      guid: '6e7d7e1a-1c2b-4f9a-8b3e-2d5f6a8c9b0e',
+    );
     const initSettings = InitializationSettings(
       android: androidSettings,
       iOS: iosSettings,
       linux: linuxSettings,
       macOS: macosSettings,
+      windows: windowsSettings,
     );
 
     await _plugin.initialize(
@@ -321,12 +327,14 @@ class NotificationService {
     const iosDetails = DarwinNotificationDetails();
     const linuxDetails = LinuxNotificationDetails(defaultActionName: 'Open');
     const macosDetails = DarwinNotificationDetails();
+    const windowsDetails = WindowsNotificationDetails();
 
     final details = NotificationDetails(
       android: androidDetails,
       iOS: iosDetails,
       linux: linuxDetails,
       macOS: macosDetails,
+      windows: windowsDetails,
     );
 
     bool anyScheduled = false;
@@ -410,12 +418,14 @@ class NotificationService {
     const iosDetails = DarwinNotificationDetails();
     const linuxDetails = LinuxNotificationDetails(defaultActionName: 'Open');
     const macosDetails = DarwinNotificationDetails();
+    const windowsDetails = WindowsNotificationDetails();
 
     final details = NotificationDetails(
       android: androidDetails,
       iOS: iosDetails,
       linux: linuxDetails,
       macOS: macosDetails,
+      windows: windowsDetails,
     );
 
     final scheduled = await _scheduleWithFallback(
@@ -496,12 +506,14 @@ class NotificationService {
     const iosDetails = DarwinNotificationDetails();
     const linuxDetails = LinuxNotificationDetails(defaultActionName: 'Open');
     const macosDetails = DarwinNotificationDetails();
+    const windowsDetails = WindowsNotificationDetails();
 
     final details = NotificationDetails(
       android: androidDetails,
       iOS: iosDetails,
       linux: linuxDetails,
       macOS: macosDetails,
+      windows: windowsDetails,
     );
 
     await _plugin.show(
