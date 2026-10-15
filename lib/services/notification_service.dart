@@ -76,7 +76,7 @@ class NotificationService {
     );
 
     await _plugin.initialize(
-      initSettings,
+      settings: initSettings,
       onDidReceiveNotificationResponse: _onNotificationResponse,
     );
 
@@ -188,7 +188,11 @@ class NotificationService {
 
   // ─── Time Conversion ────────────────────────────────────────────────────────
 
-  tz.TZDateTime convertUserTimeToZonedTime(int hour, int minute, [int dayOffset = 0]) {
+  tz.TZDateTime convertUserTimeToZonedTime(
+    int hour,
+    int minute, [
+    int dayOffset = 0,
+  ]) {
     final now = tz.TZDateTime.now(tz.local);
     var firstOccurrence = tz.TZDateTime(
       tz.local,
@@ -252,53 +256,35 @@ class NotificationService {
     DateTimeComponents? matchDateTimeComponents,
     String? payload,
   }) async {
-    debugPrint("Scheduling notification $id at $scheduledDate (match: $matchDateTimeComponents)");
-
     final canExact = await _canScheduleExactAlarms();
-    debugPrint("Can schedule exact alarms: $canExact");
+
+    Future<void> schedule(AndroidScheduleMode mode) {
+      return _plugin.zonedSchedule(
+        id: id,
+        title: title,
+        body: body,
+        scheduledDate: scheduledDate,
+        notificationDetails: details,
+        androidScheduleMode: mode,
+        matchDateTimeComponents: matchDateTimeComponents,
+        payload: payload,
+      );
+    }
 
     if (canExact) {
       try {
-        await _plugin.zonedSchedule(
-          id,
-          title,
-          body,
-          scheduledDate,
-          details,
-          androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
-          matchDateTimeComponents: matchDateTimeComponents,
-          uiLocalNotificationDateInterpretation:
-              UILocalNotificationDateInterpretation.absoluteTime,
-          payload: payload,
-        );
-
-        debugPrint("Notification $id scheduled successfully (exact)");
+        await schedule(AndroidScheduleMode.exactAllowWhileIdle);
         return true;
       } catch (e) {
-        debugPrint("Exact alarm failed for $id: $e");
+        debugPrint('Exact alarm failed for $id: $e');
       }
-    } else {
-      debugPrint("Exact alarms not available, using inexact");
     }
 
     try {
-      await _plugin.zonedSchedule(
-        id,
-        title,
-        body,
-        scheduledDate,
-        details,
-        androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
-        matchDateTimeComponents: matchDateTimeComponents,
-        uiLocalNotificationDateInterpretation:
-            UILocalNotificationDateInterpretation.absoluteTime,
-        payload: payload,
-      );
-
-      debugPrint("Notification $id scheduled successfully (inexact)");
+      await schedule(AndroidScheduleMode.inexactAllowWhileIdle);
       return true;
-    } catch (error) {
-      debugPrint("Fallback failed for $id: $error");
+    } catch (e) {
+      debugPrint('Fallback failed for $id: $e');
       return false;
     }
   }
@@ -345,7 +331,11 @@ class NotificationService {
 
     bool anyScheduled = false;
     for (int i = 0; i < 7; i++) {
-      final scheduledDate = convertUserTimeToZonedTime(time.hour, time.minute, i);
+      final scheduledDate = convertUserTimeToZonedTime(
+        time.hour,
+        time.minute,
+        i,
+      );
       final verseText = await _loadDailyVerseText(scheduledDate);
 
       final scheduled = await _scheduleWithFallback(
@@ -363,8 +353,10 @@ class NotificationService {
     if (anyScheduled) {
       final box = await _getSettingsBox();
       await box.put(_scheduledKey, true);
-      debugPrint('Daily verse notifications scheduled for next 7 days at '
-          '${time.hour.toString().padLeft(2, '0')}:${time.minute.toString().padLeft(2, '0')}');
+      debugPrint(
+        'Daily verse notifications scheduled for next 7 days at '
+        '${time.hour.toString().padLeft(2, '0')}:${time.minute.toString().padLeft(2, '0')}',
+      );
     } else {
       debugPrint('Failed to schedule daily verse notification');
     }
@@ -373,9 +365,11 @@ class NotificationService {
   Future<void> cancelDailyVerseNotification() async {
     try {
       for (int i = 0; i < 7; i++) {
-        await _plugin.cancel(_dailyVerseNotificationId + i);
+        await _plugin.cancel(id: _dailyVerseNotificationId + i);
       }
-      await _plugin.cancel(1000); // Also cancel legacy ID 1000 if previously scheduled
+      await _plugin.cancel(
+        id: 1000,
+      ); // Also cancel legacy ID 1000 if previously scheduled
       final box = await _getSettingsBox();
       await box.put(_scheduledKey, false);
     } catch (e) {
@@ -397,7 +391,7 @@ class NotificationService {
     final id = notificationIdForPlan(plan.id);
 
     // Cancel any existing notification for this plan before scheduling
-    await _plugin.cancel(id);
+    await _plugin.cancel(id: id);
 
     final scheduledDate = convertUserTimeToZonedTime(
       plan.reminderHour,
@@ -440,7 +434,7 @@ class NotificationService {
 
   Future<void> cancelNotification(int id) async {
     try {
-      await _plugin.cancel(id);
+      await _plugin.cancel(id: id);
     } catch (e) {
       debugPrint('Error cancelling notification $id: $e');
     }
@@ -510,7 +504,12 @@ class NotificationService {
       macOS: macosDetails,
     );
 
-    await _plugin.show(0, 'Daily Bible Verse', verseText, details);
+    await _plugin.show(
+      id: 0,
+      title: 'Daily Bible Verse',
+      body: verseText,
+      notificationDetails: details,
+    );
   }
 
   // ─── Permissions ────────────────────────────────────────────────────────────

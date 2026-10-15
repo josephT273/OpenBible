@@ -20,7 +20,7 @@ plugins {
 
 android {
     namespace = "com.joseph.openbible"
-    compileSdk = flutter.compileSdkVersion
+    compileSdk = 37
     ndkVersion = flutter.ndkVersion
 
     compileOptions {
@@ -31,11 +31,10 @@ android {
 
     defaultConfig {
         applicationId = "com.joseph.openbible"
-        minSdk = flutter.minSdkVersion
+        minSdk = 26
         targetSdk = flutter.targetSdkVersion
         versionCode = flutter.versionCode
         versionName = flutter.versionName
-
         multiDexEnabled = true
     }
 
