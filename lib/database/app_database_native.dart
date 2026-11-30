@@ -4,8 +4,10 @@ import 'package:drift/drift.dart';
 import 'package:drift/native.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:path/path.dart' as p;
+import 'package:openbible/database/bookmark_database.dart';
 import 'package:openbible/models/notes.dart' as note_model;
 import 'package:openbible/models/verse_bookmark.dart' as bookmark_model;
+import 'package:openbible/repositories/persistence_contracts.dart';
 
 part 'app_database_native.g.dart';
 
@@ -165,7 +167,12 @@ class MigrationJournal extends Table {
     MigrationJournal,
   ],
 )
-class AppDatabase extends _$AppDatabase {
+class AppDatabase extends _$AppDatabase
+    implements
+        BookmarkDatabase,
+        NoteStore,
+        SettingsStore,
+        InstalledDatabaseStore {
   AppDatabase._internal() : super(_openConnection());
 
   static AppDatabase? _instance;
@@ -214,30 +221,50 @@ class AppDatabase extends _$AppDatabase {
   );
 
   // Note methods
+  @override
   Future<List<note_model.Note>> getAllNotes() => select(notes).get();
+  @override
   Future<int> addNote(note_model.Note note) => into(notes).insert(note);
+  @override
   Future<bool> updateNote(note_model.Note note) => update(notes).replace(note);
+  @override
   Future<int> deleteNote(note_model.Note note) => delete(notes).delete(note);
 
   // Bookmark methods
+  @override
   Future<List<bookmark_model.VerseBookmark>> getAllBookmarks() =>
       select(verseBookmarks).get();
+  @override
   Future<int> addBookmark(bookmark_model.VerseBookmark bookmark) =>
       into(verseBookmarks).insert(bookmark);
+  @override
   Future<bool> updateBookmark(bookmark_model.VerseBookmark bookmark) =>
       update(verseBookmarks).replace(bookmark);
+  @override
   Future<int> deleteBookmark(bookmark_model.VerseBookmark bookmark) =>
       delete(verseBookmarks).delete(bookmark);
+  @override
   Future<void> clearAllBookmarks() => delete(verseBookmarks).go();
 
   // DeletedNote methods
+  Future<void> init() async {}
+
   Future<List<DeletedNote>> getDeletedNotes() => select(deletedNotes).get();
+  @override
+  Future<List<DeletedNoteRecord>> getDeletedNoteRecords() async {
+    final rows = await getDeletedNotes();
+    return rows
+        .map((r) => DeletedNoteRecord(id: r.id, noteId: r.noteId))
+        .toList();
+  }
   Future<int> addDeletedNote(DeletedNote deleted) =>
       addDeletedNoteById(deleted.noteId);
+  @override
   Future<int> addDeletedNoteById(int noteId) => into(deletedNotes).insert(
     DeletedNotesCompanion.insert(noteId: noteId),
     mode: InsertMode.insertOrIgnore,
   );
+  @override
   Future<void> clearDeletedNotes() => delete(deletedNotes).go();
 
   // Highlight methods
@@ -246,6 +273,28 @@ class AppDatabase extends _$AppDatabase {
       (select(highlights)..where((h) => h.versionId.equals(versionId))).get();
   Future<int> addHighlight(HighlightsCompanion highlight) =>
       into(highlights).insert(highlight);
+  Future<int> addHighlightEntry({
+    required String verseReference,
+    required String book,
+    required int chapter,
+    required int verseNumber,
+    required String verseText,
+    required String color,
+    required String versionId,
+    required DateTime dateCreated,
+  }) =>
+      into(highlights).insert(
+        HighlightsCompanion.insert(
+          verseReference: verseReference,
+          book: book,
+          chapter: chapter,
+          verseNumber: verseNumber,
+          verseText: verseText,
+          color: color,
+          versionId: versionId,
+          dateCreated: dateCreated,
+        ),
+      );
   Future<int> deleteHighlight(int id) =>
       (delete(highlights)..where((h) => h.id.equals(id))).go();
 
@@ -284,7 +333,25 @@ class AppDatabase extends _$AppDatabase {
     return into(readingHistory).insert(entry);
   }
 
+  Future<int> addReadingHistoryEntry({
+    required String book,
+    required int chapter,
+    required String versionId,
+    required DateTime lastRead,
+    required int versesRead,
+  }) =>
+      addOrUpdateReadingHistory(
+        ReadingHistoryCompanion.insert(
+          book: book,
+          chapter: chapter,
+          versionId: versionId,
+          lastRead: lastRead,
+          versesRead: Value(versesRead),
+        ),
+      );
+
   // User settings methods
+  @override
   Future<String?> getSetting(String key) async {
     final result = await (select(
       userSettings,
@@ -292,14 +359,17 @@ class AppDatabase extends _$AppDatabase {
     return result?.value;
   }
 
+  @override
   Future<Map<String, String>> getAllSettings() async {
     final list = await select(userSettings).get();
     return {for (final item in list) item.key: item.value};
   }
 
+  @override
   Future<int> deleteSetting(String key) =>
       (delete(userSettings)..where((s) => s.key.equals(key))).go();
 
+  @override
   Future<int> setSetting(String key, String value) async {
     final existing = await (select(
       userSettings,
@@ -324,11 +394,13 @@ class AppDatabase extends _$AppDatabase {
   }
 
   // Installed databases methods
+  @override
   Future<List<String>> getInstalledDatabases() async {
     final rows = await select(installedDatabases).get();
     return rows.map((r) => r.name).toList();
   }
 
+  @override
   Future<bool> isDatabaseInstalled(String name) async {
     final row = await (select(
       installedDatabases,
@@ -336,6 +408,7 @@ class AppDatabase extends _$AppDatabase {
     return row != null;
   }
 
+  @override
   Future<int> addInstalledDatabase(String name, [DateTime? installedAt]) {
     return into(installedDatabases).insertOnConflictUpdate(
       InstalledDatabasesCompanion(
@@ -345,6 +418,7 @@ class AppDatabase extends _$AppDatabase {
     );
   }
 
+  @override
   Future<int> removeInstalledDatabase(String name) =>
       (delete(installedDatabases)..where((d) => d.name.equals(name))).go();
 

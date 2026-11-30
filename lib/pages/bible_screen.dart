@@ -1,8 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
-import 'package:hive_flutter/hive_flutter.dart';
 import 'package:openbible/home_page.dart';
-import 'package:openbible/database/app_database.dart';
+import 'package:openbible/services/settings_service.dart';
 import 'package:openbible/models/cross_reference.dart';
 import 'package:openbible/models/verse_bookmark.dart';
 import 'package:openbible/models/walkthrough_step.dart';
@@ -52,7 +51,6 @@ class BibleScreenState extends State<BibleScreen> with WidgetsBindingObserver {
   final ScrollController _splitScrollB = ScrollController();
   bool _isVisible = true;
   List<VerseBookmark> _bookmarks = [];
-  late AppDatabase _db;
 
   // Recent verses: list of {book, chapter, versionId}
   List<Map<String, dynamic>> _recentVerses = [];
@@ -157,7 +155,6 @@ class BibleScreenState extends State<BibleScreen> with WidgetsBindingObserver {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    _db = AppDatabase.instance;
     _loadBookmarks();
     _loadRecentVerses();
     final provider = context.read<BibleProvider>();
@@ -215,12 +212,12 @@ class BibleScreenState extends State<BibleScreen> with WidgetsBindingObserver {
     final bookKey = currentBookKey;
     final chapterIndex = selectedChapter >= 0 ? selectedChapter : 0;
 
-    final bookBox = await Hive.openBox("settings");
-    await bookBox.put("lastVersion", currentVersionId);
-    await bookBox.put("lastBook", bookKey);
-    await bookBox.put("lastChapter", chapterIndex + 1);
-    await bookBox.put("lastBook_$currentVersionId", bookKey);
-    await bookBox.put("lastChapter_$currentVersionId", chapterIndex + 1);
+    final settings = SettingsService.instance;
+    await settings.put("lastVersion", currentVersionId);
+    await settings.put("lastBook", bookKey);
+    await settings.put("lastChapter", chapterIndex + 1);
+    await settings.put("lastBook_$currentVersionId", bookKey);
+    await settings.put("lastChapter_$currentVersionId", chapterIndex + 1);
 
     if (mounted) {
       _setBibleState(
@@ -267,11 +264,11 @@ class BibleScreenState extends State<BibleScreen> with WidgetsBindingObserver {
   }
 
   Future<void> _checkForSearchVerse() async {
-    final bookBox = await Hive.openBox("settings");
-    final savedBook = bookBox.get("lastBook");
-    final savedChapter = bookBox.get("lastChapter") as int?;
-    final savedVerse = bookBox.get("lastVerse") as String?;
-    if (savedBook != null && savedChapter != null && mounted) {
+    final settings = SettingsService.instance;
+    final savedBook = settings.get("lastBook");
+    final savedChapter = settings.getInt("lastChapter");
+    final savedVerse = settings.getString("lastVerse");
+    if (savedBook != null && savedChapter > 0 && mounted) {
       // Resolve book name to ID if stored as string (backward compat)
       int bookId;
       if (savedBook is int) {
@@ -285,13 +282,20 @@ class BibleScreenState extends State<BibleScreen> with WidgetsBindingObserver {
   }
 
   Future<void> _loadBookmarks() async {
-    final bookmarks = await _db.getAllBookmarks();
-    if (mounted) setState(() => _bookmarks = bookmarks);
+    final bookmarkProvider = Provider.of<VerseBookmarkProvider>(
+      context,
+      listen: false,
+    );
+    if (!bookmarkProvider.isInitialized) {
+      await bookmarkProvider.initialize();
+    }
+    if (mounted) {
+      setState(() => _bookmarks = List.of(bookmarkProvider.bookmarks));
+    }
   }
 
   Future<void> _loadRecentVerses() async {
-    final box = await Hive.openBox("settings");
-    final raw = box.get("recentVerses");
+    final raw = SettingsService.instance.get("recentVerses");
     if (raw is List) {
       setState(() {
         _recentVerses = raw
@@ -306,7 +310,6 @@ class BibleScreenState extends State<BibleScreen> with WidgetsBindingObserver {
     int chapter,
     String versionId,
   ) async {
-    final box = await Hive.openBox("settings");
     final entry = {'book': book, 'chapter': chapter, 'versionId': versionId};
     _recentVerses.removeWhere(
       (e) =>
@@ -316,14 +319,13 @@ class BibleScreenState extends State<BibleScreen> with WidgetsBindingObserver {
     );
     _recentVerses.insert(0, entry);
     if (_recentVerses.length > 10) _recentVerses = _recentVerses.sublist(0, 10);
-    await box.put("recentVerses", _recentVerses);
+    await SettingsService.instance.put("recentVerses", _recentVerses);
     if (mounted) setState(() {});
   }
 
   void loadBibleState() async {
     if (_initialized) return;
-    final bookBox = await Hive.openBox("settings");
-    final savedVersion = bookBox.get("lastVersion") as String?;
+    final savedVersion = SettingsService.instance.getString("lastVersion");
     final provider = context.read<BibleProvider>();
     currentVersionId = savedVersion ?? provider.currentVersion?.file ?? "KJV";
     // Keep the provider in sync with what we're actually displaying
@@ -346,13 +348,14 @@ class BibleScreenState extends State<BibleScreen> with WidgetsBindingObserver {
       return 0;
     }
 
+    final settings = SettingsService.instance;
     final rawBook =
-        bookBox.get("lastBook_$currentVersionId") ?? bookBox.get("lastBook");
+        settings.get("lastBook_$currentVersionId") ?? settings.get("lastBook");
     final rawChapter =
-        bookBox.get("lastChapter_$currentVersionId") ?? bookBox.get("lastChapter");
+        settings.get("lastChapter_$currentVersionId") ?? settings.get("lastChapter");
     final savedVerse =
-        bookBox.get("lastVerse_$currentVersionId") as String? ??
-        bookBox.get("lastVerse") as String?;
+        settings.getString("lastVerse_$currentVersionId") ??
+        settings.getString("lastVerse");
 
     currentBookKey = await resolveStoredBook(rawBook);
     if (rawChapter is int && rawChapter > 0) {
@@ -937,15 +940,15 @@ class BibleScreenState extends State<BibleScreen> with WidgetsBindingObserver {
     String versionId, {
     String? verse,
   }) async {
-    final bookBox = await Hive.openBox("settings");
-    await bookBox.put("lastBook", bookId);
-    await bookBox.put("lastChapter", chapter);
-    await bookBox.put("lastVersion", versionId);
-    await bookBox.put("lastBook_$versionId", bookId);
-    await bookBox.put("lastChapter_$versionId", chapter);
+    final settings = SettingsService.instance;
+    await settings.put("lastBook", bookId);
+    await settings.put("lastChapter", chapter);
+    await settings.put("lastVersion", versionId);
+    await settings.put("lastBook_$versionId", bookId);
+    await settings.put("lastChapter_$versionId", chapter);
     if (verse != null && verse.isNotEmpty) {
-      await bookBox.put("lastVerse", verse);
-      await bookBox.put("lastVerse_$versionId", verse);
+      await settings.put("lastVerse", verse);
+      await settings.put("lastVerse_$versionId", verse);
     }
   }
 

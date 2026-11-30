@@ -1,5 +1,7 @@
+import 'package:openbible/database/bookmark_database.dart';
 import 'package:openbible/models/notes.dart';
 import 'package:openbible/models/verse_bookmark.dart';
+import 'package:openbible/repositories/persistence_contracts.dart';
 
 class DeletedNote {
   final int? id;
@@ -139,7 +141,12 @@ class DbMigrationJournal {
   });
 }
 
-class AppDatabase {
+class AppDatabase
+    implements
+        BookmarkDatabase,
+        NoteStore,
+        SettingsStore,
+        InstalledDatabaseStore {
   static AppDatabase? _instance;
 
   static AppDatabase get instance {
@@ -175,10 +182,12 @@ class AppDatabase {
 
   Future<void> init() async {}
 
+  @override
   Future<List<Note>> getAllNotes() async {
     return _notes.values.map((map) => Note.fromJson(map)).toList();
   }
 
+  @override
   Future<int> addNote(Note note) async {
     final localId = _nextId('notes');
     final noteWithId = note.copyWith(localId: localId);
@@ -186,6 +195,7 @@ class AppDatabase {
     return localId;
   }
 
+  @override
   Future<bool> updateNote(Note note) async {
     if (note.localId != null) {
       _notes[note.localId!] = note.toJson();
@@ -194,6 +204,7 @@ class AppDatabase {
     return false;
   }
 
+  @override
   Future<int> deleteNote(Note note) async {
     if (note.localId != null) {
       _notes.remove(note.localId);
@@ -202,10 +213,12 @@ class AppDatabase {
     return 0;
   }
 
+  @override
   Future<List<VerseBookmark>> getAllBookmarks() async {
     return _bookmarks.values.map((map) => VerseBookmark.fromJson(map)).toList();
   }
 
+  @override
   Future<int> addBookmark(VerseBookmark bookmark) async {
     final localId = _nextId('bookmarks');
     final bmWithId = bookmark.copyWith(id: localId);
@@ -213,6 +226,7 @@ class AppDatabase {
     return localId;
   }
 
+  @override
   Future<bool> updateBookmark(VerseBookmark bookmark) async {
     if (bookmark.id != null) {
       _bookmarks[bookmark.id!] = bookmark.toJson();
@@ -221,6 +235,7 @@ class AppDatabase {
     return false;
   }
 
+  @override
   Future<int> deleteBookmark(VerseBookmark bookmark) async {
     if (bookmark.id != null) {
       _bookmarks.remove(bookmark.id);
@@ -229,6 +244,7 @@ class AppDatabase {
     return 0;
   }
 
+  @override
   Future<void> clearAllBookmarks() async {
     _bookmarks.clear();
   }
@@ -244,9 +260,18 @@ class AppDatabase {
         .toList();
   }
 
+  @override
+  Future<List<DeletedNoteRecord>> getDeletedNoteRecords() async {
+    final rows = await getDeletedNotes();
+    return rows
+        .map((r) => DeletedNoteRecord(id: r.id, noteId: r.noteId))
+        .toList();
+  }
+
   Future<int> addDeletedNote(DeletedNote deleted) =>
       addDeletedNoteById(deleted.noteId);
 
+  @override
   Future<int> addDeletedNoteById(int noteId) async {
     final existing = _deletedNotes[noteId];
     if (existing != null) {
@@ -257,6 +282,7 @@ class AppDatabase {
     return id;
   }
 
+  @override
   Future<void> clearDeletedNotes() async {
     _deletedNotes.clear();
   }
@@ -281,6 +307,27 @@ class AppDatabase {
     final all = await getAllHighlights();
     return all.where((h) => h.versionId == versionId).toList();
   }
+
+  Future<int> addHighlightEntry({
+    required String verseReference,
+    required String book,
+    required int chapter,
+    required int verseNumber,
+    required String verseText,
+    required String color,
+    required String versionId,
+    required DateTime dateCreated,
+  }) =>
+      addHighlight(
+        verseReference: verseReference,
+        book: book,
+        chapter: chapter,
+        verseNumber: verseNumber,
+        verseText: verseText,
+        color: color,
+        versionId: versionId,
+        dateCreated: dateCreated,
+      );
 
   Future<int> addHighlight({
     required String verseReference,
@@ -343,6 +390,21 @@ class AppDatabase {
     }
   }
 
+  Future<int> addReadingHistoryEntry({
+    required String book,
+    required int chapter,
+    required String versionId,
+    required DateTime lastRead,
+    required int versesRead,
+  }) =>
+      addOrUpdateReadingHistory(
+        book: book,
+        chapter: chapter,
+        versionId: versionId,
+        lastRead: lastRead,
+        versesRead: versesRead,
+      );
+
   Future<int> addOrUpdateReadingHistory({
     required String book,
     required int chapter,
@@ -374,37 +436,45 @@ class AppDatabase {
     return id;
   }
 
+  @override
   Future<String?> getSetting(String key) async {
     return _userSettings[key];
   }
 
+  @override
   Future<Map<String, String>> getAllSettings() async {
     return Map<String, String>.from(_userSettings);
   }
 
+  @override
   Future<int> setSetting(String key, String value) async {
     _userSettings[key] = value;
     return 1;
   }
 
+  @override
   Future<int> deleteSetting(String key) async {
     _userSettings.remove(key);
     return 1;
   }
 
+  @override
   Future<List<String>> getInstalledDatabases() async {
     return _installedDatabases.keys.toList();
   }
 
+  @override
   Future<bool> isDatabaseInstalled(String name) async {
     return _installedDatabases.containsKey(name);
   }
 
+  @override
   Future<int> addInstalledDatabase(String name, [DateTime? installedAt]) async {
     _installedDatabases[name] = installedAt ?? DateTime.now();
     return 1;
   }
 
+  @override
   Future<int> removeInstalledDatabase(String name) async {
     _installedDatabases.remove(name);
     return 1;

@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:openbible/models/notes.dart' as note_model;
+import 'package:openbible/repositories/persistence_contracts.dart';
 import 'app_database.dart'
     if (dart.library.html) 'app_database_web.dart'
     as drift_db;
@@ -9,7 +10,14 @@ class NoteDatabase extends ChangeNotifier {
   factory NoteDatabase() => _instance;
   NoteDatabase._internal();
 
-  drift_db.AppDatabase get _db => drift_db.AppDatabase.instance;
+  NoteStore? _storeOverride;
+  NoteStore get _db => _storeOverride ?? drift_db.AppDatabase.instance;
+
+  /// Allows injecting a custom [NoteStore] (e.g., for unit tests).
+  void setStoreForTesting(NoteStore? store) {
+    _storeOverride = store;
+  }
+
   List<note_model.Note> notes = [];
   List<int> deletedNoteIds = [];
   bool _isInitialized = false;
@@ -29,7 +37,7 @@ class NoteDatabase extends ChangeNotifier {
   }
 
   Future<void> _loadDeletedIds() async {
-    final stored = await _db.getDeletedNotes();
+    final stored = await _db.getDeletedNoteRecords();
     deletedNoteIds = stored.map((row) => row.noteId).toList();
   }
 

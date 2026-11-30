@@ -5,38 +5,13 @@ import 'package:openbible/database/app_database.dart'
     as drift_db;
 import 'package:openbible/models/verse_bookmark.dart' as bookmark_model;
 
-class _AppDatabaseAdapter implements BookmarkDatabase {
-  _AppDatabaseAdapter();
-
-  drift_db.AppDatabase get _db => drift_db.AppDatabase.instance;
-
-  @override
-  Future<List<bookmark_model.VerseBookmark>> getAllBookmarks() =>
-      _db.getAllBookmarks();
-
-  @override
-  Future<int> addBookmark(bookmark_model.VerseBookmark bookmark) =>
-      _db.addBookmark(bookmark);
-
-  @override
-  Future<bool> updateBookmark(bookmark_model.VerseBookmark bookmark) =>
-      _db.updateBookmark(bookmark);
-
-  @override
-  Future<int> deleteBookmark(bookmark_model.VerseBookmark bookmark) =>
-      _db.deleteBookmark(bookmark);
-
-  @override
-  Future<void> clearAllBookmarks() => _db.clearAllBookmarks();
-}
-
 class VerseBookmarkProvider extends ChangeNotifier {
   final BookmarkDatabase _db;
   List<bookmark_model.VerseBookmark> _bookmarks = [];
   bool _isInitialized = false;
 
   VerseBookmarkProvider({BookmarkDatabase? database})
-      : _db = database ?? _AppDatabaseAdapter();
+    : _db = database ?? drift_db.AppDatabase.instance;
 
   List<bookmark_model.VerseBookmark> get bookmarks =>
       List.unmodifiable(_bookmarks);
