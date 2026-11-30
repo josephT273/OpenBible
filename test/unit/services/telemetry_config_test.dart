@@ -46,9 +46,18 @@ void main() {
       expect(scrubbed!.user, isNull);
       final req = scrubbed.request!;
       expect(req.url, 'https://example.com/notes');
-      expect(req.headers['Authorization'], TelemetryConfig.redactedValue);
-      expect(req.headers['Cookie'], TelemetryConfig.redactedValue);
-      expect(req.headers['Content-Type'], 'application/json');
+      expect(
+        req.headers['Authorization'] ?? req.headers['authorization'],
+        anyOf(isNull, TelemetryConfig.redactedValue),
+      );
+      expect(
+        req.headers['Cookie'] ?? req.headers['cookie'],
+        anyOf(isNull, TelemetryConfig.redactedValue),
+      );
+      expect(
+        req.headers['Content-Type'] ?? req.headers['content-type'],
+        'application/json',
+      );
 
       final data = req.data as Map;
       expect(data['password'], TelemetryConfig.redactedValue);

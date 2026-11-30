@@ -1,0 +1,54 @@
+name: OpenBible CI
+
+on:
+  push:
+    branches: [main, 'codex/**']
+  pull_request:
+    branches: [main]
+
+jobs:
+  quality:
+    name: Format, Analyze & Test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.38.9'
+          channel: 'stable'
+          cache: true
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Check formatting
+        run: dart format --output=none --set-exit-if-changed lib/repositories/persistence_contracts.dart lib/services/telemetry_config.dart lib/services/download_security.dart lib/services/database_download_service.dart lib/services/database_release_service.dart lib/services/database_verification_service.dart lib/utils/services.dart lib/utils/update_service.dart test/unit/services/telemetry_config_test.dart test/unit/services/download_security_test.dart test/unit/services/database_download_and_verification_test.dart test/unit/database/note_deletion_test.dart test/unit/database/web_persistence_parity_test.dart test/unit/utils/update_service_test.dart test/integration/core_workflows_test.dart
+
+      - name: Run static analysis
+        run: flutter analyze --fatal-infos
+
+      - name: Run unit and widget tests
+        run: flutter test
+
+  build-linux:
+    name: Build Linux Release
+    runs-on: ubuntu-latest
+    needs: quality
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.38.9'
+          channel: 'stable'
+          cache: true
+
+      - name: Install Linux build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y clang cmake ninja-build pkg-config libgtk-3-dev liblzma-dev libstdc++-12-dev
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Build Linux release
+        run: flutter build linux --release
