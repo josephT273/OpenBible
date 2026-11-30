@@ -4,7 +4,6 @@ import 'package:openbible/models/database_asset.dart';
 import 'package:openbible/services/database_download_service.dart';
 import 'package:openbible/services/database_registry_service.dart';
 import 'package:openbible/services/database_release_service.dart';
-import 'package:openbible/services/database_verification_service.dart';
 import 'package:openbible/services/data_transfer_service.dart';
 import 'package:openbible/services/resource_service.dart';
 import 'package:openbible/theme/app_theme.dart';
@@ -24,7 +23,6 @@ class StudyResourcesScreen extends StatefulWidget {
 class _StudyResourcesScreenState extends State<StudyResourcesScreen> {
   final _releaseService = DatabaseReleaseService();
   final _downloadService = DatabaseDownloadService();
-  final _verificationService = DatabaseVerificationService();
   final _registry = DatabaseRegistryService();
 
   bool _isLoading = true;
@@ -100,53 +98,24 @@ class _StudyResourcesScreenState extends State<StudyResourcesScreen> {
         setState(() => _progress[asset.name] = p.fraction);
       },
       onComplete: (error) async {
+        if (!mounted) return;
+
         if (error != null) {
-          if (mounted) {
-            setState(() {
-              _downloading.remove(asset.name);
-              _progress.remove(asset.name);
-            });
-            _showError('Failed to download ${_displayName(asset.name)}: $error');
-          }
+          setState(() {
+            _downloading.remove(asset.name);
+            _progress.remove(asset.name);
+          });
+          _showError('Failed to download ${_displayName(asset.name)}: $error');
           return;
         }
 
-        if (!mounted) return;
-
-        setState(() => _progress[asset.name] = 1.0);
-
-        final filePath = p.join(dir, asset.name);
-        final partPath = p.join(dir, '${asset.name}.part');
-        final partFile = File(partPath);
-        if (await partFile.exists()) {
-          await partFile.rename(filePath);
-        }
-
-        final valid = await _verificationService.verifyAll(
-          name: asset.name,
-          path: filePath,
-          expectedSize: asset.size,
-        );
-
-        if (!mounted) return;
-
-        if (valid) {
-          _registry.markInstalled(asset.name);
-          setState(() {
-            _installed[asset.name] = true;
-            _downloading.remove(asset.name);
-            _progress.remove(asset.name);
-          });
-          _showToast('${_displayName(asset.name)} installed');
-        } else {
-          final f = File(filePath);
-          if (await f.exists()) await f.delete();
-          setState(() {
-            _downloading.remove(asset.name);
-            _progress.remove(asset.name);
-          });
-          _showError('Verification failed for ${_displayName(asset.name)}');
-        }
+        _registry.markInstalled(asset.name);
+        setState(() {
+          _installed[asset.name] = true;
+          _downloading.remove(asset.name);
+          _progress.remove(asset.name);
+        });
+        _showToast('${_displayName(asset.name)} installed');
       },
     );
   }

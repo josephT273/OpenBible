@@ -1,16 +1,11 @@
 import 'dart:convert';
 import 'package:http/http.dart' as http;
 import 'package:openbible/models/database_asset.dart';
+import 'package:openbible/services/download_security.dart';
 
 class DatabaseReleaseService {
   static const _apiUrl =
       'https://api.github.com/repos/josephT273/open-bible-release/releases/latest';
-
-  static const _allowedHosts = [
-    'github.com',
-    'objects.githubusercontent.com',
-    'githubusercontent.com',
-  ];
 
   static const _referenceDatabases = {
     'strongs.sqlite': "Strong\u2019s Concordance",
@@ -23,73 +18,86 @@ class DatabaseReleaseService {
 
   static Map<String, String> get displayNames => _referenceDatabases;
 
-  bool _isAllowedUrl(String url) {
+  bool isAllowedUrl(String url) => DownloadSecurity.isAllowedUrl(url);
+
+  Future<List<DatabaseAsset>> fetchAvailableDatabases({
+    http.Client? client,
+  }) async {
+    final httpClient = client ?? http.Client();
+    final ownsClient = client == null;
+
     try {
-      final uri = Uri.parse(url);
-      return _allowedHosts.any((host) => uri.host.contains(host));
-    } catch (_) {
-      return false;
-    }
-  }
-
-  Future<List<DatabaseAsset>> fetchAvailableDatabases() async {
-    final response = await http.Client().send(
-      http.Request('GET', Uri.parse(_apiUrl))
-        ..headers['Accept'] = 'application/vnd.github+json'
-        ..headers['User-Agent'] = 'OpenBible/1.0',
-    );
-
-    if (response.statusCode == 403) {
-      throw Exception(
-        'GitHub API rate limit exceeded. Please try again later.',
+      final response = await DownloadSecurity.sendWithValidatedRedirects(
+        client: httpClient,
+        initialUri: Uri.parse(_apiUrl),
+        headers: const {
+          'Accept': 'application/vnd.github+json',
+          'User-Agent': 'OpenBible/1.0',
+        },
       );
-    }
 
-    if (response.statusCode == 404) {
-      throw Exception(
-        'No releases found. Please check your internet connection.',
-      );
-    }
-
-    if (response.statusCode != 200) {
-      throw Exception(
-        'Failed to fetch release (HTTP ${response.statusCode}).',
-      );
-    }
-
-    final body = await response.stream.bytesToString();
-    final data = jsonDecode(body) as Map<String, dynamic>;
-    final assets = data['assets'] as List<dynamic>;
-
-    final databases = <DatabaseAsset>[];
-
-    for (final asset in assets) {
-      final assetMap = asset as Map<String, dynamic>;
-      final name = assetMap['name'] as String;
-
-      if (!_referenceDatabases.containsKey(name)) continue;
-
-      final url = assetMap['browser_download_url'] as String;
-
-      if (!_isAllowedUrl(url)) {
-        throw Exception('Security: Rejected download from untrusted host: $url');
+      if (response.statusCode == 403) {
+        await response.stream.drain<void>();
+        throw Exception(
+          'GitHub API rate limit exceeded. Please try again later.',
+        );
       }
 
-      databases.add(
-        DatabaseAsset(
-          name: name,
-          url: url,
-          size: assetMap['size'] as int,
-        ),
-      );
-    }
+      if (response.statusCode == 404) {
+        await response.stream.drain<void>();
+        throw Exception(
+          'No releases found. Please check your internet connection.',
+        );
+      }
 
-    if (databases.isEmpty) {
-      throw Exception(
-        'No reference databases found in the latest release.',
-      );
-    }
+      if (response.statusCode != 200) {
+        await response.stream.drain<void>();
+        throw Exception(
+          'Failed to fetch release (HTTP ${response.statusCode}).',
+        );
+      }
 
-    return databases;
+      final body = await response.stream.bytesToString();
+      final data = jsonDecode(body) as Map<String, dynamic>;
+      final assets = data['assets'] as List<dynamic>;
+
+      final databases = <DatabaseAsset>[];
+
+      for (final asset in assets) {
+        final assetMap = asset as Map<String, dynamic>;
+        final name = assetMap['name'] as String;
+
+        if (!_referenceDatabases.containsKey(name)) continue;
+
+        final url = assetMap['browser_download_url'] as String;
+
+        if (!isAllowedUrl(url)) {
+          throw SecurityException(
+            'Rejected download from untrusted host: $url',
+          );
+        }
+
+        databases.add(
+          DatabaseAsset(
+            name: name,
+            url: url,
+            size: assetMap['size'] as int,
+            sha256: DatabaseAsset.parseSha256(
+              assetMap['sha256'] ?? assetMap['digest'],
+            ),
+          ),
+        );
+      }
+
+      if (databases.isEmpty) {
+        throw Exception('No reference databases found in the latest release.');
+      }
+
+      return databases;
+    } finally {
+      if (ownsClient) {
+        httpClient.close();
+      }
+    }
   }
 }

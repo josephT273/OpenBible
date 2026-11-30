@@ -1,6 +1,10 @@
+import 'dart:async';
 import 'dart:io';
 import 'package:flutter/foundation.dart' show debugPrint;
-import 'package:http/http.dart' as http;
+import 'package:openbible/models/database_asset.dart';
+import 'package:openbible/services/database_download_service.dart';
+import 'package:openbible/services/database_verification_service.dart';
+import 'package:openbible/services/download_security.dart';
 import 'package:openbible/utils/bible_models.dart';
 import 'package:openbible/utils/sqlite_wrapper.dart' as sqlite3;
 import 'package:openbible/utils/bible_versions.dart';
@@ -9,6 +13,15 @@ import 'package:path_provider/path_provider.dart';
 
 class BibleLoader {
   sqlite3.Database? _db;
+  final DatabaseVerificationService _verificationService;
+  final DatabaseDownloadService _downloadService;
+
+  BibleLoader({
+    DatabaseVerificationService? verificationService,
+    DatabaseDownloadService? downloadService,
+  })  : _verificationService =
+            verificationService ?? DatabaseVerificationService(),
+        _downloadService = downloadService ?? DatabaseDownloadService();
 
   Future<Directory> _getBibleDir() async {
     if (Platform.isAndroid || Platform.isIOS) {
@@ -31,14 +44,21 @@ class BibleLoader {
   Future<Directory> getBibleDirPublic() async => _getBibleDir();
 
   Future<File?> _resolveBibleFile(String dbName) async {
+    final String safeName;
+    try {
+      safeName = DownloadSecurity.sanitizeFileName(dbName);
+    } on ArgumentError {
+      return null;
+    }
+
     final dir = await _getBibleDir();
-    final file = File(p.join(dir.path, dbName));
+    final file = File(p.join(dir.path, safeName));
     if (await file.exists()) return file;
     if (await dir.exists()) {
       final list = await dir.list().toList();
       for (final entity in list) {
         if (entity is File &&
-            p.basename(entity.path).toLowerCase() == dbName.toLowerCase()) {
+            p.basename(entity.path).toLowerCase() == safeName.toLowerCase()) {
           return entity;
         }
       }
@@ -46,9 +66,25 @@ class BibleLoader {
     return null;
   }
 
+  Future<bool> validateBibleDatabase(
+    File file, {
+    int? expectedSize,
+    String? expectedSha256,
+  }) async {
+    final result = await _verificationService.verifyFile(
+      name: p.basename(file.path),
+      path: file.path,
+      expectedSize: expectedSize,
+      expectedSha256: expectedSha256,
+      requiredTables: const ['books', 'verses'],
+    );
+    return result.isValid;
+  }
+
   Future<bool> isBibleDownloaded(String dbName) async {
     final file = await _resolveBibleFile(dbName);
-    return file != null;
+    if (file == null) return false;
+    return validateBibleDatabase(file);
   }
 
   Future<void> openBible(String dbName) async {
@@ -109,7 +145,22 @@ class BibleLoader {
         String copyrightStatement = '';
         String url = '';
         try {
-          db = sqlite3.sqlite3.open(file.path);
+          db = sqlite3.sqlite3.open(
+            file.path,
+            mode: sqlite3.OpenMode.readOnly,
+          );
+          final integrity = db.select('PRAGMA integrity_check;');
+          final isOk = integrity.isNotEmpty &&
+              integrity.first.values.first.toString().toLowerCase() == 'ok';
+          if (!isOk) {
+            continue;
+          }
+          final tables = db.select(
+            "SELECT name FROM sqlite_master WHERE type='table' AND name IN ('books', 'verses');",
+          );
+          if (tables.length < 2) {
+            continue;
+          }
           try {
             final results = db.select('SELECT * FROM metadata LIMIT 1');
             if (results.isNotEmpty) {
@@ -126,10 +177,11 @@ class BibleLoader {
           }
         } catch (e) {
           debugPrint('Error opening $fileName: $e');
-          db?.close();
           continue;
         } finally {
-          db?.close();
+          try {
+            db?.close();
+          } catch (_) {}
         }
 
         versions.add(
@@ -153,36 +205,59 @@ class BibleLoader {
   Future<void> downloadBibleWithProgress(
     String dbName,
     String downloadUrl,
-    Function(double) onProgress,
-  ) async {
+    Function(double) onProgress, {
+    int expectedSize = 0,
+    String? expectedSha256,
+    CancellationToken? cancelToken,
+  }) async {
     final dir = await _getBibleDir();
-    final file = File(p.join(dir.path, dbName));
+    final safePath = DownloadSecurity.resolveSafePath(
+      dir.path,
+      dbName,
+      requiredExtension: '.sqlite',
+    );
+    final file = File(safePath);
+
     if (await file.exists()) {
-      onProgress(1.0);
-      return;
-    }
-
-    final request = http.Request('GET', Uri.parse(downloadUrl));
-    final response = await http.Client().send(request);
-
-    if (response.statusCode != 200) {
-      throw Exception(
-        'Failed to download database. Status Code: ${response.statusCode}',
+      final isValid = await validateBibleDatabase(
+        file,
+        expectedSize: expectedSize > 0 ? expectedSize : null,
+        expectedSha256: expectedSha256,
       );
+      if (isValid) {
+        onProgress(1.0);
+        return;
+      }
+      // Remove corrupted or incomplete file before re-downloading.
+      await file.delete();
     }
 
-    final contentLength = response.contentLength ?? 0;
-    int downloadedBytes = 0;
-    final sink = file.openWrite();
+    final completer = Completer<void>();
+    final asset = DatabaseAsset(
+      name: p.basename(safePath),
+      url: downloadUrl,
+      size: expectedSize,
+      sha256: expectedSha256,
+    );
 
-    await for (final chunk in response.stream) {
-      sink.add(chunk);
-      downloadedBytes += chunk.length;
-      if (contentLength > 0) onProgress(downloadedBytes / contentLength);
-    }
+    await _downloadService.download(
+      asset: asset,
+      destDir: dir.path,
+      cancelToken: cancelToken,
+      verifyAndInstall: true,
+      requiredTables: const ['books', 'verses'],
+      onProgress: (progress) => onProgress(progress.fraction),
+      onComplete: (error) {
+        if (error != null) {
+          completer.completeError(Exception(error));
+        } else {
+          onProgress(1.0);
+          completer.complete();
+        }
+      },
+    );
 
-    await sink.flush();
-    await sink.close();
+    return completer.future;
   }
 
   Future<void> deleteBible(String dbName) async {

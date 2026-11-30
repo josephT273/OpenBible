@@ -2,8 +2,8 @@ import 'dart:convert';
 import 'dart:io';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
-import 'package:hive_flutter/hive_flutter.dart';
 import 'package:http/http.dart' as http;
+import 'package:openbible/services/settings_service.dart';
 import 'package:flutter_html/flutter_html.dart';
 import 'package:provider/provider.dart';
 import 'package:openbible/providers/bible_provider.dart';
@@ -27,6 +27,8 @@ class BibleManifestItem {
   final String file;
   final String description;
   final String url;
+  final int size;
+  final String? sha256;
 
   BibleManifestItem({
     required this.id,
@@ -35,9 +37,15 @@ class BibleManifestItem {
     required this.file,
     required this.description,
     required this.url,
+    this.size = 0,
+    this.sha256,
   });
 
   factory BibleManifestItem.fromJson(Map<String, dynamic> json) {
+    final rawSize = json['size'];
+    final parsedSize = rawSize is int
+        ? rawSize
+        : (rawSize != null ? int.tryParse(rawSize.toString()) ?? 0 : 0);
     return BibleManifestItem(
       id: json['id'] ?? '',
       name: json['name'] ?? '',
@@ -45,6 +53,8 @@ class BibleManifestItem {
       file: json['file'] ?? '',
       description: json['description'] ?? '',
       url: json['url'] ?? '',
+      size: parsedSize,
+      sha256: json['sha256']?.toString(),
     );
   }
 }
@@ -120,8 +130,7 @@ class _BibleManagerScreenState extends State<BibleManagerScreen> {
       if (response.statusCode == 200) {
         networkOk = true;
         _usingCachedData = false;
-        final box = await Hive.openBox('bible_manifest');
-        await box.put('manifest', response.body);
+        await SettingsService.instance.put('bible_manifest', response.body);
         final Map<String, dynamic> jsonData = jsonDecode(response.body);
         final List<dynamic> jsonList = jsonData['versions'];
         allBibles = jsonList
@@ -134,8 +143,7 @@ class _BibleManagerScreenState extends State<BibleManagerScreen> {
 
     if (!networkOk) {
       try {
-        final box = await Hive.openBox('bible_manifest');
-        final cached = box.get('manifest') as String?;
+        final cached = SettingsService.instance.getString('bible_manifest');
         if (cached != null && cached.isNotEmpty) {
           _usingCachedData = true;
           final Map<String, dynamic> jsonData = jsonDecode(cached);
@@ -196,9 +204,15 @@ class _BibleManagerScreenState extends State<BibleManagerScreen> {
     }
     setState(() => downloadProgress[bible.file] = 0.01);
     try {
-      await loader.downloadBibleWithProgress(bible.file, bible.url, (p) {
-        setState(() => downloadProgress[bible.file] = p);
-      });
+      await loader.downloadBibleWithProgress(
+        bible.file,
+        bible.url,
+        (p) {
+          if (mounted) setState(() => downloadProgress[bible.file] = p);
+        },
+        expectedSize: bible.size,
+        expectedSha256: bible.sha256,
+      );
       setState(() {
         downloadProgress.remove(bible.file);
         downloadStatus[bible.file] = true;
