@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:openbible/models/notes.dart';
 import 'package:openbible/theme/app_theme.dart';
+import 'package:openbible/widgets/app_dialog.dart';
 import 'package:openbible/widgets/app_top_bar.dart';
+
+enum _UnsavedNoteAction { cancel, discard, save }
 
 class NoteEditScreen extends StatefulWidget {
   const NoteEditScreen({super.key, this.note});
@@ -13,17 +16,17 @@ class NoteEditScreen extends StatefulWidget {
 
 class _NoteEditScreenState extends State<NoteEditScreen> {
   late final TextEditingController _contentController;
+  late final String _initialContent;
   final FocusNode _focusNode = FocusNode();
   int? noteId;
   int? localId;
   String? verse;
-  bool _hasEdited = false;
 
   @override
   void initState() {
     super.initState();
-    final initialContent = widget.note?.content ?? '';
-    _contentController = TextEditingController(text: initialContent);
+    _initialContent = widget.note?.content ?? '';
+    _contentController = TextEditingController(text: _initialContent);
 
     if (widget.note != null) {
       noteId = widget.note!.id;
@@ -34,11 +37,48 @@ class _NoteEditScreenState extends State<NoteEditScreen> {
   }
 
   void _onEdit() {
-    if (!_hasEdited) {
-      setState(() => _hasEdited = true);
-    } else {
-      // Rebuild for word count updates
-      setState(() {});
+    // Rebuild for word count updates and PopScope canPop state.
+    setState(() {});
+  }
+
+  bool get _hasUnsavedChanges {
+    final current = _contentController.text;
+    if (widget.note == null) {
+      return current.trim().isNotEmpty;
+    }
+    return current != _initialContent;
+  }
+
+  Future<void> _handleBackAttempt() async {
+    final action = await AppDialog.show<_UnsavedNoteAction>(
+      context,
+      title: const Text('Unsaved Changes'),
+      content: const Text(
+        'You have unsaved changes. Would you like to save or discard them?',
+      ),
+      actions: [
+        AppDialogAction(
+          onPressed: () => Navigator.pop(context, _UnsavedNoteAction.cancel),
+          child: const Text('Cancel'),
+        ),
+        AppDialogAction(
+          isDestructiveAction: true,
+          onPressed: () => Navigator.pop(context, _UnsavedNoteAction.discard),
+          child: const Text('Discard'),
+        ),
+        AppDialogAction(
+          isDefaultAction: true,
+          onPressed: () => Navigator.pop(context, _UnsavedNoteAction.save),
+          child: const Text('Save'),
+        ),
+      ],
+    );
+
+    if (!mounted) return;
+    if (action == _UnsavedNoteAction.save) {
+      _save();
+    } else if (action == _UnsavedNoteAction.discard) {
+      Navigator.pop(context);
     }
   }
 
@@ -58,10 +98,10 @@ class _NoteEditScreenState extends State<NoteEditScreen> {
     }
 
     // Automatically derive the note title from the first non-empty line of content
-    final firstLine = content.split('\n').firstWhere(
-      (line) => line.trim().isNotEmpty,
-      orElse: () => "Note",
-    ).trim();
+    final firstLine = content
+        .split('\n')
+        .firstWhere((line) => line.trim().isNotEmpty, orElse: () => "Note")
+        .trim();
 
     // Clean any leading bullet or symbols from the derived title
     final cleanTitle = firstLine
@@ -70,8 +110,8 @@ class _NoteEditScreenState extends State<NoteEditScreen> {
     final title = cleanTitle.isEmpty
         ? "Note"
         : (cleanTitle.length > 40
-            ? '${cleanTitle.substring(0, 40)}...'
-            : cleanTitle);
+              ? '${cleanTitle.substring(0, 40)}...'
+              : cleanTitle);
 
     Navigator.pop(context, {
       "content": content,
@@ -105,8 +145,9 @@ class _NoteEditScreenState extends State<NoteEditScreen> {
     final selection = _contentController.selection;
     final cursor = selection.isValid ? selection.start : text.length;
 
-    int lineStart =
-        cursor == 0 ? 0 : text.lastIndexOf('\n', cursor > 0 ? cursor - 1 : 0);
+    int lineStart = cursor == 0
+        ? 0
+        : text.lastIndexOf('\n', cursor > 0 ? cursor - 1 : 0);
     if (lineStart > 0 || (cursor > 0 && text.isNotEmpty && text[0] == '\n')) {
       lineStart += 1;
     } else {
@@ -121,8 +162,10 @@ class _NoteEditScreenState extends State<NoteEditScreen> {
     if (currentLine.startsWith(prefix)) {
       newLine = currentLine.substring(prefix.length);
     } else {
-      final stripped =
-          currentLine.replaceAll(RegExp(r'^(•\s*|☐\s*|✓\s*|-\s*)'), '');
+      final stripped = currentLine.replaceAll(
+        RegExp(r'^(•\s*|☐\s*|✓\s*|-\s*)'),
+        '',
+      );
       newLine = '$prefix$stripped';
     }
 
@@ -151,7 +194,7 @@ class _NoteEditScreenState extends State<NoteEditScreen> {
       'Sep',
       'Oct',
       'Nov',
-      'Dec'
+      'Dec',
     ];
     final days = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
     final dateString =
@@ -176,118 +219,130 @@ class _NoteEditScreenState extends State<NoteEditScreen> {
     final colors = context.appThemeColors;
     final primary = Theme.of(context).colorScheme.primary;
 
-    return Scaffold(
-      backgroundColor: colors.background,
-      appBar: AppTopBar(
-        titleText: widget.note != null ? "Edit Note" : "Note",
-        actions: [
-          if (_wordCount > 0)
-            Center(
-              child: Container(
-                margin: const EdgeInsets.only(right: 8),
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                decoration: BoxDecoration(
-                  color: colors.cardBackground,
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                child: Text(
-                  '$_wordCount words',
-                  style: TextStyle(
-                    fontSize: 11.5,
-                    fontWeight: FontWeight.w500,
-                    color: colors.textSecondary,
+    return PopScope(
+      canPop: !_hasUnsavedChanges,
+      onPopInvokedWithResult: (didPop, _) {
+        if (didPop) return;
+        _handleBackAttempt();
+      },
+      child: Scaffold(
+        backgroundColor: colors.background,
+        appBar: AppTopBar(
+          titleText: widget.note != null ? "Edit Note" : "Note",
+          actions: [
+            if (_wordCount > 0)
+              Center(
+                child: Container(
+                  margin: const EdgeInsets.only(right: 8),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 4,
                   ),
-                ),
-              ),
-            ),
-          Padding(
-            padding: const EdgeInsets.only(right: 8),
-            child: FilledButton.tonalIcon(
-              onPressed: _save,
-              icon: const Icon(Icons.check_rounded, size: 16),
-              label: const Text(
-                "Save",
-                style: TextStyle(fontWeight: FontWeight.bold),
-              ),
-              style: FilledButton.styleFrom(
-                visualDensity: VisualDensity.compact,
-                padding: const EdgeInsets.symmetric(horizontal: 14),
-              ),
-            ),
-          ),
-        ],
-      ),
-      body: SafeArea(
-        child: Column(
-          children: [
-            // Attached scripture reference pill
-            if (widget.note?.verseReference != null)
-              Container(
-                width: double.infinity,
-                margin: const EdgeInsets.fromLTRB(16, 8, 16, 4),
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                decoration: BoxDecoration(
-                  color: primary.withValues(alpha: 0.08),
-                  borderRadius: BorderRadius.circular(10),
-                  border: Border.all(
-                    color: primary.withValues(alpha: 0.2),
-                    width: 0.8,
+                  decoration: BoxDecoration(
+                    color: colors.cardBackground,
+                    borderRadius: BorderRadius.circular(8),
                   ),
-                ),
-                child: Row(
-                  children: [
-                    Icon(
-                      Icons.bookmark_added_rounded,
-                      size: 16,
-                      color: primary,
+                  child: Text(
+                    '$_wordCount words',
+                    style: TextStyle(
+                      fontSize: 11.5,
+                      fontWeight: FontWeight.w500,
+                      color: colors.textSecondary,
                     ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: Text(
-                        widget.note!.verseReference!,
-                        style: TextStyle(
-                          fontSize: 13,
-                          fontWeight: FontWeight.w600,
-                          color: primary,
-                        ),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ),
-                  ],
+                  ),
                 ),
               ),
-
-            // Main Seamless Writing Canvas
-            Expanded(
-              child: TextField(
-                controller: _contentController,
-                focusNode: _focusNode,
-                decoration: InputDecoration(
-                  hintText: "Start typing your note...",
-                  hintStyle: TextStyle(
-                    color: colors.textSecondary.withValues(alpha: 0.5),
-                    fontSize: 16,
-                  ),
-                  border: InputBorder.none,
-                  contentPadding: const EdgeInsets.fromLTRB(20, 16, 20, 16),
+            Padding(
+              padding: const EdgeInsets.only(right: 8),
+              child: FilledButton.tonalIcon(
+                onPressed: _save,
+                icon: const Icon(Icons.check_rounded, size: 16),
+                label: const Text(
+                  "Save",
+                  style: TextStyle(fontWeight: FontWeight.bold),
                 ),
-                keyboardType: TextInputType.multiline,
-                maxLines: null,
-                expands: true,
-                textAlignVertical: TextAlignVertical.top,
-                style: TextStyle(
-                  fontSize: 16,
-                  height: 1.6,
-                  color: colors.textPrimary,
+                style: FilledButton.styleFrom(
+                  visualDensity: VisualDensity.compact,
+                  padding: const EdgeInsets.symmetric(horizontal: 14),
                 ),
               ),
             ),
-
-            // Clean Non-Technical Accessory Bar
-            _buildAccessoryBar(colors, primary),
           ],
+        ),
+        body: SafeArea(
+          child: Column(
+            children: [
+              // Attached scripture reference pill
+              if (widget.note?.verseReference != null)
+                Container(
+                  width: double.infinity,
+                  margin: const EdgeInsets.fromLTRB(16, 8, 16, 4),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 8,
+                  ),
+                  decoration: BoxDecoration(
+                    color: primary.withValues(alpha: 0.08),
+                    borderRadius: BorderRadius.circular(10),
+                    border: Border.all(
+                      color: primary.withValues(alpha: 0.2),
+                      width: 0.8,
+                    ),
+                  ),
+                  child: Row(
+                    children: [
+                      Icon(
+                        Icons.bookmark_added_rounded,
+                        size: 16,
+                        color: primary,
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          widget.note!.verseReference!,
+                          style: TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w600,
+                            color: primary,
+                          ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+
+              // Main Seamless Writing Canvas
+              Expanded(
+                child: TextField(
+                  controller: _contentController,
+                  focusNode: _focusNode,
+                  decoration: InputDecoration(
+                    hintText: "Start typing your note...",
+                    hintStyle: TextStyle(
+                      color: colors.textSecondary.withValues(alpha: 0.5),
+                      fontSize: 16,
+                    ),
+                    border: InputBorder.none,
+                    contentPadding: const EdgeInsets.fromLTRB(20, 16, 20, 16),
+                  ),
+                  keyboardType: TextInputType.multiline,
+                  maxLines: null,
+                  expands: true,
+                  textAlignVertical: TextAlignVertical.top,
+                  style: TextStyle(
+                    fontSize: 16,
+                    height: 1.6,
+                    color: colors.textPrimary,
+                  ),
+                ),
+              ),
+
+              // Clean Non-Technical Accessory Bar
+              _buildAccessoryBar(colors, primary),
+            ],
+          ),
         ),
       ),
     );
