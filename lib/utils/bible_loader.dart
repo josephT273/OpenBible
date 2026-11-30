@@ -70,21 +70,25 @@ class BibleLoader {
     File file, {
     int? expectedSize,
     String? expectedSha256,
+    List<String> requiredTables = const ['books', 'verses'],
   }) async {
     final result = await _verificationService.verifyFile(
       name: p.basename(file.path),
       path: file.path,
       expectedSize: expectedSize,
       expectedSha256: expectedSha256,
-      requiredTables: const ['books', 'verses'],
+      requiredTables: requiredTables,
     );
     return result.isValid;
   }
 
-  Future<bool> isBibleDownloaded(String dbName) async {
+  Future<bool> isBibleDownloaded(
+    String dbName, {
+    List<String> requiredTables = const ['books', 'verses'],
+  }) async {
     final file = await _resolveBibleFile(dbName);
     if (file == null) return false;
-    return validateBibleDatabase(file);
+    return validateBibleDatabase(file, requiredTables: requiredTables);
   }
 
   Future<void> openBible(String dbName) async {

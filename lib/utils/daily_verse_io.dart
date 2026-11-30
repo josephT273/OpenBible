@@ -1,5 +1,5 @@
 import 'dart:convert';
-import 'package:hive_flutter/hive_flutter.dart';
+import 'package:openbible/services/settings_service.dart';
 import 'package:openbible/utils/bible_loader.dart';
 
 Future<Map<String, dynamic>?> loadDailyVerseFromDatabase([DateTime? date]) async {
@@ -33,7 +33,12 @@ Future<Map<String, dynamic>?> _getDailyVerseReference([DateTime? date]) async {
   const dailyDbName = 'daily_verses.sqlite';
 
   try {
-    if (!await loader.isBibleDownloaded(dailyDbName)) return null;
+    if (!await loader.isBibleDownloaded(
+      dailyDbName,
+      requiredTables: const ['daily_verses'],
+    )) {
+      return null;
+    }
     await loader.openBible(dailyDbName);
 
     final countResult = await loader.query(
@@ -84,9 +89,9 @@ Future<Map<String, dynamic>?> _getVersesFromActiveBible(
   int chapter,
   List<int> verseList,
 ) async {
-  final settingsBox = await Hive.openBox('settings');
-  String? lastVersion = settingsBox.get('lastVersion') as String? ??
-      settingsBox.get('currentVersion') as String?;
+  final settings = SettingsService.instance;
+  String? lastVersion = settings.getString('lastVersion') ??
+      settings.getString('currentVersion');
   if (lastVersion == null || lastVersion.isEmpty) {
     lastVersion = 'KJV';
   }
