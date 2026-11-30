@@ -28,6 +28,7 @@ class VerseBookmark implements Insertable<VerseBookmark> {
   });
 
   Map<String, dynamic> toJson() => {
+    'localId': id,
     'id': remoteId,
     'verseText': verseText,
     'verseReference': verseReference,
@@ -37,20 +38,32 @@ class VerseBookmark implements Insertable<VerseBookmark> {
     'dateAdded': dateAdded.toIso8601String(),
     'note': note,
     'isFavorite': isFavorite,
+    'color': color,
   };
 
   factory VerseBookmark.fromJson(Map<String, dynamic> json) => VerseBookmark(
-    id: json['localId'],
-    remoteId: json['id'],
-    verseText: json['verseText'],
-    verseReference: json['verseReference'],
-    book: json['book'],
-    chapter: json['chapter'],
-    verse: json['verse'],
-    dateAdded: DateTime.parse(json['dateAdded']),
-    note: json['note'],
-    isFavorite: json['isFavorite'] ?? false,
+    id: _asInt(json['localId']),
+    remoteId: _asInt(json['id']),
+    verseText: json['verseText']?.toString() ?? '',
+    verseReference: json['verseReference']?.toString() ?? '',
+    book: json['book']?.toString() ?? '',
+    chapter: _asInt(json['chapter']) ?? 0,
+    verse: _asInt(json['verse']) ?? 0,
+    dateAdded:
+        DateTime.tryParse(json['dateAdded']?.toString() ?? '') ??
+        DateTime.now(),
+    note: json['note']?.toString(),
+    isFavorite:
+        json['isFavorite'] == true ||
+        json['isFavorite']?.toString() == 'true',
+    color: _asInt(json['color']),
   );
+
+  static int? _asInt(dynamic value) {
+    if (value == null) return null;
+    if (value is int) return value;
+    return int.tryParse(value.toString());
+  }
 
   VerseBookmark copyWith({
     int? id,

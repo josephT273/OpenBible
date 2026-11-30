@@ -50,8 +50,10 @@ class NoteDatabase extends ChangeNotifier {
 
   Future<void> deleteNoteById(int? remoteId, int? localId) async {
     if (remoteId != null) {
-      await _db.addDeletedNote(drift_db.DeletedNote(id: 0, noteId: remoteId));
-      deletedNoteIds.add(remoteId);
+      await _db.addDeletedNoteById(remoteId);
+      if (!deletedNoteIds.contains(remoteId)) {
+        deletedNoteIds.add(remoteId);
+      }
     }
     final noteToDelete = notes.where((n) {
       if (localId != null && n.localId == localId) return true;

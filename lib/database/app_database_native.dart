@@ -75,6 +75,80 @@ class UserSettings extends Table {
   DateTimeColumn get lastModified => dateTime()();
 }
 
+@DataClassName('DbInstalledDatabase')
+class InstalledDatabases extends Table {
+  TextColumn get name => text()();
+  DateTimeColumn get installedAt => dateTime()();
+
+  @override
+  Set<Column> get primaryKey => {name};
+}
+
+@DataClassName('DbReadingPlan')
+class ReadingPlans extends Table {
+  TextColumn get id => text()();
+  TextColumn get name => text()();
+  TextColumn get type => text()();
+  DateTimeColumn get startDate => dateTime()();
+  DateTimeColumn get endDate => dateTime()();
+  TextColumn get books => text()();
+  DateTimeColumn get createdAt => dateTime()();
+  BoolColumn get reminderEnabled => boolean().withDefault(const Constant(false))();
+  IntColumn get reminderHour => integer().withDefault(const Constant(6))();
+  IntColumn get reminderMinute => integer().withDefault(const Constant(0))();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
+@DataClassName('DbReadingPlanAssignment')
+class ReadingPlanAssignments extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  TextColumn get planId => text().references(ReadingPlans, #id, onDelete: KeyAction.cascade)();
+  DateTimeColumn get date => dateTime()();
+  TextColumn get book => text()();
+  IntColumn get chapter => integer()();
+  TextColumn get status => text().withDefault(const Constant('pending'))();
+
+  @override
+  List<Set<Column>> get uniqueKeys => [
+    {planId, date, book, chapter},
+  ];
+}
+
+@DataClassName('DbReadingPlanRecord')
+class ReadingPlanRecords extends Table {
+  DateTimeColumn get date => dateTime()();
+  IntColumn get chaptersRead => integer().withDefault(const Constant(0))();
+  IntColumn get planChaptersCompleted => integer().withDefault(const Constant(0))();
+
+  @override
+  Set<Column> get primaryKey => {date};
+}
+
+@DataClassName('DbAppStreak')
+class AppStreaks extends Table {
+  TextColumn get id => text()();
+  IntColumn get currentStreak => integer().withDefault(const Constant(0))();
+  IntColumn get longestStreak => integer().withDefault(const Constant(0))();
+  TextColumn get lastActiveDate => text().nullable()();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
+@DataClassName('DbMigrationJournal')
+class MigrationJournal extends Table {
+  TextColumn get dataGroup => text()();
+  IntColumn get recordsMigrated => integer()();
+  DateTimeColumn get migratedAt => dateTime()();
+  TextColumn get status => text()();
+  TextColumn get errorMessage => text().nullable()();
+
+  @override
+  Set<Column> get primaryKey => {dataGroup};
+}
+
 @DriftDatabase(
   tables: [
     Notes,
@@ -83,6 +157,12 @@ class UserSettings extends Table {
     Highlights,
     ReadingHistory,
     UserSettings,
+    InstalledDatabases,
+    ReadingPlans,
+    ReadingPlanAssignments,
+    ReadingPlanRecords,
+    AppStreaks,
+    MigrationJournal,
   ],
 )
 class AppDatabase extends _$AppDatabase {
@@ -103,7 +183,7 @@ class AppDatabase extends _$AppDatabase {
   }
 
   @override
-  int get schemaVersion => 3;
+  int get schemaVersion => 4;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -121,6 +201,14 @@ class AppDatabase extends _$AppDatabase {
         } on SqliteException catch (e) {
           if (e.resultCode != 1) rethrow;
         }
+      }
+      if (from < 4) {
+        await m.createTable(installedDatabases);
+        await m.createTable(readingPlans);
+        await m.createTable(readingPlanAssignments);
+        await m.createTable(readingPlanRecords);
+        await m.createTable(appStreaks);
+        await m.createTable(migrationJournal);
       }
     },
   );
@@ -145,7 +233,11 @@ class AppDatabase extends _$AppDatabase {
   // DeletedNote methods
   Future<List<DeletedNote>> getDeletedNotes() => select(deletedNotes).get();
   Future<int> addDeletedNote(DeletedNote deleted) =>
-      into(deletedNotes).insert(deleted);
+      addDeletedNoteById(deleted.noteId);
+  Future<int> addDeletedNoteById(int noteId) => into(deletedNotes).insert(
+    DeletedNotesCompanion.insert(noteId: noteId),
+    mode: InsertMode.insertOrIgnore,
+  );
   Future<void> clearDeletedNotes() => delete(deletedNotes).go();
 
   // Highlight methods
@@ -200,6 +292,14 @@ class AppDatabase extends _$AppDatabase {
     return result?.value;
   }
 
+  Future<Map<String, String>> getAllSettings() async {
+    final list = await select(userSettings).get();
+    return {for (final item in list) item.key: item.value};
+  }
+
+  Future<int> deleteSetting(String key) =>
+      (delete(userSettings)..where((s) => s.key.equals(key))).go();
+
   Future<int> setSetting(String key, String value) async {
     final existing = await (select(
       userSettings,
@@ -222,12 +322,155 @@ class AppDatabase extends _$AppDatabase {
       ),
     );
   }
+
+  // Installed databases methods
+  Future<List<String>> getInstalledDatabases() async {
+    final rows = await select(installedDatabases).get();
+    return rows.map((r) => r.name).toList();
+  }
+
+  Future<bool> isDatabaseInstalled(String name) async {
+    final row = await (select(
+      installedDatabases,
+    )..where((d) => d.name.equals(name))).getSingleOrNull();
+    return row != null;
+  }
+
+  Future<int> addInstalledDatabase(String name, [DateTime? installedAt]) {
+    return into(installedDatabases).insertOnConflictUpdate(
+      InstalledDatabasesCompanion(
+        name: Value(name),
+        installedAt: Value(installedAt ?? DateTime.now()),
+      ),
+    );
+  }
+
+  Future<int> removeInstalledDatabase(String name) =>
+      (delete(installedDatabases)..where((d) => d.name.equals(name))).go();
+
+  // App streak methods
+  Future<DbAppStreak?> getStreak(String id) =>
+      (select(appStreaks)..where((s) => s.id.equals(id))).getSingleOrNull();
+
+  Future<int> saveStreak(
+    String id,
+    int current,
+    int longest,
+    String? lastActiveDate,
+  ) {
+    return into(appStreaks).insertOnConflictUpdate(
+      AppStreaksCompanion(
+        id: Value(id),
+        currentStreak: Value(current),
+        longestStreak: Value(longest),
+        lastActiveDate: Value(lastActiveDate),
+      ),
+    );
+  }
+
+  // Reading plans methods
+  Future<List<DbReadingPlan>> getAllReadingPlans() =>
+      select(readingPlans).get();
+
+  Future<DbReadingPlan?> getReadingPlan(String id) =>
+      (select(readingPlans)..where((p) => p.id.equals(id))).getSingleOrNull();
+
+  Future<int> insertOrUpdateReadingPlan(ReadingPlansCompanion plan) =>
+      into(readingPlans).insertOnConflictUpdate(plan);
+
+  Future<int> deleteReadingPlan(String id) =>
+      (delete(readingPlans)..where((p) => p.id.equals(id))).go();
+
+  // Reading plan assignments methods
+  Future<List<DbReadingPlanAssignment>> getAssignmentsForPlan(String planId) =>
+      (select(readingPlanAssignments)
+            ..where((a) => a.planId.equals(planId))
+            ..orderBy([(a) => OrderingTerm.asc(a.date)]))
+          .get();
+
+  Future<void> replaceAssignmentsForPlan(
+    String planId,
+    List<ReadingPlanAssignmentsCompanion> assignments,
+  ) async {
+    await transaction(() async {
+      await (delete(readingPlanAssignments)
+            ..where((a) => a.planId.equals(planId)))
+          .go();
+      for (final a in assignments) {
+        await into(readingPlanAssignments).insert(a);
+      }
+    });
+  }
+
+  Future<int> updateAssignmentStatus({
+    required String planId,
+    required DateTime date,
+    required String book,
+    required int chapter,
+    required String status,
+  }) {
+    return (update(readingPlanAssignments)
+          ..where(
+            (a) =>
+                a.planId.equals(planId) &
+                a.date.equals(date) &
+                a.book.equals(book) &
+                a.chapter.equals(chapter),
+          ))
+        .write(ReadingPlanAssignmentsCompanion(status: Value(status)));
+  }
+
+  Future<int> deleteAssignmentsForPlan(String planId) =>
+      (delete(readingPlanAssignments)
+            ..where((a) => a.planId.equals(planId)))
+          .go();
+
+  // Reading plan records methods
+  Future<List<DbReadingPlanRecord>> getAllReadingPlanRecords() =>
+      (select(readingPlanRecords)
+            ..orderBy([(r) => OrderingTerm.asc(r.date)]))
+          .get();
+
+  Future<int> insertOrUpdateReadingPlanRecord(
+    ReadingPlanRecordsCompanion record,
+  ) =>
+      into(readingPlanRecords).insertOnConflictUpdate(record);
+
+  // Migration journal methods
+  Future<DbMigrationJournal?> getMigrationRecord(String dataGroup) =>
+      (select(migrationJournal)
+            ..where((m) => m.dataGroup.equals(dataGroup)))
+          .getSingleOrNull();
+
+  Future<List<DbMigrationJournal>> getAllMigrationRecords() =>
+      select(migrationJournal).get();
+
+  Future<int> recordMigrationProgress({
+    required String dataGroup,
+    required int recordsMigrated,
+    required String status,
+    String? errorMessage,
+  }) {
+    return into(migrationJournal).insertOnConflictUpdate(
+      MigrationJournalCompanion(
+        dataGroup: Value(dataGroup),
+        recordsMigrated: Value(recordsMigrated),
+        migratedAt: Value(DateTime.now()),
+        status: Value(status),
+        errorMessage: Value(errorMessage),
+      ),
+    );
+  }
 }
 
 LazyDatabase _openConnection() {
   return LazyDatabase(() async {
-    final dbFolder = await getApplicationDocumentsDirectory();
-    final file = File(p.join(dbFolder.path, 'db.sqlite'));
-    return NativeDatabase(file);
+    try {
+      final dbFolder = await getApplicationDocumentsDirectory();
+      final file = File(p.join(dbFolder.path, 'db.sqlite'));
+      return NativeDatabase(file);
+    } catch (_) {
+      return NativeDatabase.memory();
+    }
   });
 }

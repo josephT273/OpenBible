@@ -216,9 +216,11 @@ void main() {
       });
 
       test('round-trip JSON', () {
-        final original = createDefault();
+        final original = createDefault().copyWith(id: 7, remoteId: 99);
         final json = original.toJson();
         final restored = VerseBookmark.fromJson(json);
+        expect(restored.id, original.id);
+        expect(restored.remoteId, original.remoteId);
         expect(restored.verseText, original.verseText);
         expect(restored.verseReference, original.verseReference);
         expect(restored.book, original.book);
@@ -226,6 +228,8 @@ void main() {
         expect(restored.verse, original.verse);
         expect(restored.dateAdded, original.dateAdded);
         expect(restored.note, original.note);
+        expect(restored.isFavorite, original.isFavorite);
+        expect(restored.color, original.color);
       });
     });
   });

@@ -1,4 +1,3 @@
-import 'package:hive_flutter/hive_flutter.dart';
 import 'package:openbible/models/notes.dart';
 import 'package:openbible/models/verse_bookmark.dart';
 
@@ -48,9 +47,100 @@ class ReadingHistoryData {
   });
 }
 
+class DbInstalledDatabase {
+  final String name;
+  final DateTime installedAt;
+  DbInstalledDatabase({required this.name, required this.installedAt});
+}
+
+class DbReadingPlan {
+  final String id;
+  final String name;
+  final String type;
+  final DateTime startDate;
+  final DateTime endDate;
+  final String books;
+  final DateTime createdAt;
+  final bool reminderEnabled;
+  final int reminderHour;
+  final int reminderMinute;
+
+  DbReadingPlan({
+    required this.id,
+    required this.name,
+    required this.type,
+    required this.startDate,
+    required this.endDate,
+    required this.books,
+    required this.createdAt,
+    this.reminderEnabled = false,
+    this.reminderHour = 6,
+    this.reminderMinute = 0,
+  });
+}
+
+class DbReadingPlanAssignment {
+  final int id;
+  final String planId;
+  final DateTime date;
+  final String book;
+  final int chapter;
+  final String status;
+
+  DbReadingPlanAssignment({
+    required this.id,
+    required this.planId,
+    required this.date,
+    required this.book,
+    required this.chapter,
+    required this.status,
+  });
+}
+
+class DbReadingPlanRecord {
+  final DateTime date;
+  final int chaptersRead;
+  final int planChaptersCompleted;
+
+  DbReadingPlanRecord({
+    required this.date,
+    required this.chaptersRead,
+    required this.planChaptersCompleted,
+  });
+}
+
+class DbAppStreak {
+  final String id;
+  final int currentStreak;
+  final int longestStreak;
+  final String? lastActiveDate;
+
+  DbAppStreak({
+    required this.id,
+    required this.currentStreak,
+    required this.longestStreak,
+    this.lastActiveDate,
+  });
+}
+
+class DbMigrationJournal {
+  final String dataGroup;
+  final int recordsMigrated;
+  final DateTime migratedAt;
+  final String status;
+  final String? errorMessage;
+
+  DbMigrationJournal({
+    required this.dataGroup,
+    required this.recordsMigrated,
+    required this.migratedAt,
+    required this.status,
+    this.errorMessage,
+  });
+}
+
 class AppDatabase {
   static AppDatabase? _instance;
-  static bool _isInitializing = false;
 
   static AppDatabase get instance {
     _instance ??= AppDatabase._();
@@ -63,144 +153,116 @@ class AppDatabase {
 
   AppDatabase._();
 
-  Box<Map>? _notesBox;
-  Box<Map>? _bookmarksBox;
-  Box<Map>? _deletedNotesBox;
-  Box<Map>? _highlightsBox;
-  Box<Map>? _readingHistoryBox;
-  Box<Map>? _userSettingsBox;
-  Box<int>? _countersBox;
+  final Map<int, Map<String, dynamic>> _notes = {};
+  final Map<int, Map<String, dynamic>> _bookmarks = {};
+  final Map<int, Map<String, dynamic>> _deletedNotes = {};
+  final Map<int, Map<String, dynamic>> _highlights = {};
+  final Map<int, Map<String, dynamic>> _readingHistory = {};
+  final Map<String, String> _userSettings = {};
+  final Map<String, DateTime> _installedDatabases = {};
+  final Map<String, DbReadingPlan> _readingPlans = {};
+  final List<DbReadingPlanAssignment> _readingPlanAssignments = [];
+  final Map<DateTime, DbReadingPlanRecord> _readingPlanRecords = {};
+  final Map<String, DbAppStreak> _appStreaks = {};
+  final Map<String, DbMigrationJournal> _migrationJournal = {};
+  final Map<String, int> _counters = {};
 
-  bool _isInitialized = false;
-
-  Future<void> _ensureInitialized() async {
-    if (_isInitialized) return;
-    if (_isInitializing) {
-      while (!_isInitialized) {
-        await Future.delayed(const Duration(milliseconds: 10));
-      }
-      return;
-    }
-    _isInitializing = true;
-    await Hive.initFlutter();
-    _notesBox = await Hive.openBox<Map>('notes');
-    _bookmarksBox = await Hive.openBox<Map>('bookmarks');
-    _deletedNotesBox = await Hive.openBox<Map>('deleted_notes');
-    _highlightsBox = await Hive.openBox<Map>('highlights');
-    _readingHistoryBox = await Hive.openBox<Map>('reading_history');
-    _userSettingsBox = await Hive.openBox<Map>('user_settings');
-    _countersBox = await Hive.openBox<int>('counters');
-    _isInitialized = true;
-    _isInitializing = false;
+  int _nextId(String key) {
+    final next = (_counters[key] ?? 1);
+    _counters[key] = next + 1;
+    return next;
   }
 
-  Future<void> init() async {
-    await _ensureInitialized();
-  }
-
-  int _nextId(String boxName) {
-    final counter = _countersBox!.get(boxName, defaultValue: 1) ?? 1;
-    _countersBox!.put(boxName, counter + 1);
-    return counter;
-  }
+  Future<void> init() async {}
 
   Future<List<Note>> getAllNotes() async {
-    await _ensureInitialized();
-    final notes = _notesBox!.values.map((map) {
-      final data = Map<String, dynamic>.from(map);
-      return Note.fromJson(data);
-    }).toList();
-    return notes;
+    return _notes.values.map((map) => Note.fromJson(map)).toList();
   }
 
   Future<int> addNote(Note note) async {
-    await _ensureInitialized();
     final localId = _nextId('notes');
-    final noteWithLocalId = note.copyWith(localId: localId);
-    await _notesBox!.put(localId, noteWithLocalId.toJson());
+    final noteWithId = note.copyWith(localId: localId);
+    _notes[localId] = noteWithId.toJson();
     return localId;
   }
 
   Future<bool> updateNote(Note note) async {
-    await _ensureInitialized();
     if (note.localId != null) {
-      await _notesBox!.put(note.localId, note.toJson());
+      _notes[note.localId!] = note.toJson();
       return true;
     }
     return false;
   }
 
   Future<int> deleteNote(Note note) async {
-    await _ensureInitialized();
     if (note.localId != null) {
-      await _notesBox!.delete(note.localId);
+      _notes.remove(note.localId);
       return 1;
     }
     return 0;
   }
 
   Future<List<VerseBookmark>> getAllBookmarks() async {
-    await _ensureInitialized();
-    final bookmarks = _bookmarksBox!.values.map((map) {
-      final data = Map<String, dynamic>.from(map);
-      return VerseBookmark.fromJson(data);
-    }).toList();
-    return bookmarks;
+    return _bookmarks.values.map((map) => VerseBookmark.fromJson(map)).toList();
   }
 
   Future<int> addBookmark(VerseBookmark bookmark) async {
-    await _ensureInitialized();
     final localId = _nextId('bookmarks');
-    final bookmarkWithLocalId = bookmark.copyWith(id: localId);
-    await _bookmarksBox!.put(localId, bookmarkWithLocalId.toJson());
+    final bmWithId = bookmark.copyWith(id: localId);
+    _bookmarks[localId] = bmWithId.toJson();
     return localId;
   }
 
   Future<bool> updateBookmark(VerseBookmark bookmark) async {
-    await _ensureInitialized();
     if (bookmark.id != null) {
-      await _bookmarksBox!.put(bookmark.id, bookmark.toJson());
+      _bookmarks[bookmark.id!] = bookmark.toJson();
       return true;
     }
     return false;
   }
 
   Future<int> deleteBookmark(VerseBookmark bookmark) async {
-    await _ensureInitialized();
     if (bookmark.id != null) {
-      await _bookmarksBox!.delete(bookmark.id);
+      _bookmarks.remove(bookmark.id);
       return 1;
     }
     return 0;
   }
 
   Future<void> clearAllBookmarks() async {
-    await _ensureInitialized();
-    await _bookmarksBox!.clear();
+    _bookmarks.clear();
   }
 
   Future<List<DeletedNote>> getDeletedNotes() async {
-    await _ensureInitialized();
-    return _deletedNotesBox!.values.map((map) {
-      return DeletedNote(noteId: map['noteId'] as int);
-    }).toList();
+    return _deletedNotes.values
+        .map(
+          (map) => DeletedNote(
+            id: map['id'] as int?,
+            noteId: map['noteId'] as int,
+          ),
+        )
+        .toList();
   }
 
-  Future<int> addDeletedNote(DeletedNote deleted) async {
-    await _ensureInitialized();
-    await _deletedNotesBox!.put(deleted.noteId, {'noteId': deleted.noteId});
-    return 1;
+  Future<int> addDeletedNote(DeletedNote deleted) =>
+      addDeletedNoteById(deleted.noteId);
+
+  Future<int> addDeletedNoteById(int noteId) async {
+    final existing = _deletedNotes[noteId];
+    if (existing != null) {
+      return existing['id'] as int;
+    }
+    final id = _nextId('deleted_notes');
+    _deletedNotes[noteId] = {'id': id, 'noteId': noteId};
+    return id;
   }
 
   Future<void> clearDeletedNotes() async {
-    await _ensureInitialized();
-    await _deletedNotesBox!.clear();
+    _deletedNotes.clear();
   }
 
   Future<List<Highlight>> getAllHighlights() async {
-    await _ensureInitialized();
-    return _highlightsBox!.values.map((map) {
-      final data = Map<String, dynamic>.from(map);
+    return _highlights.values.map((data) {
       return Highlight(
         id: data['id'] as int,
         verseReference: data['verseReference'] as String,
@@ -230,9 +292,8 @@ class AppDatabase {
     required String versionId,
     required DateTime dateCreated,
   }) async {
-    await _ensureInitialized();
     final id = _nextId('highlights');
-    await _highlightsBox!.put(id, {
+    _highlights[id] = {
       'id': id,
       'verseReference': verseReference,
       'book': book,
@@ -242,20 +303,17 @@ class AppDatabase {
       'color': color,
       'versionId': versionId,
       'dateCreated': dateCreated.toIso8601String(),
-    });
+    };
     return id;
   }
 
   Future<int> deleteHighlight(int id) async {
-    await _ensureInitialized();
-    await _highlightsBox!.delete(id);
+    _highlights.remove(id);
     return 1;
   }
 
   Future<List<ReadingHistoryData>> getReadingHistory() async {
-    await _ensureInitialized();
-    final history = _readingHistoryBox!.values.map((map) {
-      final data = Map<String, dynamic>.from(map);
+    final history = _readingHistory.values.map((data) {
       return ReadingHistoryData(
         id: data['id'] as int,
         book: data['book'] as String,
@@ -280,7 +338,7 @@ class AppDatabase {
         (r) =>
             r.book == book && r.chapter == chapter && r.versionId == versionId,
       );
-    } catch (e) {
+    } catch (_) {
       return null;
     }
   }
@@ -292,47 +350,218 @@ class AppDatabase {
     required DateTime lastRead,
     required int versesRead,
   }) async {
-    await _ensureInitialized();
     final existing = await getLastRead(book, chapter, versionId);
     if (existing != null) {
-      await _readingHistoryBox!.put(existing.id, {
+      _readingHistory[existing.id] = {
         'id': existing.id,
         'book': book,
         'chapter': chapter,
         'versionId': versionId,
         'lastRead': lastRead.toIso8601String(),
         'versesRead': versesRead,
-      });
+      };
       return existing.id;
     }
     final id = _nextId('reading_history');
-    await _readingHistoryBox!.put(id, {
+    _readingHistory[id] = {
       'id': id,
       'book': book,
       'chapter': chapter,
       'versionId': versionId,
       'lastRead': lastRead.toIso8601String(),
       'versesRead': versesRead,
-    });
+    };
     return id;
   }
 
   Future<String?> getSetting(String key) async {
-    await _ensureInitialized();
-    final data = _userSettingsBox!.get(key);
-    if (data != null) {
-      return data['value'] as String?;
-    }
-    return null;
+    return _userSettings[key];
+  }
+
+  Future<Map<String, String>> getAllSettings() async {
+    return Map<String, String>.from(_userSettings);
   }
 
   Future<int> setSetting(String key, String value) async {
-    await _ensureInitialized();
-    await _userSettingsBox!.put(key, {
-      'key': key,
-      'value': value,
-      'lastModified': DateTime.now().toIso8601String(),
-    });
+    _userSettings[key] = value;
+    return 1;
+  }
+
+  Future<int> deleteSetting(String key) async {
+    _userSettings.remove(key);
+    return 1;
+  }
+
+  Future<List<String>> getInstalledDatabases() async {
+    return _installedDatabases.keys.toList();
+  }
+
+  Future<bool> isDatabaseInstalled(String name) async {
+    return _installedDatabases.containsKey(name);
+  }
+
+  Future<int> addInstalledDatabase(String name, [DateTime? installedAt]) async {
+    _installedDatabases[name] = installedAt ?? DateTime.now();
+    return 1;
+  }
+
+  Future<int> removeInstalledDatabase(String name) async {
+    _installedDatabases.remove(name);
+    return 1;
+  }
+
+  Future<DbAppStreak?> getStreak(String id) async {
+    return _appStreaks[id];
+  }
+
+  Future<int> saveStreak(
+    String id,
+    int current,
+    int longest,
+    String? lastActiveDate,
+  ) async {
+    _appStreaks[id] = DbAppStreak(
+      id: id,
+      currentStreak: current,
+      longestStreak: longest,
+      lastActiveDate: lastActiveDate,
+    );
+    return 1;
+  }
+
+  Future<List<DbReadingPlan>> getAllReadingPlans() async {
+    return _readingPlans.values.toList();
+  }
+
+  Future<DbReadingPlan?> getReadingPlan(String id) async {
+    return _readingPlans[id];
+  }
+
+  Future<int> insertOrUpdateReadingPlan(dynamic plan) async {
+    final p = plan is DbReadingPlan
+        ? plan
+        : DbReadingPlan(
+            id: plan.id.value,
+            name: plan.name.value,
+            type: plan.type.value,
+            startDate: plan.startDate.value,
+            endDate: plan.endDate.value,
+            books: plan.books.value,
+            createdAt: plan.createdAt.value,
+            reminderEnabled: plan.reminderEnabled.value,
+            reminderHour: plan.reminderHour.value,
+            reminderMinute: plan.reminderMinute.value,
+          );
+    _readingPlans[p.id] = p;
+    return 1;
+  }
+
+  Future<int> deleteReadingPlan(String id) async {
+    _readingPlans.remove(id);
+    _readingPlanAssignments.removeWhere((a) => a.planId == id);
+    return 1;
+  }
+
+  Future<List<DbReadingPlanAssignment>> getAssignmentsForPlan(
+    String planId,
+  ) async {
+    return _readingPlanAssignments.where((a) => a.planId == planId).toList();
+  }
+
+  Future<void> replaceAssignmentsForPlan(
+    String planId,
+    List<dynamic> assignments,
+  ) async {
+    _readingPlanAssignments.removeWhere((a) => a.planId == planId);
+    for (final a in assignments) {
+      if (a is DbReadingPlanAssignment) {
+        _readingPlanAssignments.add(a);
+      } else {
+        _readingPlanAssignments.add(
+          DbReadingPlanAssignment(
+            id: _nextId('assignment'),
+            planId: a.planId.value,
+            date: a.date.value,
+            book: a.book.value,
+            chapter: a.chapter.value,
+            status: a.status.value,
+          ),
+        );
+      }
+    }
+  }
+
+  Future<int> updateAssignmentStatus({
+    required String planId,
+    required DateTime date,
+    required String book,
+    required int chapter,
+    required String status,
+  }) async {
+    for (int i = 0; i < _readingPlanAssignments.length; i++) {
+      final a = _readingPlanAssignments[i];
+      if (a.planId == planId &&
+          a.date == date &&
+          a.book == book &&
+          a.chapter == chapter) {
+        _readingPlanAssignments[i] = DbReadingPlanAssignment(
+          id: a.id,
+          planId: a.planId,
+          date: a.date,
+          book: a.book,
+          chapter: a.chapter,
+          status: status,
+        );
+        return 1;
+      }
+    }
+    return 0;
+  }
+
+  Future<int> deleteAssignmentsForPlan(String planId) async {
+    _readingPlanAssignments.removeWhere((a) => a.planId == planId);
+    return 1;
+  }
+
+  Future<List<DbReadingPlanRecord>> getAllReadingPlanRecords() async {
+    final list = _readingPlanRecords.values.toList();
+    list.sort((a, b) => a.date.compareTo(b.date));
+    return list;
+  }
+
+  Future<int> insertOrUpdateReadingPlanRecord(dynamic record) async {
+    final r = record is DbReadingPlanRecord
+        ? record
+        : DbReadingPlanRecord(
+            date: record.date.value,
+            chaptersRead: record.chaptersRead.value,
+            planChaptersCompleted: record.planChaptersCompleted.value,
+          );
+    _readingPlanRecords[r.date] = r;
+    return 1;
+  }
+
+  Future<DbMigrationJournal?> getMigrationRecord(String dataGroup) async {
+    return _migrationJournal[dataGroup];
+  }
+
+  Future<List<DbMigrationJournal>> getAllMigrationRecords() async {
+    return _migrationJournal.values.toList();
+  }
+
+  Future<int> recordMigrationProgress({
+    required String dataGroup,
+    required int recordsMigrated,
+    required String status,
+    String? errorMessage,
+  }) async {
+    _migrationJournal[dataGroup] = DbMigrationJournal(
+      dataGroup: dataGroup,
+      recordsMigrated: recordsMigrated,
+      migratedAt: DateTime.now(),
+      status: status,
+      errorMessage: errorMessage,
+    );
     return 1;
   }
 }
