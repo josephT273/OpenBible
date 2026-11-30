@@ -1,10 +1,8 @@
 import 'package:flutter/material.dart';
-import 'package:hive_flutter/hive_flutter.dart';
+import 'package:openbible/services/settings_service.dart';
 import 'package:openbible/theme/colors.dart';
 
 class FontSettingsProvider extends ChangeNotifier {
-  late Box settings;
-
   String _fontFamily = 'Batangas';
   double _fontSize = 16.0;
   FontWeight _fontWeight = FontWeight.normal;
@@ -31,26 +29,27 @@ class FontSettingsProvider extends ChangeNotifier {
   static const double minFontSize = 12.0;
   static const double maxFontSize = 24.0;
 
+  SettingsService get _settings => SettingsService.instance;
+
   FontSettingsProvider() {
     initialize();
   }
 
-  Future<void> initialize() async {
-    settings = await Hive.openBox('settings');
+  void initialize() {
     _loadSettings();
   }
 
   void _loadSettings() {
-    _fontFamily = settings.get('fontFamily', defaultValue: 'Batangas');
-    _fontSize = settings.get('fontSize', defaultValue: 16.0).toDouble();
-    final weightValue = settings.get('fontWeight', defaultValue: 400);
+    _fontFamily = _settings.getString('fontFamily') ?? 'Batangas';
+    _fontSize = _settings.getDouble('fontSize', 16.0);
+    final weightValue = _settings.getInt('fontWeight', 400);
     _fontWeight = FontWeight.values.firstWhere(
       (w) => w.value == weightValue - 100,
       orElse: () => FontWeight.normal,
     );
-    final colorValue = settings.get(
+    final colorValue = _settings.getInt(
       'bookmarkColor',
-      defaultValue: kBookmarkBlue.toARGB32(),
+      kBookmarkBlue.toARGB32(),
     );
     _bookmarkColor = Color(colorValue);
     notifyListeners();
@@ -69,7 +68,7 @@ class FontSettingsProvider extends ChangeNotifier {
   void setFontFamily(String family) {
     if (_fontFamily != family) {
       _fontFamily = family;
-      settings.put('fontFamily', family);
+      _settings.put('fontFamily', family);
       notifyListeners();
     }
   }
@@ -77,7 +76,7 @@ class FontSettingsProvider extends ChangeNotifier {
   void setFontSize(double size) {
     if (_fontSize != size) {
       _fontSize = size.clamp(minFontSize, maxFontSize);
-      settings.put('fontSize', _fontSize);
+      _settings.put('fontSize', _fontSize);
       notifyListeners();
     }
   }
@@ -91,13 +90,13 @@ class FontSettingsProvider extends ChangeNotifier {
   }
 
   void saveFontSize() {
-    settings.put('fontSize', _fontSize);
+    _settings.put('fontSize', _fontSize);
   }
 
   void setFontWeight(FontWeight weight) {
     if (_fontWeight != weight) {
       _fontWeight = weight;
-      settings.put('fontWeight', weight.value + 100);
+      _settings.put('fontWeight', weight.value + 100);
       notifyListeners();
     }
   }
@@ -105,7 +104,7 @@ class FontSettingsProvider extends ChangeNotifier {
   void setBookmarkColor(Color color) {
     if (_bookmarkColor != color) {
       _bookmarkColor = color;
-      settings.put('bookmarkColor', color.toARGB32());
+      _settings.put('bookmarkColor', color.toARGB32());
       notifyListeners();
     }
   }

@@ -1,7 +1,10 @@
+import 'dart:convert';
+import 'package:drift/drift.dart' as drift;
 import 'package:flutter/foundation.dart';
-import 'package:hive_flutter/hive_flutter.dart';
+import 'package:openbible/database/app_database.dart';
 import 'package:openbible/models/reading_plan.dart';
 import 'package:openbible/services/notification_service.dart';
+import 'package:openbible/services/settings_service.dart';
 import 'package:openbible/utils/bible_loader.dart';
 
 class ReadingPlanProvider extends ChangeNotifier {
@@ -10,6 +13,8 @@ class ReadingPlanProvider extends ChangeNotifier {
   final List<ReadingRecord> _records = [];
   ReadingStats _cachedStats = const ReadingStats();
   bool _statsDirty = true;
+
+  AppDatabase get _db => AppDatabase.instance;
 
   List<ReadingPlan> get plans => List.unmodifiable(_plans);
   List<ReadingRecord> get records => List.unmodifiable(_records);
@@ -24,81 +29,84 @@ class ReadingPlanProvider extends ChangeNotifier {
   // ─── Load / Init ───────────────────────────────────────────────────────────
 
   Future<void> load() async {
-    await _migrateLegacyStreak();
     await _loadPlans();
     await _loadRecords();
     await _detectMissedEntries();
     notifyListeners();
   }
 
-  Future<void> _migrateLegacyStreak() async {
-    final settings = await Hive.openBox('settings');
-    final oldStreak = settings.get('readingStreak') as int?;
-    final oldDate = settings.get('lastReadDate') as String?;
-    if (oldStreak != null || oldDate != null) {
-      final streakBox = await Hive.openBox('reading_streak');
-      if (streakBox.get('streak') == null && oldStreak != null) {
-        await streakBox.put('streak', oldStreak);
-      }
-      if (streakBox.get('lastReadDate') == null && oldDate != null) {
-        await streakBox.put('lastReadDate', oldDate);
-      }
-      await settings.delete('readingStreak');
-      await settings.delete('lastReadDate');
-    }
-  }
-
   Future<void> _loadPlans() async {
-    final box = await Hive.openBox('reading_plans');
-    final raw = box.get('plans') as List? ?? [];
-    _plans = raw.map((e) {
-      if (e is ReadingPlan) return e;
-      final map = Map<String, dynamic>.from(e as Map);
+    final dbPlans = await _db.getAllReadingPlans();
+    _plans = dbPlans.map((p) {
+      List<String> books = [];
       try {
-        return ReadingPlan.fromJson(map);
-      } catch (_) {
-        return null;
-      }
-    }).whereType<ReadingPlan>().toList();
+        books = (jsonDecode(p.books) as List).cast<String>();
+      } catch (_) {}
+      return ReadingPlan(
+        id: p.id,
+        name: p.name,
+        type: ScheduleType.values.firstWhere(
+          (e) => e.name == p.type,
+          orElse: () => ScheduleType.daily,
+        ),
+        startDate: p.startDate,
+        endDate: p.endDate,
+        books: books,
+        createdAt: p.createdAt,
+        reminderEnabled: p.reminderEnabled,
+        reminderHour: p.reminderHour,
+        reminderMinute: p.reminderMinute,
+      );
+    }).toList();
 
-    final entryBox = await Hive.openBox('reading_assignments');
     for (final plan in _plans) {
-      final rawList = entryBox.get('assignments_${plan.id}') as List? ?? [];
-      final entries = rawList.map((e) {
-        if (e is ScheduleEntry) return e;
-        try {
-          return ScheduleEntry.fromJson(Map<String, dynamic>.from(e as Map));
-        } catch (_) {
-          return null;
-        }
-      }).whereType<ScheduleEntry>().toList();
+      final dbAssignments = await _db.getAssignmentsForPlan(plan.id);
+      final entries = dbAssignments.map((a) {
+        return ScheduleEntry(
+          planId: a.planId,
+          date: a.date,
+          book: a.book,
+          chapter: a.chapter,
+          status: EntryStatus.values.firstWhere(
+            (e) => e.name == a.status,
+            orElse: () => EntryStatus.pending,
+          ),
+        );
+      }).toList();
       _entries[plan.id] = entries;
     }
   }
 
   Future<void> _loadRecords() async {
-    final box = await Hive.openBox('reading_history');
-    final raw = box.get('records') as List? ?? [];
+    final dbRecords = await _db.getAllReadingPlanRecords();
     _records.clear();
-    for (final e in raw) {
-      try {
-        _records.add(ReadingRecord.fromJson(Map<String, dynamic>.from(e as Map)));
-      } catch (_) {}
+    for (final r in dbRecords) {
+      _records.add(ReadingRecord(
+        date: r.date,
+        chaptersRead: r.chaptersRead,
+        planChaptersCompleted: r.planChaptersCompleted,
+      ));
     }
     _records.sort((a, b) => a.date.compareTo(b.date));
   }
 
   Future<void> _saveRecords() async {
-    final box = await Hive.openBox('reading_history');
-    await box.put('records', _records.map((r) => r.toJson()).toList());
+    for (final r in _records) {
+      await _db.insertOrUpdateReadingPlanRecord(
+        ReadingPlanRecordsCompanion(
+          date: drift.Value(r.date),
+          chaptersRead: drift.Value(r.chaptersRead),
+          planChaptersCompleted: drift.Value(r.planChaptersCompleted),
+        ),
+      );
+    }
   }
 
   // ─── Schedule Validation ───────────────────────────────────────────────────
 
   Future<List<BookChapterInfo>> getBookChapterInfo(List<String> books) async {
-    final settingsBox = await Hive.openBox('settings');
     final lastVersion =
-        settingsBox.get('lastVersion') as String? ?? 'KJV.sqlite';
+        SettingsService.instance.getString('lastVersion') ?? 'KJV.sqlite';
     final dbName =
         lastVersion.endsWith('.sqlite') ? lastVersion : '$lastVersion.sqlite';
 
@@ -216,17 +224,24 @@ class ReadingPlanProvider extends ChangeNotifier {
     );
 
     _plans.add(plan);
-    final box = await Hive.openBox('reading_plans');
-    await box.put('plans', _plans.map((p) => p.toJson()).toList());
+    await _db.insertOrUpdateReadingPlan(
+      ReadingPlansCompanion(
+        id: drift.Value(plan.id),
+        name: drift.Value(plan.name),
+        type: drift.Value(plan.type.name),
+        startDate: drift.Value(plan.startDate),
+        endDate: drift.Value(plan.endDate),
+        books: drift.Value(jsonEncode(plan.books)),
+        createdAt: drift.Value(plan.createdAt),
+        reminderEnabled: drift.Value(plan.reminderEnabled),
+        reminderHour: drift.Value(plan.reminderHour),
+        reminderMinute: drift.Value(plan.reminderMinute),
+      ),
+    );
 
     final entries = await _generateEntries(plan);
     _entries[id] = entries;
-
-    final entryBox = await Hive.openBox('reading_assignments');
-    await entryBox.put(
-      'assignments_$id',
-      entries.map((e) => e.toJson()).toList(),
-    );
+    await _saveEntries(id);
 
     if (plan.reminderEnabled) {
       try {
@@ -544,10 +559,8 @@ class ReadingPlanProvider extends ChangeNotifier {
 
     _plans.removeWhere((p) => p.id == planId);
     _entries.remove(planId);
-    final box = await Hive.openBox('reading_plans');
-    await box.put('plans', _plans.map((p) => p.toJson()).toList());
-    final entryBox = await Hive.openBox('reading_assignments');
-    await entryBox.delete('assignments_$planId');
+    await _db.deleteReadingPlan(planId);
+    await _db.deleteAssignmentsForPlan(planId);
     _markStatsDirty();
     notifyListeners();
   }
@@ -593,8 +606,20 @@ class ReadingPlanProvider extends ChangeNotifier {
       await _saveEntries(planId);
     }
 
-    final box = await Hive.openBox('reading_plans');
-    await box.put('plans', _plans.map((p) => p.toJson()).toList());
+    await _db.insertOrUpdateReadingPlan(
+      ReadingPlansCompanion(
+        id: drift.Value(updated.id),
+        name: drift.Value(updated.name),
+        type: drift.Value(updated.type.name),
+        startDate: drift.Value(updated.startDate),
+        endDate: drift.Value(updated.endDate),
+        books: drift.Value(jsonEncode(updated.books)),
+        createdAt: drift.Value(updated.createdAt),
+        reminderEnabled: drift.Value(updated.reminderEnabled),
+        reminderHour: drift.Value(updated.reminderHour),
+        reminderMinute: drift.Value(updated.reminderMinute),
+      ),
+    );
     _markStatsDirty();
     notifyListeners();
 
@@ -632,8 +657,20 @@ class ReadingPlanProvider extends ChangeNotifier {
     );
 
     _plans[index] = updated;
-    final box = await Hive.openBox('reading_plans');
-    await box.put('plans', _plans.map((p) => p.toJson()).toList());
+    await _db.insertOrUpdateReadingPlan(
+      ReadingPlansCompanion(
+        id: drift.Value(updated.id),
+        name: drift.Value(updated.name),
+        type: drift.Value(updated.type.name),
+        startDate: drift.Value(updated.startDate),
+        endDate: drift.Value(updated.endDate),
+        books: drift.Value(jsonEncode(updated.books)),
+        createdAt: drift.Value(updated.createdAt),
+        reminderEnabled: drift.Value(updated.reminderEnabled),
+        reminderHour: drift.Value(updated.reminderHour),
+        reminderMinute: drift.Value(updated.reminderMinute),
+      ),
+    );
     notifyListeners();
 
     final ns = NotificationService.instance;
@@ -649,10 +686,15 @@ class ReadingPlanProvider extends ChangeNotifier {
   Future<void> _saveEntries(String planId) async {
     final entries = _entries[planId];
     if (entries == null) return;
-    final entryBox = await Hive.openBox('reading_assignments');
-    await entryBox.put(
-      'assignments_$planId',
-      entries.map((e) => e.toJson()).toList(),
-    );
+    final companions = entries.map((e) {
+      return ReadingPlanAssignmentsCompanion(
+        planId: drift.Value(planId),
+        date: drift.Value(e.date),
+        book: drift.Value(e.book),
+        chapter: drift.Value(e.chapter),
+        status: drift.Value(e.status.name),
+      );
+    }).toList();
+    await _db.replaceAssignmentsForPlan(planId, companions);
   }
 }

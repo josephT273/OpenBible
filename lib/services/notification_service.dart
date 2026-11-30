@@ -1,9 +1,11 @@
 import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
+import 'dart:convert';
 import 'package:flutter_timezone/flutter_timezone.dart';
-import 'package:hive_flutter/hive_flutter.dart';
+import 'package:openbible/database/app_database.dart';
 import 'package:openbible/models/reading_plan.dart';
+import 'package:openbible/services/settings_service.dart';
 import 'package:openbible/utils/daily_verse_io.dart'
     if (dart.library.html) 'package:openbible/utils/daily_verse_web_stub.dart';
 import 'package:timezone/data/latest.dart' as tz;
@@ -164,32 +166,28 @@ class NotificationService {
 
   // ─── Settings ───────────────────────────────────────────────────────────────
 
-  Future<Box> _getSettingsBox() => Hive.openBox('settings');
+  SettingsService get _settings => SettingsService.instance;
 
   Future<bool> isNotificationEnabled() async {
-    final box = await _getSettingsBox();
-    return box.get(_enabledKey, defaultValue: false) as bool;
+    return _settings.getBool(_enabledKey, false);
   }
 
   Future<({int hour, int minute})> getNotificationTime() async {
-    final box = await _getSettingsBox();
-    final hour = box.get(_hourKey, defaultValue: 7) as int;
-    final minute = box.get(_minuteKey, defaultValue: 0) as int;
+    final hour = _settings.getInt(_hourKey, 7);
+    final minute = _settings.getInt(_minuteKey, 0);
     return (hour: hour, minute: minute);
   }
 
   Future<void> setNotificationEnabled(bool enabled) async {
-    final box = await _getSettingsBox();
-    await box.put(_enabledKey, enabled);
+    await _settings.put(_enabledKey, enabled);
   }
 
   Future<void> setNotificationTime({
     required int hour,
     required int minute,
   }) async {
-    final box = await _getSettingsBox();
-    await box.put(_hourKey, hour);
-    await box.put(_minuteKey, minute);
+    await _settings.put(_hourKey, hour);
+    await _settings.put(_minuteKey, minute);
   }
 
   // ─── Time Conversion ────────────────────────────────────────────────────────
@@ -359,8 +357,7 @@ class NotificationService {
     }
 
     if (anyScheduled) {
-      final box = await _getSettingsBox();
-      await box.put(_scheduledKey, true);
+      await _settings.put(_scheduledKey, true);
       debugPrint(
         'Daily verse notifications scheduled for next 7 days at '
         '${time.hour.toString().padLeft(2, '0')}:${time.minute.toString().padLeft(2, '0')}',
@@ -378,16 +375,14 @@ class NotificationService {
       await _plugin.cancel(
         id: 1000,
       ); // Also cancel legacy ID 1000 if previously scheduled
-      final box = await _getSettingsBox();
-      await box.put(_scheduledKey, false);
+      await _settings.put(_scheduledKey, false);
     } catch (e) {
       debugPrint('Error cancelling notification: $e');
     }
   }
 
   Future<bool> isNotificationScheduled() async {
-    final box = await _getSettingsBox();
-    return box.get(_scheduledKey, defaultValue: false) as bool;
+    return _settings.getBool(_scheduledKey, false);
   }
 
   // ─── Reading Plan Notification ──────────────────────────────────────────────
@@ -466,12 +461,28 @@ class NotificationService {
 
   Future<void> rescheduleReadingPlanNotifications() async {
     try {
-      final box = await Hive.openBox('reading_plans');
-      final raw = box.get('plans') as List? ?? [];
-      for (final item in raw) {
+      final dbPlans = await AppDatabase.instance.getAllReadingPlans();
+      for (final p in dbPlans) {
         try {
-          final map = Map<String, dynamic>.from(item as Map);
-          final plan = ReadingPlan.fromJson(map);
+          List<String> books = [];
+          try {
+            books = (jsonDecode(p.books) as List).cast<String>();
+          } catch (_) {}
+          final plan = ReadingPlan(
+            id: p.id,
+            name: p.name,
+            type: ScheduleType.values.firstWhere(
+              (e) => e.name == p.type,
+              orElse: () => ScheduleType.daily,
+            ),
+            startDate: p.startDate,
+            endDate: p.endDate,
+            books: books,
+            createdAt: p.createdAt,
+            reminderEnabled: p.reminderEnabled,
+            reminderHour: p.reminderHour,
+            reminderMinute: p.reminderMinute,
+          );
           if (plan.reminderEnabled) {
             await scheduleReadingPlanNotification(plan);
           } else {

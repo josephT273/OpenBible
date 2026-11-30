@@ -2,12 +2,12 @@ import 'dart:convert';
 import 'dart:io' show Platform;
 
 import 'package:flutter/material.dart';
-import 'package:hive_flutter/hive_flutter.dart';
 import 'package:http/http.dart' as http;
 import 'package:openbible/home_page.dart';
 import 'package:openbible/models/update_info.dart';
 import 'package:openbible/providers/reading_mode_provider.dart';
 import 'package:openbible/services/database_registry_service.dart';
+import 'package:openbible/services/settings_service.dart';
 import 'package:openbible/services/walkthrough_service.dart';
 import 'package:openbible/theme/app_theme.dart';
 import 'package:openbible/theme/font_settings_provider.dart';
@@ -56,9 +56,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
     }
   }
 
-  Future<void> _loadBetaMode() async {
-    final box = await Hive.openBox('settings');
-    final enabled = box.get('beta_tester_mode', defaultValue: false) as bool;
+  void _loadBetaMode() {
+    final enabled =
+        SettingsService.instance.getBool('beta_tester_mode', false);
     if (mounted) setState(() => testerModeEnabled = enabled);
   }
 
@@ -251,9 +251,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     setState(() {
                       testerModeEnabled = value;
                     });
-                    Hive.openBox(
-                      'settings',
-                    ).then((box) => box.put('beta_tester_mode', value));
+                    SettingsService.instance.put('beta_tester_mode', value);
                   },
                 ),
               ],
@@ -497,7 +495,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           _buildRow(
             icon: Icons.sync_alt_rounded,
             title: 'Backup, Export & Share',
-            subtitle: 'Share Bibles & resources, export/import databases & Hive data',
+            subtitle: 'Share Bibles & resources, export/import databases & app data',
             onTap: () => Navigator.pushNamed(context, AppRoutes.backup),
           ),
           Container(height: 0.5, color: context.appThemeColors.divider),

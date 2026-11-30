@@ -1,9 +1,9 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:hive_flutter/hive_flutter.dart';
 import 'package:openbible/home_page.dart';
 import 'package:openbible/providers/bible_provider.dart';
+import 'package:openbible/services/settings_service.dart';
 import 'package:openbible/theme/app_theme.dart';
 import 'package:openbible/utils/daily_verse.dart';
 import 'package:openbible/widgets/app_card.dart';
@@ -82,11 +82,11 @@ class _DailyVerseWidgetState extends State<DailyVerseWidget>
     final chapter = int.tryParse(chapterStr) ?? 1;
 
     final bp = context.read<BibleProvider>();
-    final box = await Hive.openBox('settings');
-    await box.put('lastVersion', bp.currentVersion?.file ?? 'KJV.sqlite');
-    await box.put('lastBook', bookTitle);
-    await box.put('lastChapter', chapter);
-    await box.put('lastVerse', verseNum);
+    final settings = SettingsService.instance;
+    await settings.put('lastVersion', bp.currentVersion?.file ?? 'KJV.sqlite');
+    await settings.put('lastBook', bookTitle);
+    await settings.put('lastChapter', chapter);
+    await settings.put('lastVerse', verseNum);
 
     bp.triggerNavigation(bookId, chapter, verseNum);
     if (mounted) HomePageState.of(context)?.goToBible();

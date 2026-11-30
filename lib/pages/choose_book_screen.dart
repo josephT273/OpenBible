@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:hive_flutter/hive_flutter.dart';
 import 'package:openbible/providers/bible_provider.dart';
+import 'package:openbible/services/settings_service.dart';
 import 'package:openbible/theme/app_theme.dart';
 import 'package:openbible/theme/tokens.dart';
 import 'package:openbible/utils/app_routes.dart';
@@ -66,13 +66,13 @@ class _ChooseBookScreenState extends State<ChooseBookScreen> {
     }
 
     if (initialBookId == null) {
-      final box = await Hive.openBox('settings');
+      final settings = SettingsService.instance;
       final versionFile =
           context.read<BibleProvider>().currentVersion?.file ?? '';
       final rawBook =
-          box.get('lastBook_$versionFile') ?? box.get('lastBook');
+          settings.get('lastBook_$versionFile') ?? settings.get('lastBook');
       final rawChapter =
-          box.get('lastChapter_$versionFile') ?? box.get('lastChapter');
+          settings.get('lastChapter_$versionFile') ?? settings.get('lastChapter');
       if (rawBook is int) {
         initialBookId = rawBook;
       } else if (rawBook is String && rawBook.isNotEmpty) {
@@ -237,12 +237,12 @@ class _ChooseBookScreenState extends State<ChooseBookScreen> {
     if (currentVersionFile != _initialVersionFile) {
       final bookKey = _initialBookId ?? 1;
       final chapter = _initialChapter ?? _selectedChapter;
-      final bookBox = await Hive.openBox("settings");
-      await bookBox.put("lastVersion", currentVersionFile);
-      await bookBox.put("lastBook", bookKey);
-      await bookBox.put("lastChapter", chapter);
-      await bookBox.put("lastBook_$currentVersionFile", bookKey);
-      await bookBox.put("lastChapter_$currentVersionFile", chapter);
+      final settings = SettingsService.instance;
+      await settings.put("lastVersion", currentVersionFile);
+      await settings.put("lastBook", bookKey);
+      await settings.put("lastChapter", chapter);
+      await settings.put("lastBook_$currentVersionFile", bookKey);
+      await settings.put("lastChapter_$currentVersionFile", chapter);
       if (mounted) {
         Navigator.pop(context, {
           "bookFile": bookKey,

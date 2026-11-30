@@ -1,5 +1,5 @@
 import 'package:flutter/foundation.dart';
-import 'package:hive_flutter/hive_flutter.dart';
+import 'package:openbible/services/settings_service.dart';
 import 'package:wakelock_plus/wakelock_plus.dart';
 
 class ReadingModeProvider extends ChangeNotifier {
@@ -15,11 +15,12 @@ class ReadingModeProvider extends ChangeNotifier {
     _loadSettings();
   }
 
+  SettingsService get _settings => SettingsService.instance;
+
   Future<void> _loadSettings() async {
-    final box = await Hive.openBox('settings');
-    _isReadingMode = box.get('readingMode', defaultValue: false);
-    _hideStatusBar = box.get('readingModeHideStatusBar', defaultValue: false);
-    _hideNavigation = box.get('readingModeHideNavigation', defaultValue: false);
+    _isReadingMode = _settings.getBool('readingMode', false);
+    _hideStatusBar = _settings.getBool('readingModeHideStatusBar', false);
+    _hideNavigation = _settings.getBool('readingModeHideNavigation', false);
     if (_isReadingMode) {
       await WakelockPlus.enable();
     }
@@ -28,8 +29,7 @@ class ReadingModeProvider extends ChangeNotifier {
 
   Future<void> toggleReadingMode() async {
     _isReadingMode = !_isReadingMode;
-    final box = await Hive.openBox('settings');
-    await box.put('readingMode', _isReadingMode);
+    await _settings.put('readingMode', _isReadingMode);
     if (_isReadingMode) {
       await WakelockPlus.enable();
     } else {
@@ -40,15 +40,13 @@ class ReadingModeProvider extends ChangeNotifier {
 
   Future<void> setHideStatusBar(bool value) async {
     _hideStatusBar = value;
-    final box = await Hive.openBox('settings');
-    await box.put('readingModeHideStatusBar', value);
+    await _settings.put('readingModeHideStatusBar', value);
     notifyListeners();
   }
 
   Future<void> setHideNavigation(bool value) async {
     _hideNavigation = value;
-    final box = await Hive.openBox('settings');
-    await box.put('readingModeHideNavigation', value);
+    await _settings.put('readingModeHideNavigation', value);
     notifyListeners();
   }
 }

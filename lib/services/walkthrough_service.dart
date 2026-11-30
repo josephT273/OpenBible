@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:hive_flutter/hive_flutter.dart';
 import 'package:openbible/models/walkthrough_step.dart';
+import 'package:openbible/services/settings_service.dart';
 import 'package:openbible/widgets/walkthrough_overlay.dart';
 
 /// Metadata for registered walkthrough tours, used for replay and settings management.
@@ -21,7 +21,6 @@ class WalkthroughTourInfo {
 /// Central service managing in-app feature walkthroughs, local persistence,
 /// and smooth spotlight overlay presentation.
 class WalkthroughService {
-  static const String _boxName = 'settings';
   static const String _prefix = 'walkthrough_completed_';
 
   /// Predefined feature tour identifiers.
@@ -49,36 +48,32 @@ class WalkthroughService {
   /// Whether a feature walkthrough is currently displayed on screen.
   static bool get isRunning => _activeEntry != null;
 
-  static Future<Box> _getBox() => Hive.openBox(_boxName);
+  static SettingsService get _settings => SettingsService.instance;
 
   /// Checks if the given feature walkthrough has already been completed or skipped.
   static Future<bool> isCompleted(String featureId) async {
-    final box = await _getBox();
-    return (box.get('$_prefix$featureId', defaultValue: false) as bool);
+    return _settings.getBool('$_prefix$featureId', false);
   }
 
   /// Marks the walkthrough as completed so it will not auto-trigger again.
   static Future<void> markCompleted(String featureId) async {
-    final box = await _getBox();
-    await box.put('$_prefix$featureId', true);
+    await _settings.put('$_prefix$featureId', true);
   }
 
   /// Resets the completion status for a specific feature walkthrough.
   static Future<void> reset(String featureId) async {
-    final box = await _getBox();
-    await box.put('$_prefix$featureId', false);
+    await _settings.put('$_prefix$featureId', false);
   }
 
   /// Resets all feature walkthroughs so they will show again on next screen visit.
   static Future<void> resetAll() async {
-    final box = await _getBox();
     for (final tour in availableTours) {
-      await box.put('$_prefix${tour.id}', false);
+      await _settings.put('$_prefix${tour.id}', false);
     }
     // Also scan all keys with prefix
-    for (final key in box.keys) {
-      if (key is String && key.startsWith(_prefix)) {
-        await box.put(key, false);
+    for (final key in _settings.keys) {
+      if (key.startsWith(_prefix)) {
+        await _settings.put(key, false);
       }
     }
   }

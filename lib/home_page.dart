@@ -1,13 +1,13 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:hive_flutter/hive_flutter.dart';
 import 'package:openbible/pages/bible_screen.dart';
 import 'package:openbible/pages/home_screen.dart';
 import 'package:openbible/pages/notes_screen.dart';
 import 'package:openbible/pages/search_screen.dart';
 import 'package:openbible/pages/settings_screen.dart';
 import 'package:openbible/providers/bible_provider.dart';
+import 'package:openbible/services/settings_service.dart';
 import 'package:openbible/services/notification_service.dart';
 import 'package:openbible/services/walkthrough_service.dart';
 import 'package:openbible/theme/app_theme.dart';
@@ -148,9 +148,9 @@ class HomePageState extends State<HomePage> {
     super.dispose();
   }
 
-  Future<void> _loadBetaMode() async {
-    final box = await Hive.openBox('settings');
-    final enabled = box.get('beta_tester_mode', defaultValue: false) as bool;
+  void _loadBetaMode() {
+    final enabled =
+        SettingsService.instance.getBool('beta_tester_mode', false);
     if (mounted) setState(() => _isBetaTester = enabled);
   }
 

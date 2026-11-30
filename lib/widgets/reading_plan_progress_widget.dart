@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
-import 'package:hive_flutter/hive_flutter.dart';
 import 'package:openbible/home_page.dart';
 import 'package:openbible/models/reading_plan.dart';
 import 'package:openbible/providers/app_streak_provider.dart';
 import 'package:openbible/providers/reading_plan_provider.dart';
+import 'package:openbible/services/settings_service.dart';
 import 'package:openbible/utils/app_routes.dart';
 import 'package:openbible/theme/app_theme.dart';
 import 'package:openbible/widgets/app_card.dart';
@@ -190,9 +190,9 @@ class ReadingPlanProgressWidget extends StatelessWidget {
                 child: InkWell(
                   borderRadius: BorderRadius.circular(8),
                   onTap: () async {
-                    final box = await Hive.openBox('settings');
-                    await box.put('lastBook', entry.book);
-                    await box.put('lastChapter', entry.chapter);
+                    final settings = SettingsService.instance;
+                    await settings.put('lastBook', entry.book);
+                    await settings.put('lastChapter', entry.chapter);
                     if (context.mounted) HomePageState.of(context)?.goToBible();
                   },
                   child: Container(

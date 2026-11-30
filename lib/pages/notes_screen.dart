@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
-import 'package:hive_flutter/hive_flutter.dart';
 import 'package:openbible/database/note_database.dart';
 import 'package:openbible/models/notes.dart';
 import 'package:openbible/models/verse_bookmark.dart';
 import 'package:openbible/providers/bible_provider.dart';
 import 'package:openbible/providers/verse_bookmark_provider.dart';
+import 'package:openbible/services/settings_service.dart';
 import 'package:openbible/theme/app_theme.dart';
 import 'package:openbible/theme/tokens.dart';
 import 'package:openbible/utils/app_routes.dart';
@@ -91,10 +91,10 @@ class _NotesScreenState extends State<NotesScreen> {
   }
 
   Future<void> _navigateToVerse(VerseBookmark bookmark) async {
-    final box = await Hive.openBox('settings');
-    await box.put('lastBook', bookmark.book);
-    await box.put('lastChapter', bookmark.chapter);
-    await box.put('lastVerse', bookmark.verse.toString());
+    final settings = SettingsService.instance;
+    await settings.put('lastBook', bookmark.book);
+    await settings.put('lastChapter', bookmark.chapter);
+    await settings.put('lastVerse', bookmark.verse.toString());
     if (mounted) {
       context.read<BibleProvider>().navigateToVerse(
         book: bookmark.book,

@@ -1,8 +1,8 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
-import 'package:hive_flutter/hive_flutter.dart';
 import 'package:openbible/home_page.dart';
 import 'package:openbible/providers/bible_provider.dart';
+import 'package:openbible/services/settings_service.dart';
 import 'package:openbible/theme/app_theme.dart';
 import 'package:openbible/theme/tokens.dart';
 import 'package:openbible/utils/bible_helper.dart';
@@ -112,7 +112,7 @@ class _SearchScreenState extends State<SearchScreen> {
       setState(() {
         _booksData = books;
         if (_currentBook == null || !_booksData.containsKey(_currentBook)) {
-          final val = Hive.box("settings").get("lastBook");
+          final val = SettingsService.instance.get("lastBook");
           if (val is int) {
             final entry = books.entries.firstWhere(
               (e) => (e.value['id'] as int?) == val,
@@ -142,22 +142,8 @@ class _SearchScreenState extends State<SearchScreen> {
   }
 
   void _loadCurrentBook() {
-    try {
-      final val = Hive.box("settings").get("lastBook");
-      if (val is String) _currentBook = val;
-    } catch (_) {
-      _loadCurrentBookAsync();
-    }
-  }
-
-  Future<void> _loadCurrentBookAsync() async {
-    final bookBox = await Hive.openBox("settings");
-    if (mounted) {
-      final val = bookBox.get("lastBook");
-      if (val is String) {
-        setState(() => _currentBook = val);
-      }
-    }
+    final val = SettingsService.instance.get("lastBook");
+    if (val is String) _currentBook = val;
   }
 
   Widget _highlightText(String text, String query, BuildContext context) {
@@ -561,14 +547,11 @@ class _SearchScreenState extends State<SearchScreen> {
     final provider = context.read<BibleProvider>();
     final versionFile = provider.currentVersion?.file ?? "KJV.sqlite";
     final bookId = await getBookId(book, versionFile);
-    final settingsBox = await Hive.openBox("settings");
-    await settingsBox.put(
-      "lastVersion",
-      versionFile,
-    );
-    await settingsBox.put("lastBook", book);
-    await settingsBox.put("lastChapter", chapter);
-    await settingsBox.put("lastVerse", verse['verse'] as String?);
+    final settings = SettingsService.instance;
+    await settings.put("lastVersion", versionFile);
+    await settings.put("lastBook", book);
+    await settings.put("lastChapter", chapter);
+    await settings.put("lastVerse", verse['verse'] as String?);
     provider.triggerNavigation(bookId ?? 0, chapter, verse['verse'] as String?);
     if (mounted) HomePageState.of(context)?.goToBible();
   }

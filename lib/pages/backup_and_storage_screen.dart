@@ -14,7 +14,7 @@ import 'package:openbible/widgets/app_top_bar.dart';
 import 'package:provider/provider.dart';
 
 /// Screen allowing users to:
-/// 1. Backup, share, and restore user data (Drift SQLite database + Hive boxes)
+/// 1. Backup, share, and restore user data (Drift SQLite database)
 /// 2. Share downloaded Bible SQLite files with friends or export to folder
 /// 3. Share downloaded Study Resource SQLite files with friends or export to folder
 /// 4. Bundle all downloaded offline resources into a single package for friends

@@ -1,27 +1,16 @@
-import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:hive_flutter/hive_flutter.dart';
 import 'package:openbible/providers/bible_provider.dart';
+import 'package:openbible/services/settings_service.dart';
 import 'package:openbible/utils/bible_versions.dart';
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
   group('BibleProvider', () {
     late BibleProvider provider;
-    late Directory tempDir;
-
-    setUpAll(() async {
-      tempDir = await Directory.systemTemp.createTemp('hive_test');
-      Hive.init(tempDir.path);
-    });
-
-    tearDownAll(() async {
-      await Hive.close();
-      if (await tempDir.exists()) {
-        await tempDir.delete(recursive: true);
-      }
-    });
 
     setUp(() {
+      SettingsService.instance.clearCache();
       provider = BibleProvider();
     });
 
@@ -46,7 +35,7 @@ void main() {
         file: 'bsb.sqlite',
         coverImage: '',
       );
-      provider.setCurrentVersion(testVersion);
+      await provider.setCurrentVersion(testVersion);
 
       final splitA = provider.getDefaultSplitA();
       expect(splitA.id, 'bsb');
@@ -67,17 +56,17 @@ void main() {
     });
 
     test('changeBibleVersion preserves current reading state', () async {
-      final settingsBox = await Hive.openBox('settings');
-      await settingsBox.put('lastBook', 19); // Psalms
-      await settingsBox.put('lastChapter', 23); // Chapter 23
+      final settings = SettingsService.instance;
+      await settings.put('lastBook', 19); // Psalms
+      await settings.put('lastChapter', 23); // Chapter 23
 
       await provider.changeBibleVersion('asv.sqlite');
 
-      expect(settingsBox.get('lastBook'), 19);
-      expect(settingsBox.get('lastChapter'), 23);
-      expect(settingsBox.get('lastVersion'), 'asv.sqlite');
-      expect(settingsBox.get('lastBook_asv.sqlite'), 19);
-      expect(settingsBox.get('lastChapter_asv.sqlite'), 23);
+      expect(settings.get('lastBook'), 19);
+      expect(settings.get('lastChapter'), 23);
+      expect(settings.get('lastVersion'), 'asv.sqlite');
+      expect(settings.get('lastBook_asv.sqlite'), 19);
+      expect(settings.get('lastChapter_asv.sqlite'), 23);
     });
   });
 }

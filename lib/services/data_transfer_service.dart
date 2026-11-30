@@ -3,7 +3,6 @@ import 'dart:io';
 import 'package:archive/archive.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/foundation.dart';
-import 'package:hive_flutter/hive_flutter.dart';
 import 'package:openbible/database/app_database.dart'
     if (dart.library.html) 'package:openbible/database/app_database_web.dart'
     as drift_db;
@@ -11,6 +10,7 @@ import 'package:openbible/database/note_database.dart';
 import 'package:openbible/models/notes.dart' as note_model;
 import 'package:openbible/services/database_registry_service.dart';
 import 'package:openbible/services/resource_service.dart';
+import 'package:openbible/services/settings_service.dart';
 import 'package:openbible/utils/bible_loader.dart';
 import 'package:openbible/utils/sqlite_wrapper.dart' as sqlite3;
 import 'package:path/path.dart' as p;
@@ -115,23 +115,12 @@ class InstalledResourceInfo {
 /// Service that handles sharing, exporting, and importing:
 /// - Downloaded Study Resources (.sqlite files)
 /// - Downloaded Bible translations (.sqlite files)
-/// - Full user data backups (Drift SQLite database + Hive boxes in .openbible archives)
+/// - Full user data backups (Drift SQLite database in .openbible archives)
 /// - Offline resources bundles (.openbible bundles containing all downloaded databases)
 class DataTransferService {
   static final DataTransferService _instance = DataTransferService._();
   factory DataTransferService() => _instance;
   DataTransferService._();
-
-  static const List<String> _hiveBackupBoxes = [
-    'settings',
-    'database_registry',
-    'reading_plans',
-    'reading_assignments',
-    'reading_history',
-    'reading_streak',
-    'app_streak',
-    'feature_walkthroughs',
-  ];
 
   // ---------------------------------------------------------------------------
   // LISTING INSTALLED BIBLES & STUDY RESOURCES
@@ -287,10 +276,10 @@ class DataTransferService {
   }
 
   // ---------------------------------------------------------------------------
-  // FULL USER DATA BACKUP (Drift SQLite db.sqlite + Hive boxes)
+  // FULL USER DATA BACKUP (Drift SQLite db.sqlite)
   // ---------------------------------------------------------------------------
 
-  /// Exports Drift SQLite database + all Hive user boxes into a .openbible archive.
+  /// Exports Drift SQLite database into a .openbible archive.
   Future<File> createUserDataBackup() async {
     final docDir = await getApplicationDocumentsDirectory();
     final dbFile = File(p.join(docDir.path, 'db.sqlite'));
@@ -301,20 +290,21 @@ class DataTransferService {
       dbBytes = await dbFile.readAsBytes();
     }
 
-    // 2. Gather Hive boxes and serialize to JSON
+    // 2. Gather settings and registry snapshot for backward compatibility
     final Map<String, dynamic> hiveExport = {};
-    for (final boxName in _hiveBackupBoxes) {
-      try {
-        final box = await Hive.openBox(boxName);
-        final Map<String, dynamic> boxMap = {};
-        for (final key in box.keys) {
-          final value = box.get(key);
-          boxMap[key.toString()] = _sanitizeForJson(value);
-        }
-        hiveExport[boxName] = boxMap;
-      } catch (e) {
-        debugPrint('Error exporting Hive box $boxName: $e');
+    try {
+      final db = drift_db.AppDatabase.instance;
+      final settings = await db.getAllSettings();
+      hiveExport['settings'] = settings;
+
+      final databases = await db.getInstalledDatabases();
+      final regMap = <String, bool>{};
+      for (final name in databases) {
+        regMap['installed_$name'] = true;
       }
+      hiveExport['database_registry'] = regMap;
+    } catch (e) {
+      debugPrint('Error creating settings snapshot: $e');
     }
 
     final hiveJsonBytes = utf8.encode(jsonEncode(hiveExport));
@@ -959,24 +949,38 @@ class DataTransferService {
       await NoteDatabase().reload();
     }
 
-    // Restore Hive boxes
+    // Restore legacy hive_data.json if present into SQLite
     final hiveFile = archive.findFile('hive_data.json');
     if (hiveFile != null) {
       try {
         final hiveStr = utf8.decode(hiveFile.content as List<int>);
         final hiveData = jsonDecode(hiveStr) as Map<String, dynamic>;
+        final db = drift_db.AppDatabase.instance;
 
         for (final entry in hiveData.entries) {
           final boxName = entry.key;
           final boxMap = entry.value as Map<String, dynamic>;
-          final box = await Hive.openBox(boxName);
-          for (final item in boxMap.entries) {
-            await box.put(item.key, item.value);
+          if (boxName == 'settings') {
+            for (final item in boxMap.entries) {
+              await db.setSetting(item.key, item.value.toString());
+            }
+          } else if (boxName == 'database_registry') {
+            for (final item in boxMap.entries) {
+              if (item.value == true) {
+                String name = item.key;
+                if (name.startsWith('installed_')) {
+                  name = name.substring('installed_'.length);
+                }
+                await db.addInstalledDatabase(name);
+              }
+            }
           }
           hiveRestoredCount++;
         }
+        await SettingsService.instance.reload();
+        await DatabaseRegistryService().init();
       } catch (e) {
-        debugPrint('Error restoring Hive data: $e');
+        debugPrint('Error restoring legacy Hive data: $e');
       }
     }
 
@@ -1045,24 +1049,6 @@ class DataTransferService {
   // ---------------------------------------------------------------------------
   // HELPERS
   // ---------------------------------------------------------------------------
-
-  dynamic _sanitizeForJson(dynamic value) {
-    if (value == null || value is num || value is bool || value is String) {
-      return value;
-    }
-    if (value is DateTime) {
-      return value.toIso8601String();
-    }
-    if (value is Map) {
-      return value.map(
-        (k, v) => MapEntry(k.toString(), _sanitizeForJson(v)),
-      );
-    }
-    if (value is Iterable) {
-      return value.map(_sanitizeForJson).toList();
-    }
-    return value.toString();
-  }
 
   String formatBytes(int bytes) {
     if (bytes <= 0) return '0 B';

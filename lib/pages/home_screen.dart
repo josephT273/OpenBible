@@ -1,13 +1,13 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:hive_flutter/hive_flutter.dart';
 import 'package:openbible/database/note_database.dart';
 import 'package:openbible/home_page.dart';
 import 'package:openbible/models/notes.dart';
 import 'package:openbible/models/update_info.dart';
 import 'package:openbible/models/walkthrough_step.dart';
 import 'package:openbible/providers/app_streak_provider.dart';
+import 'package:openbible/services/settings_service.dart';
 import 'package:openbible/services/walkthrough_service.dart';
 import 'package:openbible/theme/app_theme.dart';
 import 'package:openbible/utils/app_routes.dart';
@@ -23,7 +23,7 @@ import 'package:provider/provider.dart';
 final GlobalKey<NavigatorState> navigatorKey = GlobalKey<NavigatorState>();
 bool _isUpdateDialogShowing = false;
 
-/// Hive keys for update snooze
+/// Keys for update snooze
 const String _snoozeUntilKey = 'update_snooze_until';
 const String _snoozeCountKey = 'update_snooze_count';
 const String _snoozeVersionKey = 'update_snooze_version';
@@ -39,26 +39,24 @@ Duration _snoozeDuration(int count) {
   return durations[count.clamp(0, durations.length - 1)];
 }
 
-Future<Box> _settingsBox() => Hive.openBox('settings');
+SettingsService get _settings => SettingsService.instance;
 
 Future<void> _saveSnooze(String version) async {
-  final box = await _settingsBox();
-  final count = (box.get(_snoozeCountKey, defaultValue: 0) as int) + 1;
+  final count = _settings.getInt(_snoozeCountKey, 0) + 1;
   final until = DateTime.now()
       .add(_snoozeDuration(count))
       .millisecondsSinceEpoch;
-  await box.put(_snoozeUntilKey, until);
-  await box.put(_snoozeCountKey, count);
-  await box.put(_snoozeVersionKey, version);
+  await _settings.put(_snoozeUntilKey, until);
+  await _settings.put(_snoozeCountKey, count);
+  await _settings.put(_snoozeVersionKey, version);
 }
 
 Future<bool> _isSnoozed(String version) async {
-  final box = await _settingsBox();
-  final savedVersion = box.get(_snoozeVersionKey) as String?;
+  final savedVersion = _settings.getString(_snoozeVersionKey);
   // Reset snooze if the available version changed
   if (savedVersion != version) return false;
-  final until = box.get(_snoozeUntilKey) as int?;
-  if (until == null) return false;
+  final until = _settings.getInt(_snoozeUntilKey, 0);
+  if (until == 0) return false;
   return DateTime.now().millisecondsSinceEpoch < until;
 }
 
@@ -75,8 +73,7 @@ void _startBackgroundCheck() {
 Future<void> _checkForUpdateAndPrompt() async {
   if (navigatorKey.currentContext == null) return;
   try {
-    final box = await _settingsBox();
-    final isBeta = box.get('beta_tester_mode', defaultValue: false) as bool;
+    final isBeta = _settings.getBool('beta_tester_mode', false);
     final current = await UpdateService.getCurrentVersion();
     final updateInfo = await UpdateService.fetchUpdateInfo(isBeta: isBeta);
 
@@ -315,9 +312,8 @@ class HomeScreenState extends State<HomeScreen> {
     super.dispose();
   }
 
-  Future<void> _loadBetaMode() async {
-    final box = await Hive.openBox('settings');
-    final enabled = box.get('beta_tester_mode', defaultValue: false) as bool;
+  void _loadBetaMode() {
+    final enabled = _settings.getBool('beta_tester_mode', false);
     if (mounted) setState(() => _isBetaTester = enabled);
   }
 

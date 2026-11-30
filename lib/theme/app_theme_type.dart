@@ -112,5 +112,6 @@ enum AppThemeType {
     }
   }
 
-  String get hiveKey => 'appTheme';
+  String get settingKey => 'appTheme';
+  String get hiveKey => settingKey;
 }
