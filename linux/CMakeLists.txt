@@ -74,6 +74,11 @@ set_target_properties(${BINARY_NAME}
 # them to the application.
 include(flutter/generated_plugins.cmake)
 
+# jni 0.14.x passes void** to JNIEnv** on Linux; silence Clang/GCC >=14 error.
+if(TARGET jni)
+  target_compile_options(jni PRIVATE -Wno-incompatible-pointer-types)
+endif()
+
 
 # === Installation ===
 # By default, "installing" just makes a relocatable bundle in the build
