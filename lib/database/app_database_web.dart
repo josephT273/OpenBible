@@ -155,10 +155,18 @@ class AppDatabase
   }
 
   static Future<void> resetInstance() async {
+    _instance?._initFuture = null;
+    _instance?._initialized = false;
     _instance = null;
   }
 
   AppDatabase._();
+
+  Future<void>? _initFuture;
+  bool _initialized = false;
+  bool get isInitialized => _initialized;
+
+  static const Duration _initTimeout = Duration(seconds: 15);
 
   final Map<int, Map<String, dynamic>> _notes = {};
   final Map<int, Map<String, dynamic>> _bookmarks = {};
@@ -180,7 +188,21 @@ class AppDatabase
     return next;
   }
 
-  Future<void> init() async {}
+  Future<void> init() {
+    if (_initialized) return Future.value();
+    return _initFuture ??= _performInit().timeout(_initTimeout).catchError((
+      Object error,
+      StackTrace stackTrace,
+    ) {
+      _initFuture = null;
+      _initialized = false;
+      Error.throwWithStackTrace(error, stackTrace);
+    });
+  }
+
+  Future<void> _performInit() async {
+    _initialized = true;
+  }
 
   @override
   Future<List<Note>> getAllNotes() async {

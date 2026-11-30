@@ -3,7 +3,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:openbible/utils/bible_loader.dart';
 import 'package:openbible/utils/bible_versions.dart';
-import 'package:hive_flutter/hive_flutter.dart';
+import 'package:openbible/services/settings_service.dart';
 
 class BibleProvider extends ChangeNotifier {
   List<BibleVersion> _versions = [];
@@ -93,12 +93,15 @@ class BibleProvider extends ChangeNotifier {
 
       // Use BibleLoader to get downloaded bibles
       final loader = BibleLoader();
-      _versions = await loader.getDownloadedBibles();
-      loader.close();
+      try {
+        _versions = await loader.getDownloadedBibles();
+      } finally {
+        loader.close();
+      }
 
-      final settingsBox = await Hive.openBox("settings");
-      final savedVersionId = settingsBox.get("currentVersion") as String?;
-      final savedVersionFile = settingsBox.get("lastVersion") as String?;
+      final settings = SettingsService.instance;
+      final savedVersionId = settings.getString("currentVersion");
+      final savedVersionFile = settings.getString("lastVersion");
 
       _hasDownloadedBibles = _versions.isNotEmpty;
 
@@ -122,8 +125,12 @@ class BibleProvider extends ChangeNotifier {
 
   Future<void> _copyDefaultBibles() async {
     final loader = BibleLoader();
-    final directory = await loader.getBibleDirPublic();
-    loader.close();
+    late final Directory directory;
+    try {
+      directory = await loader.getBibleDirPublic();
+    } finally {
+      loader.close();
+    }
 
     if (!await directory.exists()) {
       await directory.create(recursive: true);
@@ -166,9 +173,9 @@ class BibleProvider extends ChangeNotifier {
   Future<void> setCurrentVersion(BibleVersion version) async {
     _currentVersion = version;
 
-    final settingsBox = await Hive.openBox("settings");
-    await settingsBox.put("currentVersion", version.id);
-    await settingsBox.put("lastVersion", version.file);
+    final settings = SettingsService.instance;
+    await settings.put("currentVersion", version.id);
+    await settings.put("lastVersion", version.file);
 
     notifyListeners();
 
@@ -200,17 +207,17 @@ class BibleProvider extends ChangeNotifier {
     }
 
     // Retain currently selected book and chapter when switching Bible versions
-    final settingsBox = await Hive.openBox("settings");
-    final currentBook = settingsBox.get("lastBook");
-    final currentChapter = settingsBox.get("lastChapter") ?? 1;
+    final settings = SettingsService.instance;
+    final currentBook = settings.get("lastBook");
+    final currentChapter = settings.getInt("lastChapter", 1);
 
     if (currentBook != null) {
-      await settingsBox.put("lastBook", currentBook);
-      await settingsBox.put("lastBook_${version.file}", currentBook);
+      await settings.put("lastBook", currentBook);
+      await settings.put("lastBook_${version.file}", currentBook);
     }
-    await settingsBox.put("lastChapter", currentChapter);
-    await settingsBox.put("lastChapter_${version.file}", currentChapter);
-    await settingsBox.put("lastVersion", version.file);
+    await settings.put("lastChapter", currentChapter);
+    await settings.put("lastChapter_${version.file}", currentChapter);
+    await settings.put("lastVersion", version.file);
 
     await setCurrentVersion(version);
   }

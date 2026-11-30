@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 import 'package:openbible/database/note_database.dart';
@@ -14,7 +15,6 @@ import 'package:openbible/providers/verse_bookmark_provider.dart';
 import 'package:openbible/services/database_registry_service.dart';
 import 'package:openbible/services/migration_service.dart';
 import 'package:openbible/services/notification_service.dart';
-import 'package:openbible/services/resource_service.dart';
 import 'package:openbible/services/settings_service.dart';
 import 'package:openbible/services/telemetry_config.dart';
 import 'package:openbible/theme/font_settings_provider.dart';
@@ -38,7 +38,20 @@ Future<void> _initFirebase() async {
   }
 }
 
-Future<Widget> buildAppWithProviders() async {
+Future<Widget>? _appInitFuture;
+
+Future<Widget> buildAppWithProviders() {
+  return _appInitFuture ??= _buildAppWithProvidersInternal().catchError((
+    Object error,
+    StackTrace stackTrace,
+  ) {
+    _appInitFuture = null;
+    Error.throwWithStackTrace(error, stackTrace);
+  });
+}
+
+Future<Widget> _buildAppWithProvidersInternal() async {
+  // 1. Mandatory core storage initialization before dependent features.
   await SettingsService.instance.init();
 
   final registry = DatabaseRegistryService();
@@ -46,30 +59,44 @@ Future<Widget> buildAppWithProviders() async {
 
   await NoteDatabase().init();
 
+  // 2. Core providers that can initialize concurrently.
+  final bibleProvider = BibleProvider();
+  final appStreakProvider = AppStreakProvider();
+  final readingPlanProvider = ReadingPlanProvider();
   final dailyVerse = DailyVerse();
+
   dailyVerse.addListener(() {
     HomeWidgetUpdater.update(dailyVerse);
   });
-  await dailyVerse.loadDailyVerse();
-
-  final bibleProvider = BibleProvider();
   bibleProvider.onVersionChanged = () {
     dailyVerse.loadDailyVerse();
   };
-  await bibleProvider.loadVersions();
 
-  final appStreakProvider = AppStreakProvider();
-  await appStreakProvider.load();
+  await Future.wait([
+    bibleProvider.loadVersions(),
+    appStreakProvider.load().catchError((Object e) {
+      debugPrint('AppStreakProvider load failed: $e');
+    }),
+    readingPlanProvider.load().catchError((Object e) {
+      debugPrint('ReadingPlanProvider load failed: $e');
+    }),
+  ]);
 
-  final readingPlanProvider = ReadingPlanProvider();
-  await readingPlanProvider.load();
+  // 3. Optional / deferred initialization that should not block or crash startup.
+  try {
+    await dailyVerse.loadDailyVerse();
+  } catch (e) {
+    debugPrint('DailyVerse load failed, continuing: $e');
+  }
 
-  final notificationService = NotificationService.instance;
-  await notificationService.initialize();
-  await notificationService.rescheduleAll();
-
-  final resourceService = ResourceService();
-  await resourceService.copyAssets();
+  unawaited(
+    NotificationService.instance
+        .initialize()
+        .then((_) => NotificationService.instance.rescheduleAll())
+        .catchError((Object e) {
+          debugPrint('NotificationService init failed, continuing: $e');
+        }),
+  );
 
   final appThemeProvider = AppThemeProvider();
   appThemeProvider.addListener(() {

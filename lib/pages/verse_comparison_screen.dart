@@ -51,11 +51,12 @@ class _VerseComparisonScreenState extends State<VerseComparisonScreen> {
 
     for (final v in versions) {
       try {
-        final book = await loadBibleBook(widget.bookId, v.file);
-        if (book.chapters.isEmpty) continue;
-        final chapIdx = widget.chapter - 1;
-        if (chapIdx < 0 || chapIdx >= book.chapters.length) continue;
-        final chapter = book.chapters[chapIdx];
+        final chapter = await loadBibleChapter(
+          widget.bookId,
+          widget.chapter,
+          v.file,
+        );
+        if (chapter == null || chapter.verses.isEmpty) continue;
         final texts = verseNumbers.map((vn) {
           final verseObj = chapter.verses.where((vv) => vv.verse == vn).firstOrNull;
           return verseObj?.text ?? '';

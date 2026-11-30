@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:io';
 import 'package:open_file/open_file.dart';
+import 'package:path/path.dart' as p;
 import 'package:permission_handler/permission_handler.dart';
 
 class InstallException implements Exception {
@@ -16,6 +17,11 @@ class PlatformInstaller {
   static const int _exitDelaySec = 3;
 
   static Future<void> installUpdate(String downloadedPath) async {
+    final file = File(downloadedPath);
+    if (!await file.exists() || await file.length() <= 0) {
+      throw InstallException('Update package is missing or empty.');
+    }
+
     if (Platform.isWindows) {
       await _installWindows(downloadedPath);
     } else if (Platform.isAndroid) {
@@ -114,36 +120,25 @@ class PlatformInstaller {
     if (!iconDir.existsSync()) iconDir.createSync(recursive: true);
 
     final installPath = '${binDir.path}/OpenBible.AppImage';
+    final stagingPath = '$installPath.new';
+    final backupPath = '$installPath.old';
 
-    // Make executable
-    await Process.run('chmod', ['+x', appImagePath]);
+    // Stage and validate the new AppImage before replacing the current install.
+    await File(appImagePath).copy(stagingPath);
+    await Process.run('chmod', ['+x', stagingPath]);
 
-    // Rename old install out of the way first (avoids ETXTBUSY since it's running)
-    final oldFile = File(installPath);
-    if (oldFile.existsSync()) {
-      oldFile.renameSync('$installPath.old');
-    }
-
-    // Copy new AppImage to install location (path is now free)
-    await File(appImagePath).copy(installPath);
-
-    // Remove downloaded file
-    await File(appImagePath).delete();
-
-    // Clean up old backup
-    final backup = File('$installPath.old');
-    if (backup.existsSync()) {
-      backup.deleteSync();
-    }
-
-    // Extract icon + .desktop from the AppImage into a temp directory
     final tempDir = await Directory.systemTemp.createTemp('openbible_');
     final extractDir = '${tempDir.path}/squashfs-root';
 
     try {
-      await Process.run(installPath, [
+      final extractResult = await Process.run(stagingPath, [
         '--appimage-extract',
       ], workingDirectory: tempDir.path);
+      if (extractResult.exitCode != 0) {
+        throw InstallException(
+          'Failed to verify AppImage package: ${extractResult.stderr}',
+        );
+      }
 
       // Install icon
       final extractedIcon = File('$extractDir/openbible.png');
@@ -180,16 +175,47 @@ Categories=Education;
       await File(
         '${appsDir.path}/openbible.desktop',
       ).writeAsString(desktopContent);
+    } catch (e) {
+      if (File(stagingPath).existsSync()) {
+        File(stagingPath).deleteSync();
+      }
+      rethrow;
     } finally {
-      // Clean up extracted files
       if (Directory(extractDir).existsSync()) {
         Directory(extractDir).deleteSync(recursive: true);
       }
       await tempDir.delete(recursive: true);
     }
 
-    // Launch new version
-    await Process.start(installPath, [], mode: ProcessStartMode.detached);
+    // Swap old install -> backup, staging -> installPath (with rollback on error)
+    final oldFile = File(installPath);
+    final backupFile = File(backupPath);
+    if (backupFile.existsSync()) {
+      backupFile.deleteSync();
+    }
+    if (oldFile.existsSync()) {
+      oldFile.renameSync(backupPath);
+    }
+
+    try {
+      File(stagingPath).renameSync(installPath);
+      if (File(appImagePath).existsSync()) {
+        await File(appImagePath).delete();
+      }
+      await Process.start(installPath, [], mode: ProcessStartMode.detached);
+      if (backupFile.existsSync()) {
+        backupFile.deleteSync();
+      }
+    } catch (e) {
+      if (File(installPath).existsSync()) {
+        File(installPath).deleteSync();
+      }
+      if (backupFile.existsSync()) {
+        backupFile.renameSync(installPath);
+      }
+      rethrow;
+    }
+
     await Future.delayed(Duration(seconds: _exitDelaySec));
     exit(0);
   }
@@ -197,43 +223,84 @@ Categories=Education;
   static Future<void> _installLinuxZip(String zipPath) async {
     final home = Platform.environment['HOME'] ?? '/tmp';
     final installDir = Directory('$home/.local/share/openbible');
+    final stagingDir = Directory('${installDir.path}.staging');
+    final backupDir = Directory('${installDir.path}.backup');
 
-    if (!installDir.existsSync()) {
-      installDir.createSync(recursive: true);
+    if (stagingDir.existsSync()) {
+      stagingDir.deleteSync(recursive: true);
     }
+    stagingDir.createSync(recursive: true);
 
-    // Wipe old contents
-    for (final entry in installDir.listSync()) {
-      if (entry is Directory) {
-        entry.deleteSync(recursive: true);
-      } else {
-        entry.deleteSync();
+    try {
+      // Check zip entries for path traversal (Zip Slip) before extraction.
+      final listResult = await Process.run('unzip', ['-Z1', zipPath]);
+      if (listResult.exitCode == 0) {
+        final entries = listResult.stdout.toString().split('\n');
+        final canonStaging = p.canonicalize(stagingDir.path);
+        for (final entry in entries) {
+          final trimmed = entry.trim();
+          if (trimmed.isEmpty) continue;
+          if (p.isAbsolute(trimmed) || trimmed.contains('..')) {
+            throw InstallException('Unsafe archive entry: $trimmed');
+          }
+          final target = p.canonicalize(p.join(canonStaging, trimmed));
+          if (!p.isWithin(canonStaging, target) && target != canonStaging) {
+            throw InstallException('Archive path traversal detected: $trimmed');
+          }
+        }
+      }
+
+      final result = await Process.run('unzip', [
+        '-o',
+        zipPath,
+        '-d',
+        stagingDir.path,
+      ]);
+      if (result.exitCode != 0) {
+        throw InstallException('Extraction failed: ${result.stderr}');
+      }
+
+      final stagedBin = _findLinuxBinary(stagingDir.path);
+      if (stagedBin == null) {
+        throw InstallException(
+          'Could not find openbible executable after extraction',
+        );
+      }
+      await Process.run('chmod', ['+x', stagedBin]);
+
+      // Swap with rollback support
+      if (backupDir.existsSync()) {
+        backupDir.deleteSync(recursive: true);
+      }
+      if (installDir.existsSync()) {
+        installDir.renameSync(backupDir.path);
+      }
+
+      try {
+        stagingDir.renameSync(installDir.path);
+        final installedBin = _findLinuxBinary(installDir.path)!;
+        await Process.start(installedBin, [], mode: ProcessStartMode.detached);
+        if (File(zipPath).existsSync()) {
+          File(zipPath).deleteSync();
+        }
+        if (backupDir.existsSync()) {
+          backupDir.deleteSync(recursive: true);
+        }
+      } catch (e) {
+        if (installDir.existsSync()) {
+          installDir.deleteSync(recursive: true);
+        }
+        if (backupDir.existsSync()) {
+          backupDir.renameSync(installDir.path);
+        }
+        rethrow;
+      }
+    } finally {
+      if (stagingDir.existsSync()) {
+        stagingDir.deleteSync(recursive: true);
       }
     }
 
-    // Extract zip into install dir
-    final result = await Process.run('unzip', [
-      '-o',
-      zipPath,
-      '-d',
-      installDir.path,
-    ]);
-    if (result.exitCode != 0) {
-      throw Exception('Extraction failed: ${result.stderr}');
-    }
-
-    // Clean up downloaded zip
-    File(zipPath).deleteSync();
-
-    // Locate binary (try flat layout first, then bundle/ subdir)
-    final binPath = _findLinuxBinary(installDir.path);
-    if (binPath == null) {
-      throw Exception('Could not find openbible executable after extraction');
-    }
-
-    await Process.run('chmod', ['+x', binPath]);
-    // Start new process detached so it survives our exit
-    await Process.start(binPath, [], mode: ProcessStartMode.detached);
     await Future.delayed(Duration(seconds: _exitDelaySec));
     exit(0);
   }

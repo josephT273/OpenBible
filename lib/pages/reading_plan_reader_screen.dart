@@ -27,7 +27,7 @@ class ReadingPlanReaderScreen extends StatefulWidget {
 }
 
 class _ReadingPlanReaderScreenState extends State<ReadingPlanReaderScreen> {
-  Future<BibleBook>? _future;
+  Future<BibleChapter?>? _future;
   bool _marked = false;
   String? _lastVersion;
 
@@ -38,16 +38,16 @@ class _ReadingPlanReaderScreenState extends State<ReadingPlanReaderScreen> {
     final versionId = provider.currentVersion?.file ?? 'KJV.sqlite';
     if (_lastVersion != versionId) {
       _lastVersion = versionId;
-      _future = _loadBook(versionId);
+      _future = _loadChapter(versionId);
     }
   }
 
-  Future<BibleBook> _loadBook(String versionId) async {
+  Future<BibleChapter?> _loadChapter(String versionId) async {
     final bookId = await getBookId(widget.book, versionId);
     if (bookId == null) {
-      return BibleBook(title: '', abbv: '', chapters: []);
+      return null;
     }
-    return loadBibleBook(bookId, versionId);
+    return loadBibleChapter(bookId, widget.chapter, versionId);
   }
 
   void _autoMarkCompleted() {
@@ -71,14 +71,14 @@ class _ReadingPlanReaderScreenState extends State<ReadingPlanReaderScreen> {
         titleText: '${widget.book} ${widget.chapter}',
       ),
       body: SafeArea(
-        child: FutureBuilder<BibleBook>(
+        child: FutureBuilder<BibleChapter?>(
           future: _future,
           builder: (context, snap) {
             if (snap.connectionState == ConnectionState.waiting) {
               return const Center(child: CircularProgressIndicator());
             }
-            final book = snap.data;
-            if (book == null || book.chapters.isEmpty) {
+            final chapter = snap.data;
+            if (chapter == null || chapter.verses.isEmpty) {
               return Center(
                 child: Text(
                   'Could not load chapter',
@@ -86,9 +86,6 @@ class _ReadingPlanReaderScreenState extends State<ReadingPlanReaderScreen> {
                 ),
               );
             }
-            final idx = (widget.chapter - 1)
-                .clamp(0, book.chapters.length - 1);
-            final chapter = book.chapters[idx];
 
             WidgetsBinding.instance.addPostFrameCallback(
               (_) => _autoMarkCompleted(),
