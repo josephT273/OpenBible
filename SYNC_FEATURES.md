@@ -1,118 +1,33 @@
-# Note Synchronization Features
+# Note & Bookmark Synchronization Status
 
-This document describes the note synchronization functionality implemented in the OpenBible app.
+This document accurately describes what is **currently implemented** in OpenBible versus what is **planned** for future cloud synchronization.
 
-## Overview
+## Current Implementation Status
 
-The app now supports seamless synchronization of notes between local storage and remote Supabase database, with full offline support.
+Cloud synchronization (Supabase client, authentication, and background network sync) is **not yet implemented** in the application runtime.
 
-## Key Features
+### Implemented Locally (Offline Persistence)
 
-### 1. **Offline-First Architecture**
-- Notes are stored locally using Hive database
-- All operations work offline
-- Changes are queued for sync when network becomes available
+1. **Local Storage & Persistence Contracts**
+   - **Native (Android, iOS, Linux, macOS, Windows):** Drift/SQLite (`lib/database/app_database_native.dart`, schema v4).
+   - **Web:** In-memory `AppDatabase` (`lib/database/app_database_web.dart`, non-persistent across page reloads).
+   - Shared persistence interfaces are defined in `lib/repositories/persistence_contracts.dart` (`NoteStore`, `SettingsStore`, `InstalledDatabaseStore`) and `lib/database/bookmark_database.dart` (`BookmarkDatabase`).
+   - Legacy Hive boxes are migrated into SQLite via `MigrationService` (`lib/services/migration_service.dart`).
 
-### 2. **Automatic Synchronization**
-- Syncs automatically on app startup (if online)
-- Syncs when network connection is restored
-- Periodic sync every 5 minutes when online
-- Manual sync button available in the UI
+2. **Sync-Ready Data Models & Queues**
+   - `Note` (`lib/models/notes.dart`) includes `id` (remote ID), `localId`, `userId`, `lastModified`, and `isLocalOnly`.
+   - `VerseBookmark` (`lib/models/verse_bookmark.dart`) preserves `id` (local ID), `remoteId`, `color`, and all metadata across JSON serialization.
+   - `NoteDatabase` (`lib/database/note_database.dart`) tracks pending local-only/unsynced notes (`getPendingSyncNotes()`) and queues deleted remote note IDs in the `DeletedNotes` table (`deleteNoteById`, `clearDeletedIds`).
 
-### 3. **Network Monitoring**
-- Real-time network connectivity monitoring
-- Visual indicators for online/offline status
-- Automatic sync trigger when going online
+3. **Backend Schema (`database.sql`)**
+   - `database.sql` defines PostgreSQL tables `public.notes` and `public.verse_bookmarks` for Supabase with Row Level Security (RLS) enabled and policies enforcing `auth.uid() = user_id` for `SELECT`, `INSERT`, `UPDATE`, and `DELETE`.
+   - **Known Schema Gap:** `public.verse_bookmarks` in `database.sql` does not yet include the `color INT` column present in the Dart `VerseBookmark` model and local Drift schema.
 
-### 4. **Sync Status Indicators**
-- Visual sync status in the app bar
-- Error messages for sync failures
-- Offline mode notifications
-- Local-only note indicators
+### Planned / Not Yet Implemented
 
-### 5. **Conflict Resolution**
-- Remote changes take precedence (simple strategy)
-- Local changes are preserved and uploaded
-- Deleted notes are properly synchronized
-
-## Technical Implementation
-
-### Components
-
-1. **SyncService** (`lib/services/sync_service.dart`)
-   - Manages synchronization logic
-   - Handles network monitoring
-   - Provides sync status updates
-
-2. **Enhanced Note Model** (`lib/models/notes.dart`)
-   - Added `lastModified` timestamp
-   - Added `isLocalOnly` flag for unsynced notes
-
-3. **Enhanced NoteDatabase** (`lib/database/note_database.dart`)
-   - Tracks pending sync operations
-   - Manages local-only notes
-   - Handles deleted note tracking
-
-4. **Updated NotesScreen** (`lib/pages/notes_screen.dart`)
-   - Integrated with SyncService
-   - Shows sync status and offline indicators
-   - Manual sync functionality
-
-### Sync Strategy
-
-1. **Upload Phase**: Send local changes to remote
-   - New notes (without remote ID)
-   - Updated existing notes
-   - Deleted notes (marked for deletion)
-
-2. **Download Phase**: Fetch remote changes
-   - Merge remote notes with local notes
-   - Remote changes override local conflicts
-   - Preserve local-only notes
-
-### Network Handling
-
-- Uses `connectivity_plus` package for reliable network monitoring
-- Graceful degradation when offline
-- Automatic retry when network returns
-
-## User Experience
-
-### Visual Indicators
-
-- **Sync Status Icons**:
-  - 🔄 Syncing (blue)
-  - ✅ Success (green)
-  - ❌ Error (red)
-  - 📶 Offline (orange)
-  - ☁️ Idle (grey)
-
-- **Note Status**:
-  - 📝 Regular notes (synced)
-  - ☁️ Local-only notes (orange icon)
-
-### Error Handling
-
-- Clear error messages for sync failures
-- Offline mode notifications
-- Retry mechanisms for failed operations
-
-## Usage
-
-1. **Creating Notes**: Works offline, syncs when online
-2. **Editing Notes**: Changes are saved locally immediately
-3. **Deleting Notes**: Marked for deletion, synced when online
-4. **Manual Sync**: Tap sync button in app bar
-5. **Status Monitoring**: Check app bar for sync status
-
-## Dependencies Added
-
-- `connectivity_plus: ^6.0.5` - Network connectivity monitoring
-
-## Future Enhancements
-
-- Conflict resolution strategies (last-write-wins, merge, etc.)
-- Sync progress indicators
-- Batch sync operations
-- Sync history and logs
-- Selective sync (sync specific notes)
+- `SyncService` (`lib/services/sync_service.dart`) and automatic/manual cloud sync triggers.
+- Supabase SDK (`supabase_flutter`) integration and user authentication flow.
+- Network connectivity monitoring (`connectivity_plus`) and retry/backoff sync queue execution.
+- Conflict resolution between local and remote changes.
+- Sync status indicators in `NotesScreen`.
+- Web persistent storage (e.g., IndexedDB / `drift/wasm` or `localStorage` backing for `app_database_web.dart`).

@@ -1,6 +1,6 @@
 # OpenBible — AGENTS.md
 
-Flutter Bible app using Material 3 design, Provider state management, Drift SQLite ORM, and Hive for settings.
+Flutter Bible app using Material 3 design, Provider state management, and Drift SQLite ORM (with legacy Hive migration).
 
 ## Quick start
 
@@ -30,8 +30,8 @@ flutter run
 - **Tabs**: `lib/home_page.dart` — Home, Bible, Search, Notes, Settings (5 tabs using Material 3 NavigationBar)
 - **State**: Provider via `MultiProvider` in `main.dart` (12 providers)
 - **Routes**: `lib/utils/app_routes.dart` — static route constants + `onGenerateRoute` (MaterialPageRoute)
-- **Database**: Drift ORM (`lib/database/app_database_native.dart`) — schema v3 with migration. Run `build_runner` after table changes.
-- **Settings/Registry**: Hive boxes (`settings`, `database_registry`)
+- **Database**: Drift ORM (`lib/database/app_database_native.dart`) — schema v4 with migration. Run `build_runner` after table changes. Web uses an in-memory `AppDatabase` (`lib/database/app_database_web.dart`). Shared persistence interfaces live in `lib/repositories/persistence_contracts.dart` and `lib/database/bookmark_database.dart`.
+- **Settings/Registry**: Backed by Drift `UserSettings` and `InstalledDatabases` tables via `SettingsService` and `DatabaseRegistryService` (legacy Hive boxes migrated via `MigrationService`).
 - **Bible data**: Bundled SQLite in `assets/bible/` — loaded via `BibleProvider`
 - **Study resources** (Strong's, cross-refs, commentaries, lectionaries): Downloaded on-demand from GitHub Releases to `~/.openbible/resources/` (Linux) or app docs dir (mobile). Access through `ResourceService`.
 - **Theme**: 11 custom themes in `lib/theme/` — `AppThemeType` enum, `AppThemeProvider` persists to Hive, full Material 3 ColorScheme & TextTheme
@@ -53,6 +53,6 @@ flutter run
 - `AppThemeContext` extension on `BuildContext` provides `appThemeColors` / `appThemeProvider`
 - Navigation uses `MaterialPageRoute` (named routes via `AppRoutes`)
 - Bible version switching triggers daily verse reload (`bibleProvider.onVersionChanged`)
-- Beta-tester mode flag stored in Hive `settings` box (key `beta_tester_mode`)
+- Beta-tester mode flag stored via `SettingsService` (key `beta_tester_mode`)
 - Shorebird configured for OTA updates (app_id in `shorebird.yaml`)
-- Supabase schema in `database.sql` for notes/bookmarks sync (offline-first with Hive local storage)
+- Supabase schema in `database.sql` for planned notes/bookmarks sync (local sync queues only; cloud sync not yet implemented — see `SYNC_FEATURES.md`)
