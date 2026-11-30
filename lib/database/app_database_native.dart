@@ -246,25 +246,16 @@ class AppDatabase extends _$AppDatabase
   @override
   Future<void> clearAllBookmarks() => delete(verseBookmarks).go();
 
-  // DeletedNote methods
+  // DeletedNote methods (retained for schema compatibility)
   Future<void> init() async {}
 
   Future<List<DeletedNote>> getDeletedNotes() => select(deletedNotes).get();
-  @override
-  Future<List<DeletedNoteRecord>> getDeletedNoteRecords() async {
-    final rows = await getDeletedNotes();
-    return rows
-        .map((r) => DeletedNoteRecord(id: r.id, noteId: r.noteId))
-        .toList();
-  }
   Future<int> addDeletedNote(DeletedNote deleted) =>
       addDeletedNoteById(deleted.noteId);
-  @override
   Future<int> addDeletedNoteById(int noteId) => into(deletedNotes).insert(
     DeletedNotesCompanion.insert(noteId: noteId),
     mode: InsertMode.insertOrIgnore,
   );
-  @override
   Future<void> clearDeletedNotes() => delete(deletedNotes).go();
 
   // Highlight methods

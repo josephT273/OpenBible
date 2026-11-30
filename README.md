@@ -33,4 +33,3 @@ flutter test
 - **State Management:** `Provider` (`lib/providers/`)
 - **Persistence:** `lib/repositories/persistence_contracts.dart`, `lib/database/` (Drift/SQLite on native, in-memory `AppDatabase` on web)
 - **Security & Downloads:** `lib/services/download_security.dart`, `lib/services/database_download_service.dart`, `lib/services/database_verification_service.dart`
-- **Sync Status:** See [SYNC_FEATURES.md](SYNC_FEATURES.md) for implemented local sync queues vs. planned Supabase integration.

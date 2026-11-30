@@ -19,26 +19,18 @@ class NoteDatabase extends ChangeNotifier {
   }
 
   List<note_model.Note> notes = [];
-  List<int> deletedNoteIds = [];
   bool _isInitialized = false;
   bool get isInitialized => _isInitialized;
 
   Future<void> init() async {
     if (_isInitialized) return;
     await loadNotes();
-    await _loadDeletedIds();
     _isInitialized = true;
   }
 
   Future<void> reload() async {
     await loadNotes();
-    await _loadDeletedIds();
     _isInitialized = true;
-  }
-
-  Future<void> _loadDeletedIds() async {
-    final stored = await _db.getDeletedNoteRecords();
-    deletedNoteIds = stored.map((row) => row.noteId).toList();
   }
 
   Future<void> loadNotes() async {
@@ -57,12 +49,6 @@ class NoteDatabase extends ChangeNotifier {
   }
 
   Future<void> deleteNoteById(int? remoteId, int? localId) async {
-    if (remoteId != null) {
-      await _db.addDeletedNoteById(remoteId);
-      if (!deletedNoteIds.contains(remoteId)) {
-        deletedNoteIds.add(remoteId);
-      }
-    }
     final noteToDelete = notes.where((n) {
       if (localId != null && n.localId == localId) return true;
       if (remoteId != null && n.id == remoteId) return true;
@@ -83,15 +69,6 @@ class NoteDatabase extends ChangeNotifier {
       );
     }
     await loadNotes();
-  }
-
-  Future<void> clearDeletedIds() async {
-    await _db.clearDeletedNotes();
-    deletedNoteIds.clear();
-  }
-
-  List<note_model.Note> getPendingSyncNotes() {
-    return notes.where((note) => note.isLocalOnly || note.id == null).toList();
   }
 
   bool get hasData => notes.isNotEmpty;

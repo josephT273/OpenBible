@@ -282,18 +282,9 @@ class AppDatabase
         .toList();
   }
 
-  @override
-  Future<List<DeletedNoteRecord>> getDeletedNoteRecords() async {
-    final rows = await getDeletedNotes();
-    return rows
-        .map((r) => DeletedNoteRecord(id: r.id, noteId: r.noteId))
-        .toList();
-  }
-
   Future<int> addDeletedNote(DeletedNote deleted) =>
       addDeletedNoteById(deleted.noteId);
 
-  @override
   Future<int> addDeletedNoteById(int noteId) async {
     final existing = _deletedNotes[noteId];
     if (existing != null) {
@@ -304,7 +295,6 @@ class AppDatabase
     return id;
   }
 
-  @override
   Future<void> clearDeletedNotes() async {
     _deletedNotes.clear();
   }

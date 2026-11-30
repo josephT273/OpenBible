@@ -22,7 +22,7 @@ jobs:
         run: flutter pub get
 
       - name: Check formatting
-        run: dart format --output=none --set-exit-if-changed lib/repositories/persistence_contracts.dart lib/services/telemetry_config.dart lib/services/download_security.dart lib/services/database_download_service.dart lib/services/database_release_service.dart lib/services/database_verification_service.dart lib/utils/services.dart lib/utils/update_service.dart test/unit/services/telemetry_config_test.dart test/unit/services/download_security_test.dart test/unit/services/database_download_and_verification_test.dart test/unit/database/note_deletion_test.dart test/unit/database/web_persistence_parity_test.dart test/unit/utils/update_service_test.dart test/integration/core_workflows_test.dart
+        run: dart format --output=none --set-exit-if-changed lib/repositories/persistence_contracts.dart lib/services/telemetry_config.dart lib/services/download_security.dart lib/services/database_download_service.dart lib/services/database_release_service.dart lib/services/database_verification_service.dart lib/utils/services.dart lib/utils/update_service.dart test/unit/services/telemetry_config_test.dart test/unit/services/download_security_test.dart test/unit/services/database_download_and_verification_test.dart test/unit/database/web_persistence_parity_test.dart test/unit/utils/update_service_test.dart test/integration/core_workflows_test.dart
 
       - name: Run static analysis
         run: flutter analyze --fatal-infos

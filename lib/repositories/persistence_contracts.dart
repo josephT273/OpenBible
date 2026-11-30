@@ -1,22 +1,11 @@
 import 'package:openbible/models/notes.dart' as note_model;
 
-/// Platform-agnostic record of a deleted remote note pending sync.
-class DeletedNoteRecord {
-  final int? id;
-  final int noteId;
-
-  const DeletedNoteRecord({this.id, required this.noteId});
-}
-
-/// Abstract persistence contract for notes and their deletion queue.
+/// Abstract persistence contract for notes.
 abstract class NoteStore {
   Future<List<note_model.Note>> getAllNotes();
   Future<int> addNote(note_model.Note note);
   Future<bool> updateNote(note_model.Note note);
   Future<int> deleteNote(note_model.Note note);
-  Future<List<DeletedNoteRecord>> getDeletedNoteRecords();
-  Future<int> addDeletedNoteById(int noteId);
-  Future<void> clearDeletedNotes();
 }
 
 /// Abstract persistence contract for key-value user settings.

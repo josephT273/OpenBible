@@ -53,40 +53,34 @@ void main() {
       },
     );
 
-    test(
-      'Notes workflow: create, edit, delete, reload deletion queue',
-      () async {
-        final db = AppDatabase.instance;
-        final noteDb = NoteDatabase();
-        noteDb.setStoreForTesting(db);
-        await noteDb.clearDeletedIds();
-        await noteDb.reload();
+    test('Notes workflow: create, edit, delete, reload', () async {
+      final db = AppDatabase.instance;
+      final noteDb = NoteDatabase();
+      noteDb.setStoreForTesting(db);
+      await noteDb.reload();
 
-        await noteDb.addNote(
-          Note(
-            id: 777,
-            title: 'Initial Title',
-            content: 'Initial Content',
-            date: DateTime(2025, 2, 1),
-            isLocalOnly: false,
-          ),
-        );
-        expect(noteDb.notes.length, 1);
+      await noteDb.addNote(
+        Note(
+          id: 777,
+          title: 'Initial Title',
+          content: 'Initial Content',
+          date: DateTime(2025, 2, 1),
+          isLocalOnly: false,
+        ),
+      );
+      expect(noteDb.notes.length, 1);
 
-        final added = noteDb.notes.first;
-        await noteDb.updateNote(added.copyWith(title: 'Edited Title'));
-        expect(noteDb.notes.first.title, 'Edited Title');
+      final added = noteDb.notes.first;
+      await noteDb.updateNote(added.copyWith(title: 'Edited Title'));
+      expect(noteDb.notes.first.title, 'Edited Title');
 
-        await noteDb.deleteNoteById(added.id, added.localId);
-        expect(noteDb.notes, isEmpty);
-        expect(noteDb.deletedNoteIds, [777]);
+      await noteDb.deleteNoteById(added.id, added.localId);
+      expect(noteDb.notes, isEmpty);
 
-        // Simulate restart reload.
-        await noteDb.reload();
-        expect(noteDb.notes, isEmpty);
-        expect(noteDb.deletedNoteIds, [777]);
-        noteDb.setStoreForTesting(null);
-      },
-    );
+      // Simulate restart reload.
+      await noteDb.reload();
+      expect(noteDb.notes, isEmpty);
+      noteDb.setStoreForTesting(null);
+    });
   });
 }

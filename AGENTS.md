@@ -55,4 +55,3 @@ flutter run
 - Bible version switching triggers daily verse reload (`bibleProvider.onVersionChanged`)
 - Beta-tester mode flag stored via `SettingsService` (key `beta_tester_mode`)
 - Shorebird configured for OTA updates (app_id in `shorebird.yaml`)
-- Supabase schema in `database.sql` for planned notes/bookmarks sync (local sync queues only; cloud sync not yet implemented — see `SYNC_FEATURES.md`)
