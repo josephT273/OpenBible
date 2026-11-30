@@ -23,6 +23,8 @@ class VerseSelectionBar extends StatelessWidget {
   final List<String> verseNumbers;
   final VoidCallback onExit;
   final void Function(int color) onBookmarkWithColor;
+  final bool hasBookmarkedSelection;
+  final VoidCallback? onRemoveBookmarks;
 
   const VerseSelectionBar({
     super.key,
@@ -36,6 +38,8 @@ class VerseSelectionBar extends StatelessWidget {
     required this.verseNumbers,
     required this.onExit,
     required this.onBookmarkWithColor,
+    this.hasBookmarkedSelection = false,
+    this.onRemoveBookmarks,
   });
 
   @override
@@ -211,38 +215,59 @@ class VerseSelectionBar extends StatelessWidget {
                 );
                 onExit();
               }, labelColor: secondaryLabel),
-              _pillBtn(context, Icons.image_outlined, 'Image', primary, () {
-                _haptic();
-                Navigator.pushNamed(
-                  context,
-                  AppRoutes.shareImage,
-                  arguments: {
-                    'text': combinedText,
-                    'reference': reference,
-                    'book': book,
-                    'chapter': chapter,
-                  },
-                );
-                onExit();
-              }, labelColor: secondaryLabel),
-              _pillBtn(context, Icons.note_add_outlined, 'Note', primary, () {
-                _haptic();
-                _showNoteDialog(context);
-              }, labelColor: secondaryLabel),
-              _pillBtn(context, Icons.compare_arrows, 'Compare', primary, () {
-                _haptic();
-                Navigator.pushNamed(
-                  context,
-                  AppRoutes.verseComparison,
-                  arguments: {
-                    'bookName': book,
-                    'bookId': bookKey,
-                    'chapter': chapter,
-                    'verseNumber': verseNumbers.join(','),
-                  },
-                );
-                onExit();
-              }, labelColor: secondaryLabel),
+              _pillBtn(
+                context,
+                Icons.image_outlined,
+                'Image',
+                primary,
+                () {
+                  _haptic();
+                  Navigator.pushNamed(
+                    context,
+                    AppRoutes.shareImage,
+                    arguments: {
+                      'text': combinedText,
+                      'reference': reference,
+                      'book': book,
+                      'chapter': chapter,
+                    },
+                  );
+                  onExit();
+                },
+                labelColor: secondaryLabel,
+              ),
+              _pillBtn(
+                context,
+                Icons.note_add_outlined,
+                'Note',
+                primary,
+                () {
+                  _haptic();
+                  _showNoteDialog(context);
+                },
+                labelColor: secondaryLabel,
+              ),
+              _pillBtn(
+                context,
+                Icons.compare_arrows,
+                'Compare',
+                primary,
+                () {
+                  _haptic();
+                  Navigator.pushNamed(
+                    context,
+                    AppRoutes.verseComparison,
+                    arguments: {
+                      'bookName': book,
+                      'bookId': bookKey,
+                      'chapter': chapter,
+                      'verseNumber': verseNumbers.join(','),
+                    },
+                  );
+                  onExit();
+                },
+                labelColor: secondaryLabel,
+              ),
               _pillBtn(
                 context,
                 Icons.menu_book_outlined,
@@ -264,6 +289,21 @@ class VerseSelectionBar extends StatelessWidget {
                 },
                 labelColor: secondaryLabel,
               ),
+              if (hasBookmarkedSelection && onRemoveBookmarks != null)
+                _pillBtn(
+                  context,
+                  Icons.bookmark_remove_outlined,
+                  'Remove',
+                  Theme.of(context).colorScheme.error,
+                  () {
+                    _haptic();
+                    onRemoveBookmarks!();
+                  },
+                  labelColor: Theme.of(context).colorScheme.error,
+                  iconContainerColor: Theme.of(
+                    context,
+                  ).colorScheme.errorContainer.withValues(alpha: 0.6),
+                ),
             ],
           ),
         ],
@@ -280,6 +320,7 @@ class VerseSelectionBar extends StatelessWidget {
     Color color,
     VoidCallback onTap, {
     Color? labelColor,
+    Color? iconContainerColor,
   }) {
     final theme = Theme.of(context);
     return InkWell(
@@ -294,12 +335,12 @@ class VerseSelectionBar extends StatelessWidget {
               width: 40,
               height: 40,
               decoration: BoxDecoration(
-                color: theme.colorScheme.primaryContainer.withValues(
-                  alpha: 0.5,
-                ),
+                color:
+                    iconContainerColor ??
+                    theme.colorScheme.primaryContainer.withValues(alpha: 0.5),
                 borderRadius: BorderRadius.circular(20),
               ),
-              child: Icon(icon, size: 20, color: theme.colorScheme.primary),
+              child: Icon(icon, size: 20, color: color),
             ),
             const SizedBox(height: 4),
             Text(

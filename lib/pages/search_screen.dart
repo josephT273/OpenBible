@@ -28,10 +28,12 @@ class _SearchScreenState extends State<SearchScreen> {
   Timer? _debounceTimer;
   int _searchSequence = 0;
   bool _loading = false;
-  _Filter _filter = _Filter.all;
+  _Filter _filter = _Filter.book;
   String? _currentBook;
   Map<String, Map<String, dynamic>> _booksData = {};
   String? _lastVersionFile;
+  int? _lastBibleBookId;
+  String? _lastBibleBookName;
   Map<String, int> _wordOccurrences = {};
   String? _activeChip;
   final Map<String, List<Map<String, dynamic>>> _cachedResults = {};
@@ -56,6 +58,40 @@ class _SearchScreenState extends State<SearchScreen> {
       _onVersionChanged(currentVersionFile);
     } else {
       _lastVersionFile = currentVersionFile;
+    }
+
+    final bibleBookId = bibleProvider.currentBookId;
+    final bibleBookName = bibleProvider.currentBookName;
+    if (bibleBookName != null &&
+        (bibleBookId != _lastBibleBookId ||
+            bibleBookName != _lastBibleBookName)) {
+      _lastBibleBookId = bibleBookId;
+      _lastBibleBookName = bibleBookName;
+      _syncBookFromBible(bibleBookId, bibleBookName);
+    }
+  }
+
+  void _syncBookFromBible(int? bookId, String bookName) {
+    String? resolved;
+    if (_booksData.isEmpty) {
+      resolved = bookName;
+    } else if (_booksData.containsKey(bookName)) {
+      resolved = bookName;
+    } else if (bookId != null) {
+      final entry = _booksData.entries.firstWhere(
+        (e) => (e.value['id'] as int?) == bookId,
+        orElse: () => const MapEntry('', <String, dynamic>{}),
+      );
+      if (entry.key.isNotEmpty) resolved = entry.key;
+    }
+
+    if (resolved != null && resolved != _currentBook) {
+      setState(() {
+        _currentBook = resolved;
+      });
+      if (_filter == _Filter.book && _controller.text.trim().isNotEmpty) {
+        _search(_controller.text.trim());
+      }
     }
   }
 
@@ -561,70 +597,235 @@ class _SearchScreenState extends State<SearchScreen> {
     _searchBooks();
   }
 
+  List<String> _getRecentBooks() {
+    final recents = <String>[];
+    final searchRecents = SettingsService.instance.get('recentSearchBooks');
+    if (searchRecents is List) {
+      for (final item in searchRecents) {
+        final name = item?.toString() ?? '';
+        if (name.isNotEmpty &&
+            _booksData.containsKey(name) &&
+            !recents.contains(name)) {
+          recents.add(name);
+        }
+      }
+    }
+    final recentVerses = SettingsService.instance.get('recentVerses');
+    if (recentVerses is List) {
+      for (final item in recentVerses) {
+        if (item is Map) {
+          final name = item['book']?.toString() ?? '';
+          if (name.isNotEmpty &&
+              _booksData.containsKey(name) &&
+              !recents.contains(name)) {
+            recents.add(name);
+          }
+        }
+      }
+    }
+    return recents.take(8).toList();
+  }
+
+  Future<void> _recordRecentSearchBook(String book) async {
+    final existing = _getRecentBooks();
+    existing.remove(book);
+    existing.insert(0, book);
+    await SettingsService.instance.put(
+      'recentSearchBooks',
+      existing.take(8).toList(),
+    );
+  }
+
   void _pickBook() {
     if (_booksData.isEmpty) return;
+    final searchController = TextEditingController();
+    final recentBooks = _getRecentBooks();
+
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
       builder: (ctx) {
-        return DraggableScrollableSheet(
-          initialChildSize: 0.6,
-          maxChildSize: 0.85,
-          minChildSize: 0.4,
-          expand: false,
-          builder: (context, scrollController) {
-            return Column(
-              children: [
-                Padding(
-                  padding: const EdgeInsets.all(AppSpacing.md),
-                  child: Text(
-                    'Select Book',
-                    style: TextStyle(
-                      fontSize: AppFontSize.headline,
-                      fontWeight: FontWeight.bold,
-                      color: context.appThemeColors.textPrimary,
-                    ),
-                  ),
-                ),
-                Expanded(
-                  child: ListView(
-                    controller: scrollController,
-                    children: _booksData.keys.map((book) {
-                      final isSelected = book == _effectiveBook;
-                      return ListTile(
-                        title: Text(
-                          book,
+        return StatefulBuilder(
+          builder: (ctx, setSheetState) {
+            final query = searchController.text.trim().toLowerCase();
+            final filteredBooks = query.isEmpty
+                ? _booksData.keys.toList()
+                : _booksData.keys
+                    .where((b) => b.toLowerCase().contains(query))
+                    .toList();
+
+            void selectBook(String book) {
+              Navigator.pop(ctx);
+              _recordRecentSearchBook(book);
+              setState(() {
+                _currentBook = book;
+                _filter = _Filter.book;
+              });
+              _searchBooks();
+            }
+
+            return DraggableScrollableSheet(
+              initialChildSize: 0.65,
+              maxChildSize: 0.9,
+              minChildSize: 0.4,
+              expand: false,
+              builder: (context, scrollController) {
+                return SafeArea(
+                  top: false,
+                  child: Column(
+                    children: [
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(
+                          AppSpacing.md,
+                          AppSpacing.md,
+                          AppSpacing.md,
+                          AppSpacing.sm,
+                        ),
+                        child: Text(
+                          'Select Book',
                           style: TextStyle(
-                            color: isSelected
-                                ? Theme.of(context).colorScheme.primary
-                                : context.appThemeColors.textPrimary,
-                            fontWeight: isSelected
-                                ? FontWeight.bold
-                                : FontWeight.normal,
+                            fontSize: AppFontSize.headline,
+                            fontWeight: FontWeight.bold,
+                            color: context.appThemeColors.textPrimary,
                           ),
                         ),
-                        trailing: isSelected
-                            ? Icon(Icons.check,
-                                color: Theme.of(context).colorScheme.primary)
-                            : null,
-                        onTap: () {
-                          Navigator.pop(ctx);
-                          setState(() {
-                            _currentBook = book;
-                            _filter = _Filter.book;
-                          });
-                          _searchBooks();
-                        },
-                      );
-                    }).toList(),
+                      ),
+                      Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: AppSpacing.md,
+                          vertical: AppSpacing.xs,
+                        ),
+                        child: TextField(
+                          controller: searchController,
+                          onChanged: (_) => setSheetState(() {}),
+                          decoration: InputDecoration(
+                            hintText: 'Search books...',
+                            prefixIcon: const Icon(Icons.search, size: 20),
+                            suffixIcon: searchController.text.isNotEmpty
+                                ? IconButton(
+                                    icon: const Icon(Icons.clear, size: 18),
+                                    onPressed: () {
+                                      searchController.clear();
+                                      setSheetState(() {});
+                                    },
+                                  )
+                                : null,
+                            isDense: true,
+                          ),
+                        ),
+                      ),
+                      Expanded(
+                        child: filteredBooks.isEmpty
+                            ? Center(
+                                child: Text(
+                                  'No books found',
+                                  style: TextStyle(
+                                    color: context.appThemeColors.textSecondary,
+                                  ),
+                                ),
+                              )
+                            : ListView.builder(
+                                controller: scrollController,
+                                itemCount: filteredBooks.length,
+                                itemBuilder: (context, index) {
+                                  final book = filteredBooks[index];
+                                  final isSelected = book == _effectiveBook;
+                                  return ListTile(
+                                    title: Text(
+                                      book,
+                                      style: TextStyle(
+                                        color: isSelected
+                                            ? Theme.of(context)
+                                                .colorScheme
+                                                .primary
+                                            : context
+                                                .appThemeColors
+                                                .textPrimary,
+                                        fontWeight: isSelected
+                                            ? FontWeight.bold
+                                            : FontWeight.normal,
+                                      ),
+                                    ),
+                                    trailing: isSelected
+                                        ? Icon(
+                                            Icons.check,
+                                            color: Theme.of(context)
+                                                .colorScheme
+                                                .primary,
+                                          )
+                                        : null,
+                                    onTap: () => selectBook(book),
+                                  );
+                                },
+                              ),
+                      ),
+                      if (recentBooks.isNotEmpty)
+                        Container(
+                          width: double.infinity,
+                          padding: const EdgeInsets.fromLTRB(
+                            AppSpacing.md,
+                            AppSpacing.sm,
+                            AppSpacing.md,
+                            AppSpacing.md,
+                          ),
+                          decoration: BoxDecoration(
+                            color: context.appThemeColors.surface,
+                            border: Border(
+                              top: BorderSide(
+                                color: Theme.of(context)
+                                    .colorScheme
+                                    .outlineVariant
+                                    .withValues(alpha: 0.4),
+                              ),
+                            ),
+                          ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Text(
+                                'Recents',
+                                style: TextStyle(
+                                  fontSize: AppFontSize.caption,
+                                  fontWeight: AppFontWeight.semibold,
+                                  color: context.appThemeColors.textSecondary,
+                                ),
+                              ),
+                              const SizedBox(height: AppSpacing.xs),
+                              SingleChildScrollView(
+                                scrollDirection: Axis.horizontal,
+                                child: Row(
+                                  children: recentBooks.map((book) {
+                                    final isSelected = book == _effectiveBook;
+                                    return Padding(
+                                      padding: const EdgeInsets.only(
+                                        right: AppSpacing.xs,
+                                      ),
+                                      child: ActionChip(
+                                        label: Text(book),
+                                        backgroundColor: isSelected
+                                            ? Theme.of(context)
+                                                .colorScheme
+                                                .primaryContainer
+                                            : null,
+                                        onPressed: () => selectBook(book),
+                                      ),
+                                    );
+                                  }).toList(),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                    ],
                   ),
-                ),
-              ],
+                );
+              },
             );
           },
         );
       },
-    );
+    ).whenComplete(searchController.dispose);
   }
 
   @override

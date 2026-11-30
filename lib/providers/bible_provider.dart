@@ -8,13 +8,24 @@ import 'package:openbible/services/settings_service.dart';
 class BibleProvider extends ChangeNotifier {
   List<BibleVersion> _versions = [];
   BibleVersion? _currentVersion;
+  int? _currentBookId;
+  String? _currentBookName;
   bool _isLoading = false;
   String? _error;
 
   List<BibleVersion> get versions => _versions;
   BibleVersion? get currentVersion => _currentVersion;
+  int? get currentBookId => _currentBookId;
+  String? get currentBookName => _currentBookName;
   bool get isLoading => _isLoading;
   String? get error => _error;
+
+  void setCurrentBook(int bookId, String bookName) {
+    if (_currentBookId == bookId && _currentBookName == bookName) return;
+    _currentBookId = bookId;
+    _currentBookName = bookName;
+    notifyListeners();
+  }
 
   bool _hasDownloadedBibles = false;
   VoidCallback? onVersionChanged;
@@ -27,11 +38,7 @@ class BibleProvider extends ChangeNotifier {
   bool get switchToBibleTab => _switchToBibleTab;
 
   void triggerNavigation(int bookId, int chapter, String? verse) {
-    _pendingNavigation = {
-      'bookId': bookId,
-      'chapter': chapter,
-      'verse': verse,
-    };
+    _pendingNavigation = {'bookId': bookId, 'chapter': chapter, 'verse': verse};
     _switchToBibleTab = true;
     notifyListeners();
   }
@@ -41,11 +48,7 @@ class BibleProvider extends ChangeNotifier {
     required int chapter,
     String? verse,
   }) {
-    _pendingNavigation = {
-      'book': book,
-      'chapter': chapter,
-      'verse': verse,
-    };
+    _pendingNavigation = {'book': book, 'chapter': chapter, 'verse': verse};
     _switchToBibleTab = true;
     notifyListeners();
   }
@@ -110,7 +113,9 @@ class BibleProvider extends ChangeNotifier {
         _currentVersion = _versions.firstWhere((v) => v.id == savedVersionId);
       } else if (savedVersionFile != null &&
           _versions.any((v) => v.file == savedVersionFile)) {
-        _currentVersion = _versions.firstWhere((v) => v.file == savedVersionFile);
+        _currentVersion = _versions.firstWhere(
+          (v) => v.file == savedVersionFile,
+        );
       } else if (_versions.isNotEmpty) {
         _currentVersion = _versions.first;
         await setCurrentVersion(_currentVersion!);
@@ -141,11 +146,7 @@ class BibleProvider extends ChangeNotifier {
       'assets/bible/amharic_daily.sqlite',
       'amharic_daily.sqlite',
     );
-    await _copyAsset(
-      directory,
-      'assets/bible/KJV.sqlite',
-      'KJV.sqlite',
-    );
+    await _copyAsset(directory, 'assets/bible/KJV.sqlite', 'KJV.sqlite');
     await _copyAsset(
       directory,
       'assets/verse/daily_verses.sqlite',
@@ -163,7 +164,10 @@ class BibleProvider extends ChangeNotifier {
     try {
       final byteData = await rootBundle.load(assetPath);
       await targetFile.writeAsBytes(
-        byteData.buffer.asUint8List(byteData.offsetInBytes, byteData.lengthInBytes),
+        byteData.buffer.asUint8List(
+          byteData.offsetInBytes,
+          byteData.lengthInBytes,
+        ),
       );
     } catch (e) {
       debugPrint('Error copying $fileName: $e');

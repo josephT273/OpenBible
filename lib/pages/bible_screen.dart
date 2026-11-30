@@ -311,6 +311,9 @@ class BibleScreenState extends State<BibleScreen> with WidgetsBindingObserver {
     String versionId,
   ) async {
     final entry = {'book': book, 'chapter': chapter, 'versionId': versionId};
+    if (mounted) {
+      context.read<BibleProvider>().setCurrentBook(currentBookKey, book);
+    }
     _recentVerses.removeWhere(
       (e) =>
           e['book'] == book &&
@@ -2281,6 +2284,12 @@ class BibleScreenState extends State<BibleScreen> with WidgetsBindingObserver {
         ? firstRef
         : '$firstRef-${selectedVerses.last.verse}';
 
+    final bookmarkProvider = context.read<VerseBookmarkProvider>();
+    final hasBookmarkedSelection = selectedVerses.any((v) {
+      final vRef = '${book.title} ${selectedChapter + 1}:${v.verse}';
+      return bookmarkProvider.isBookmarked(vRef);
+    });
+
     return VerseSelectionBar(
       count: _selectedIndices.length,
       combinedText: combinedText,
@@ -2293,7 +2302,25 @@ class BibleScreenState extends State<BibleScreen> with WidgetsBindingObserver {
       onExit: _exitMultiSelect,
       onBookmarkWithColor: (int argb) =>
           _bookmarkSelectionWithColor(selectedVerses, book.title, argb),
+      hasBookmarkedSelection: hasBookmarkedSelection,
+      onRemoveBookmarks: () =>
+          _removeSelectedBookmarks(selectedVerses, book.title),
     );
+  }
+
+  Future<void> _removeSelectedBookmarks(
+    List<Verse> selectedVerses,
+    String bookTitle,
+  ) async {
+    final bookmarkProvider = context.read<VerseBookmarkProvider>();
+    for (final v in selectedVerses) {
+      final vRef = '$bookTitle ${selectedChapter + 1}:${v.verse}';
+      final existing = bookmarkProvider.getBookmarkByReference(vRef);
+      if (existing != null) {
+        await bookmarkProvider.removeBookmark(existing);
+      }
+    }
+    _exitMultiSelect();
   }
 
   Future<void> _bookmarkSelectionWithColor(
@@ -2444,6 +2471,9 @@ class BibleScreenState extends State<BibleScreen> with WidgetsBindingObserver {
       _loadRefCounts(bookKey, chapter + 1);
       if (b.title.isNotEmpty) {
         _saveRecentVerse(b.title, chapter + 1, versionId);
+        if (mounted) {
+          context.read<BibleProvider>().setCurrentBook(bookKey, b.title);
+        }
       }
       return b;
     });
